@@ -12695,6 +12695,7 @@
       "SystemCapabilitiesResponseDto": {
         "required": [
           "rawBackupSupported",
+          "registrationMode",
           "telemetryClientSampleRatio",
           "aiAvailable"
         ],
@@ -12702,6 +12703,9 @@
         "properties": {
           "rawBackupSupported": {
             "type": "boolean"
+          },
+          "registrationMode": {
+            "type": "string"
           },
           "telemetryClientSampleRatio": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
