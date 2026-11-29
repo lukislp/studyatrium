@@ -262,14 +262,8 @@ public static class SampleDataset
         settings.CompletedCourseIds = string.Join(",", semester1.Select(c => c.Id));
         // Goals the account set itself are never overwritten: the sample goals (and the plan up to
         // them further down) only replace the entity defaults.
+        // They are written to the settings once the studied hours are known (below).
         var planGoals = goals is not null && HasDefaultStudyGoals(settings) ? goals : null;
-        if (planGoals is not null)
-        {
-            settings.WeeklyGoalMinHours = planGoals.WeeklyMinHours;
-            settings.WeeklyGoalMaxHours = planGoals.WeeklyMaxHours;
-            settings.MonthlyGoalMinHours = planGoals.MonthlyMinHours;
-            settings.MonthlyGoalMaxHours = planGoals.MonthlyMaxHours;
-        }
 
         // ── Completed semester 1: one goal row per course with grade + completion ──
         var grades = new[] { 1.3m, 1.7m, 2.0m, 2.3m, 1.0m };
@@ -415,6 +409,14 @@ public static class SampleDataset
         // ── Planned up to the study goals (when the sample goals were seeded) ────
         if (planGoals is not null)
         {
+            // The account's minimums are what is studied so far, capped at the sample goals: the
+            // tiles read "on target" now and stay so while the planned sessions below come due.
+            var written = planGoals.CappedToStudied(history.Concat(ahead).Select(SessionService.ToDto).ToList(), now);
+            settings.WeeklyGoalMinHours = written.WeeklyMinHours;
+            settings.WeeklyGoalMaxHours = written.WeeklyMaxHours;
+            settings.MonthlyGoalMinHours = written.MonthlyMinHours;
+            settings.MonthlyGoalMaxHours = written.MonthlyMaxHours;
+
             ahead.AddRange(PlanUpToGoals([.. history, .. ahead], now, planGoals, (start, n) =>
             {
                 var course = active[n % active.Count];

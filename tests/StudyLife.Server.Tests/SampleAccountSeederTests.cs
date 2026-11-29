@@ -83,17 +83,20 @@ public class SampleAccountSeederTests : IClassFixture<CustomWebApplicationFactor
             await _factory.WithDbAsync(db => SampleAccountSeeder.SeedAsync(db, username, now, language)));
 
         var settings = await SettingsOfAsync(userId);
-        Assert.Equal(SampleStudyGoals.SamplePace.WeeklyMinHours, settings.WeeklyGoalMinHours);
+        // The minimums are capped at what is studied so far (progress is studied time only), the
+        // maximums are the sample goals.
+        Assert.InRange(settings.WeeklyGoalMinHours, 0, SampleStudyGoals.SamplePace.WeeklyMinHours);
         Assert.Equal(SampleStudyGoals.SamplePace.WeeklyMaxHours, settings.WeeklyGoalMaxHours);
-        Assert.Equal(SampleStudyGoals.SamplePace.MonthlyMinHours, settings.MonthlyGoalMinHours);
+        Assert.InRange(settings.MonthlyGoalMinHours, 0, SampleStudyGoals.SamplePace.MonthlyMinHours);
         Assert.Equal(SampleStudyGoals.SamplePace.MonthlyMaxHours, settings.MonthlyGoalMaxHours);
 
         var inputs = await _factory.WithDbAsync(db => SeededSummaryInputs.LoadAsync(db, userId, now));
         var summary = DashboardSummaryBuilder.Build(inputs.Dashboard);
-        // Progress is studied time only: a Monday morning may legitimately sit below the minimum.
-        // What must hold is that the tile's warning and "still need" agree.
-        Assert.Equal(summary.Sessions.WeekQuota.Warning, summary.Sessions.WeekQuota.MissingLabel != "");
-        Assert.Equal(summary.Sessions.MonthQuota.Warning, summary.Sessions.MonthQuota.MissingLabel != "");
+        // A fresh sample account never shows "below target", whatever weekday or date it is seeded.
+        Assert.False(summary.Sessions.WeekQuota.Warning, "week below target right after seeding");
+        Assert.False(summary.Sessions.MonthQuota.Warning, "month below target right after seeding");
+        Assert.Equal("", summary.Sessions.WeekQuota.MissingLabel);
+        Assert.Equal("", summary.Sessions.MonthQuota.MissingLabel);
         var graduation = summary.Progress.GraduationGoal;
         Assert.True(graduation.Visible, "the graduation goal card is shown");
         Assert.False(graduation.Expired);
@@ -142,7 +145,7 @@ public class SampleAccountSeederTests : IClassFixture<CustomWebApplicationFactor
         Assert.Equal(SampleAccountSeedOutcome.Seeded, await SeedAsync("sample.defaultgoals", DateTime.Today.AddHours(9).AddMinutes(41)));
 
         var settings = await SettingsOfAsync(userId);
-        Assert.Equal(SampleStudyGoals.SamplePace.WeeklyMinHours, settings.WeeklyGoalMinHours);
+        Assert.InRange(settings.WeeklyGoalMinHours, 0, SampleStudyGoals.SamplePace.WeeklyMinHours);
         Assert.Equal(SampleStudyGoals.SamplePace.MonthlyMaxHours, settings.MonthlyGoalMaxHours);
         Assert.NotNull(settings.TargetGraduationDate);
     }

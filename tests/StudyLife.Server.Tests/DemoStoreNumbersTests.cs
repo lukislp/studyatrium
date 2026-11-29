@@ -53,23 +53,57 @@ public class DemoStoreNumbersTests : IClassFixture<CustomWebApplicationFactory>
     [MemberData(nameof(Days))]
     public async Task The_demo_quotas_and_graduation_goal_are_on_track_at_the_screenshot_clock(string day, SampleDataLanguage language)
     {
-        var now = DateTime.Parse(day).Add(new TimeSpan(9, 41, 0));
+        await AssertOnTrackAsync(DateTime.Parse(day).Add(new TimeSpan(9, 41, 0)), language);
+    }
+
+    [Theory]
+    [InlineData("2026-11-30")] // a Monday: the week has just one finished session
+    [InlineData("2026-12-01")] // the 1st of a month
+    [InlineData("2026-12-31")] // a month's last day, late in the evening
+    public async Task The_demo_quotas_are_on_track_at_any_clock_time(string day)
+    {
+        var date = DateTime.Parse(day);
+        await AssertOnTrackAsync(date.Add(new TimeSpan(8, 31, 0)), SampleDataLanguage.German); // right after the morning session
+        await AssertOnTrackAsync(date.Add(new TimeSpan(23, 20, 0)), SampleDataLanguage.English);
+    }
+
+    private async Task AssertOnTrackAsync(DateTime now, SampleDataLanguage language)
+    {
         var seeded = await SeedAsync(now, language);
 
         var summary = DashboardSummaryBuilder.Build(seeded.Dashboard);
         var sessions = summary.Sessions;
         var graduation = summary.Progress.GraduationGoal;
         Assert.True(graduation.Visible && !graduation.Expired && graduation.OnTrack,
-            $"graduation goal behind pace: needs {graduation.RequiredValue} h/week, pace {graduation.PaceValue}");
+            $"graduation goal behind pace at {now:u} ({language}): needs {graduation.RequiredValue} h/week, pace {graduation.PaceValue}");
 
-        // Progress is studied time only (planned sessions never count), so early in the week the
-        // tile may sit below the minimum; warning and "still need" must agree either way.
-        Assert.Equal(sessions.WeekQuota.Warning, sessions.WeekQuota.MissingLabel != "");
-        Assert.Equal(sessions.MonthQuota.Warning, sessions.MonthQuota.MissingLabel != "");
-        Assert.Equal(SampleStudyGoals.SamplePace.WeeklyMinHours, sessions.WeekQuota.TargetMin);
+        // Progress is studied time only (planned sessions never count): the seeded minimums are
+        // capped at what is studied so far, so a fresh demo never reads "below target".
+        Assert.False(sessions.WeekQuota.Warning, $"week below target at {now:u} ({language}): {sessions.WeekQuota.HoursLabel} of {sessions.WeekQuota.TargetMin}-{sessions.WeekQuota.TargetMax} h");
+        Assert.False(sessions.MonthQuota.Warning, $"month below target at {now:u} ({language}): {sessions.MonthQuota.HoursLabel} of {sessions.MonthQuota.TargetMin}-{sessions.MonthQuota.TargetMax} h");
+        Assert.Equal("", sessions.WeekQuota.MissingLabel);
+        Assert.Equal("", sessions.MonthQuota.MissingLabel);
+        Assert.InRange(sessions.WeekQuota.TargetMin, 1, SampleStudyGoals.SamplePace.WeeklyMinHours);
+        Assert.InRange(sessions.MonthQuota.TargetMin, 1, SampleStudyGoals.SamplePace.MonthlyMinHours);
+        Assert.Equal(SampleStudyGoals.SamplePace.WeeklyMaxHours, sessions.WeekQuota.TargetMax);
         Assert.Equal(SampleStudyGoals.SamplePace.MonthlyMaxHours, sessions.MonthQuota.TargetMax);
     }
 
+    [Fact]
+    public async Task Before_the_first_session_of_a_monday_the_goal_is_the_smallest_one_and_the_tile_stays_consistent()
+    {
+        // Nothing can be studied yet at 00:05 on a Monday, and a goal below one hour does not
+        // exist: this is the one moment a fresh demo may read below target. It must still be the
+        // smallest possible goal, with warning and "still need" agreeing, and the graduation card
+        // must not be behind.
+        var seeded = await SeedAsync(new DateTime(2026, 11, 30, 0, 5, 0), SampleDataLanguage.German);
+        var summary = DashboardSummaryBuilder.Build(seeded.Dashboard);
+        var week = summary.Sessions.WeekQuota;
+
+        Assert.Equal(1, week.TargetMin);
+        Assert.Equal(week.Warning, week.MissingLabel != "");
+        Assert.True(summary.Progress.GraduationGoal.OnTrack);
+    }
     [Fact]
     public async Task The_goal_plan_only_adds_future_evening_sessions_on_free_days()
     {
