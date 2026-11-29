@@ -19,12 +19,16 @@ public class TargetStatusTests
 
     private static StudySessionDto Studied(DateTime day, double hours) => new()
     {
-        StartTime = day.AddHours(8), EndTime = day.AddHours(8 + hours), IsCompleted = true,
+        StartTime = day.AddHours(8),
+        EndTime = day.AddHours(8 + hours),
+        IsCompleted = true,
     };
 
     private static StudySessionDto Planned(DateTime day, double hours) => new()
     {
-        StartTime = day.AddHours(18), EndTime = day.AddHours(18 + hours), IsCompleted = false,
+        StartTime = day.AddHours(18),
+        EndTime = day.AddHours(18 + hours),
+        IsCompleted = false,
     };
 
     private static TargetStatus Week(params StudySessionDto[] sessions) =>
@@ -120,7 +124,9 @@ public class TargetStatusTests
     {
         var offlineReading = new StudySessionDto
         {
-            StartTime = new DateTime(2026, 9, 8, 9, 0, 0), EndTime = new DateTime(2026, 9, 8, 11, 0, 0), IsCompleted = false,
+            StartTime = new DateTime(2026, 9, 8, 9, 0, 0),
+            EndTime = new DateTime(2026, 9, 8, 11, 0, 0),
+            IsCompleted = false,
         };
 
         var status = Week(offlineReading);
@@ -134,7 +140,9 @@ public class TargetStatusTests
     {
         var running = new StudySessionDto
         {
-            StartTime = new DateTime(2026, 9, 9, 13, 0, 0), EndTime = new DateTime(2026, 9, 9, 15, 0, 0), IsCompleted = false,
+            StartTime = new DateTime(2026, 9, 9, 13, 0, 0),
+            EndTime = new DateTime(2026, 9, 9, 15, 0, 0),
+            IsCompleted = false,
         };
 
         var status = Week(running);
