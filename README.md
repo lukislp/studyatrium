@@ -18,6 +18,9 @@
 https://github.com/user-attachments/assets/629aa127-8794-4bbb-89ac-f55b7af93165
 
 
+[<img src="docs/app-store-badges/download-on-the-app-store-en-us.svg" alt="Download on the App Store" height="40">](https://apps.apple.com/app/id6825451536)  
+**[StudyAtrium on the App Store](https://apps.apple.com/app/id6825451536)** - free iPhone, iPad and Apple Watch app that connects to your own server ([source](https://github.com/lukislp/studylife-app); [developer page](https://apps.apple.com/developer/id6825451538)).
+
 **[Live demo](https://studylife-demo.lktec.org)** — read-only, running the actual
 `ghcr.io/lukislp/studylife-server:latest` image published by this repo's own CI/CD pipeline
 (`DEMO_MODE=true` plus the explicit `DEMO_MODE_CONFIRM_DATA_LOSS` confirmation, see
@@ -606,6 +609,7 @@ Copyright (C) 2026 Lukas Koerber
 [AGPL-3.0](LICENSE) - if you run a modified version of this app as a network service, you
 must make your modified source available to its users. The Home Assistant integration is
 maintained as a separate, MIT-licensed repository: see [Home Assistant Integration](#home-assistant-integration).
+The licence covers the code, not the name, icon or App Store listing; see [TRADEMARKS.md](TRADEMARKS.md).
 
 Setup has an **About** section (web and native apps) with the version of the server and of the app
 you are running, the licence, a link to the source code of exactly that build (the commit or release
