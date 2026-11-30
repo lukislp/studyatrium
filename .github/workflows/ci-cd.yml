@@ -287,6 +287,12 @@ jobs:
           restore-keys: |
             nuget-${{ runner.os }}-
       - run: dotnet workload restore StudyLife.sln
+      # dotnet format loads the Client with the I18nText source generator as an analyzer that
+      # comes from StudyLife.I18nTextGenerator's build output. Since the push relay library joined
+      # the project graph (external/push-relay) that output is no longer built as a side effect of
+      # loading the workspace, and the typed texts (AboutText, ...) were reported as missing; so
+      # it is built first. Built without --configuration on purpose: same configuration as format.
+      - run: dotnet build src/StudyLife.I18nTextGenerator/StudyLife.I18nTextGenerator.csproj
       # Planner.razor / StudyPlanner.cs / PlannerController.cs are off-limits for reformatting
       # per project convention, so they're excluded rather than left to accumulate drift silently.
       - run: dotnet format StudyLife.sln --verify-no-changes --verbosity diagnostic --exclude src/StudyLife.Client/Pages/Planner.razor src/StudyLife.Shared/StudyPlanner.cs src/StudyLife.Server/Controllers/PlannerController.cs
