@@ -129,12 +129,14 @@ jobs:
       - name: Unit tests for the coverage badge script
         run: python3 -m unittest discover -s scripts/tests
       - run: dotnet tool restore
+      # PushRelay.Client is the push relay library (git submodule); its own repository tests it, so
+      # it stays out of this badge like the browser client.
       - run: >
           dotnet tool run reportgenerator
           -reports:"tests/**/TestResults/**/coverage.cobertura.xml"
           -targetdir:coverage-summary
           -reporttypes:JsonSummary
-          -assemblyfilters:"-StudyLife.Client"
+          -assemblyfilters:"-StudyLife.Client;-PushRelay.Client"
           -classfilters:"-StudyLife.Server.Migrations.*"
       # Line AND branch coverage go into the job summary on every run (branch coverage was
       # only ever measured by hand before); the badge itself stays line coverage.

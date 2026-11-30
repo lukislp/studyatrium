@@ -157,7 +157,7 @@ dotnet test StudyLife.sln --collect:"XPlat Code Coverage" --settings coverlet.ru
 dotnet tool restore
 dotnet tool run reportgenerator -reports:"tests/**/TestResults/**/coverage.cobertura.xml" \
   -targetdir:coverage-summary -reporttypes:JsonSummary \
-  -assemblyfilters:"-StudyLife.Client" -classfilters:"-StudyLife.Server.Migrations.*"
+  -assemblyfilters:"-StudyLife.Client;-PushRelay.Client" -classfilters:"-StudyLife.Server.Migrations.*"
 python3 scripts/generate_coverage_badge.py coverage-summary/Summary.json coverage-badge.json
 ```
 
