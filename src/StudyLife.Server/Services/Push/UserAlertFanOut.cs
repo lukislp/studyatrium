@@ -44,16 +44,15 @@ public sealed class UserAlertFanOut(PushDispatcher dispatcher, IRelayRegistratio
 
         foreach (var delivery in dispatch.RelayRegistrations)
         {
-            switch (delivery.Outcome)
+            if (delivery.Outcome.RemovesRegistration())
             {
-                case DeliveryOutcome.TargetGone:
-                    await relayRegistrations!.RemoveUnusableAsync(delivery.Registration);
-                    usable.Remove(delivery.Registration);
-                    break;
-                case DeliveryOutcome.TargetExpired:
-                    await relayRegistrations!.MarkTicketExpiredAsync(delivery.Registration);
-                    usable.Remove(delivery.Registration);
-                    break;
+                await relayRegistrations!.RemoveUnusableAsync(delivery.Registration);
+                usable.Remove(delivery.Registration);
+            }
+            else if (delivery.Outcome == DeliveryOutcome.TargetExpired)
+            {
+                await relayRegistrations!.MarkTicketExpiredAsync(delivery.Registration);
+                usable.Remove(delivery.Registration);
             }
         }
         return dispatch.Subscriptions;

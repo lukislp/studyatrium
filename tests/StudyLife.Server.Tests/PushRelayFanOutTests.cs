@@ -21,10 +21,14 @@ internal sealed class RecordingApplePush(DeliveryOutcome outcome = DeliveryOutco
     public List<(string Token, PushAlert Alert)> Alerts { get; } = [];
     public bool IsAvailable => available;
 
-    public Task<DeliveryOutcome> SendAlertAsync(AppleDeviceTarget target, PushAlert alert)
+    /// <summary>Runs while the alert is "at Apple", before the answer comes back.</summary>
+    public Func<Task>? WhileSending { get; set; }
+
+    public async Task<DeliveryOutcome> SendAlertAsync(AppleDeviceTarget target, PushAlert alert)
     {
         lock (Alerts) Alerts.Add((target.Token, alert));
-        return Task.FromResult(outcome);
+        if (WhileSending is { } hook) await hook();
+        return outcome;
     }
 
     public Task<DeliveryOutcome> UpdateLiveActivityAsync(LiveActivityTarget target, LiveActivityState state,
@@ -216,23 +220,176 @@ public class PushDispatcherCoexistenceTests
         Assert.Empty(dispatch.RelayRegistrations);
     }
 
+    // ── The fallback (owner decision 2026-12-01, transition only) ─────────────────────────
+
+    /// <summary>The relay proved that the alert did not reach the device: it is sent once
+    /// through the device's direct row, after the relay's answer, and that row is handled by
+    /// the direct adapter's own answer.</summary>
     [Theory]
-    [InlineData(DeliveryOutcome.TargetGone)]
-    [InlineData(DeliveryOutcome.TargetExpired)]
-    [InlineData(DeliveryOutcome.Failed)]
-    public async Task ARelayAnswer_IsReportedForItsRegistration_AndNeverLeadsToADirectSendOfTheSameAlert(DeliveryOutcome outcome)
+    [InlineData(DeliveryOutcome.NotDelivered)]        // rejected, rate_limited, unavailable (not handed off), clock dead ends
+    [InlineData(DeliveryOutcome.TargetExpired)]       // ticket_expired
+    [InlineData(DeliveryOutcome.RegistrationInvalid)] // ticket_invalid, a damaged row
+    public async Task ProvablyNotDelivered_TheAlertGoesOnceThroughTheDirectRow_AfterTheRelay(DeliveryOutcome relayOutcome)
     {
-        var apple = new RecordingApplePush();
-        var relay = new RecordingRelayPush(outcome);
+        var order = new List<string>();
+        var apple = new RecordingApplePush { WhileSending = () => { lock (order) order.Add("direct"); return Task.CompletedTask; } };
+        var relay = new RecordingRelayPush(relayOutcome)
+        {
+            WhileSending = async (_, _) => { await Task.Delay(50); lock (order) order.Add("relay"); },
+        };
         var registration = FanOutRows.Relay(sessionId: 7);
+        var direct = FanOutRows.Apns("token-a", sessionId: 7);
 
-        var dispatch = await SendAsync(apple, relay, [FanOutRows.Apns("token-a", sessionId: 7)], [registration]);
+        var dispatch = await SendAsync(apple, relay, [direct], [registration]);
 
-        var reported = Assert.Single(dispatch.RelayRegistrations);
-        Assert.Same(registration, reported.Registration);
-        Assert.Equal(outcome, reported.Outcome);
+        Assert.Equal(["relay", "direct"], order);
+        Assert.Single(relay.Alerts);
+        var sent = Assert.Single(apple.Alerts);
+        Assert.Equal("token-a", sent.Token);
+        Assert.Equal(new PushAlert("Hello", "World"), sent.Alert);
+        // The relay's verdict is about its registration, the direct adapter's about the direct row.
+        Assert.Equal(relayOutcome, Assert.Single(dispatch.RelayRegistrations).Outcome);
+        var row = Assert.Single(dispatch.Subscriptions);
+        Assert.Same(direct, row.Subscription);
+        Assert.Equal(DeliveryOutcome.Delivered, row.Result.Outcome);
+    }
+
+    /// <summary>Nobody knows whether the alert is on its way (no answer, handed off, a used-up
+    /// budget), it was delivered, or the device is gone: nothing more is sent, and the direct
+    /// row is kept whatever the relay said - a direct adapter that would call the row gone is
+    /// not even asked.</summary>
+    [Theory]
+    [InlineData(DeliveryOutcome.Failed)]     // unknown: could show twice
+    [InlineData(DeliveryOutcome.Delivered)]  // accepted
+    [InlineData(DeliveryOutcome.TargetGone)] // token_invalid: the provider no longer knows the device
+    public async Task UnknownDeliveredOrDeviceGone_NothingIsSentDirectly_AndTheDirectRowIsKept(DeliveryOutcome relayOutcome)
+    {
+        var apple = new RecordingApplePush(DeliveryOutcome.TargetGone);
+        var relay = new RecordingRelayPush(relayOutcome);
+
+        var dispatch = await SendAsync(apple, relay, [FanOutRows.Apns("token-a", sessionId: 7)], [FanOutRows.Relay(sessionId: 7)]);
+
         Assert.Single(relay.Alerts);
         Assert.Empty(apple.Alerts);
+        Assert.Equal(relayOutcome, Assert.Single(dispatch.RelayRegistrations).Outcome);
+        Assert.False(Assert.Single(dispatch.Subscriptions).Result.RemoveSubscription);
+    }
+
+    [Fact]
+    public async Task TheFallback_UsesOnlyTheRowOfTheSameDevice_AndADeviceWithoutADirectRowGetsNone()
+    {
+        var apple = new RecordingApplePush();
+        var relay = new RecordingRelayPush(DeliveryOutcome.NotDelivered);
+
+        // Session 7 has both rows, session 8 only a relay registration, session 9 only a direct row.
+        var dispatch = await SendAsync(apple, relay,
+            [FanOutRows.Apns("phone-token", sessionId: 7), FanOutRows.Apns("pad-token", sessionId: 9)],
+            [FanOutRows.Relay(sessionId: 7), FanOutRows.Relay(sessionId: 8)]);
+
+        Assert.Equal(2, relay.Alerts.Count);
+        // Each direct row exactly once: the phone as the fallback, the iPad as its only way.
+        Assert.Equal(["pad-token", "phone-token"], apple.Alerts.Select(a => a.Token).Order());
+        Assert.Equal(2, dispatch.Subscriptions.Count);
+        Assert.Equal(2, dispatch.RelayRegistrations.Count);
+    }
+
+    [Fact]
+    public async Task TheDirectAdaptersAnswerToTheFallback_DecidesAboutTheDirectRow()
+    {
+        var apple = new RecordingApplePush(DeliveryOutcome.TargetGone);
+        var relay = new RecordingRelayPush(DeliveryOutcome.TargetExpired);
+
+        var dispatch = await SendAsync(apple, relay, [FanOutRows.Apns("token-a", sessionId: 7)], [FanOutRows.Relay(sessionId: 7)]);
+
+        Assert.Single(apple.Alerts);
+        Assert.True(Assert.Single(dispatch.Subscriptions).Result.RemoveSubscription);
+    }
+
+    [Fact]
+    public async Task WithTheCallersTimeUsedUp_ThereIsNoFallback()
+    {
+        using var budget = new CancellationTokenSource();
+        var apple = new RecordingApplePush();
+        // The relay answers "not delivered", but the budget runs out while it does.
+        var relay = new RecordingRelayPush(DeliveryOutcome.NotDelivered) { WhileSending = (_, _) => budget.CancelAsync() };
+        using var web = FanOutRows.KeylessWebPush();
+
+        var dispatch = await new PushDispatcher(apple, relay)
+            .SendToUserAsync([FanOutRows.Apns("token-a", sessionId: 7)], [FanOutRows.Relay(sessionId: 7)], FanOutRows.Payload, web, budget.Token);
+
+        Assert.Single(relay.Alerts);
+        Assert.Empty(apple.Alerts);
+        Assert.False(Assert.Single(dispatch.Subscriptions).Result.RemoveSubscription);
+    }
+
+    /// <summary>The direct adapter takes no token, so the wait for the fallback is bounded by
+    /// the dispatcher: the caller gets its answer, the row is kept.</summary>
+    [Theory]
+    [InlineData(false)] // the fallback's own limit
+    [InlineData(true)]  // the caller's budget, running out while the fallback is on its way
+    public async Task AFallbackThatDoesNotAnswer_IsNotWaitedForBeyondItsLimit(bool byTheCallersBudget)
+    {
+        using var budget = new CancellationTokenSource();
+        var never = new TaskCompletionSource();
+        var apple = new RecordingApplePush(DeliveryOutcome.TargetGone) { WhileSending = () => never.Task };
+        var relay = new RecordingRelayPush(DeliveryOutcome.NotDelivered);
+        using var web = FanOutRows.KeylessWebPush();
+        var dispatcher = new PushDispatcher(apple, relay)
+        {
+            FallbackTimeout = byTheCallersBudget ? TimeSpan.FromSeconds(60) : TimeSpan.FromMilliseconds(300),
+        };
+        if (byTheCallersBudget) budget.CancelAfter(TimeSpan.FromMilliseconds(300));
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var dispatch = await dispatcher.SendToUserAsync(
+            [FanOutRows.Apns("token-a", sessionId: 7)], [FanOutRows.Relay(sessionId: 7)], FanOutRows.Payload, web, budget.Token);
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"took {watch.Elapsed}");
+        Assert.Single(apple.Alerts); // started once, never repeated
+        Assert.False(Assert.Single(dispatch.Subscriptions).Result.RemoveSubscription);
+        never.SetResult();
+    }
+
+    [Fact]
+    public void TheProductionLimits_KeepOneDevicesTwoAttemptsWithinTheWebPushTimeout()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(5), PushDispatcher.DirectFallbackTimeout);
+        Assert.Equal(WebPushDelivery.RequestTimeout, RelayDevicePush.SendTimeout + PushDispatcher.DirectFallbackTimeout);
+    }
+
+    [Fact]
+    public async Task TheFallback_IsLoggedWithTheOutcomeAndNothingAboutTheDeviceOrTheText()
+    {
+        var log = new CapturingLogger<PushDispatcher>();
+        var registration = FanOutRows.Relay(sessionId: 7);
+        using var web = FanOutRows.KeylessWebPush();
+
+        await new PushDispatcher(new RecordingApplePush(), new RecordingRelayPush(DeliveryOutcome.NotDelivered), log)
+            .SendToUserAsync([FanOutRows.Apns("apns-token-secret", sessionId: 7)], [registration], FanOutRows.Payload, web, CancellationToken.None);
+        await new PushDispatcher(new RecordingApplePush(), new RecordingRelayPush(DeliveryOutcome.Failed), log)
+            .SendToUserAsync([FanOutRows.Apns("apns-token-secret", sessionId: 7)], [registration], FanOutRows.Payload, web, CancellationToken.None);
+
+        var entry = Assert.Single(log.Entries); // only the fallback is worth a line here
+        Assert.Contains("NotDelivered", entry.Message);
+        Assert.Contains("direct registration", entry.Message);
+        string[] forbidden = ["Hello", "World", "apns-token-secret", registration.Ticket, registration.ContentKeyId,
+            .. PushRelayTestValues.Spellings(registration.ContentKey)];
+        Assert.All(forbidden, needle => Assert.DoesNotContain(needle, entry.Everything, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData(DeliveryOutcome.Delivered, false, false)]
+    [InlineData(DeliveryOutcome.TargetGone, false, true)]
+    [InlineData(DeliveryOutcome.Failed, false, false)]
+    [InlineData(DeliveryOutcome.TargetExpired, true, false)]
+    [InlineData(DeliveryOutcome.RegistrationInvalid, true, true)]
+    [InlineData(DeliveryOutcome.NotDelivered, true, false)]
+    public void TheOutcomeVocabulary_SaysWhetherAnotherWayIsSafe_AndWhetherTheRowIsDeleted(
+        DeliveryOutcome outcome, bool allowsAnotherWay, bool removesRegistration)
+    {
+        Assert.Equal(allowsAnotherWay, outcome.AllowsAnotherWay());
+        Assert.Equal(removesRegistration, outcome.RemovesRegistration());
+        Assert.Equal(6, Enum.GetValues<DeliveryOutcome>().Length); // a new member needs a line here
     }
 }
 
@@ -333,13 +490,47 @@ public class UserAlertFanOutTests : IClassFixture<CustomWebApplicationFactory>, 
         await SendAlertAsync(apple, relay, alerts: 2);
 
         Assert.Empty(await RegistrationsAsync());
-        Assert.Single(relay.Alerts);                                  // the first alert, once
-        Assert.Equal("token-a", Assert.Single(apple.Alerts).Token);   // the second alert, directly
+        Assert.Single(relay.Alerts);                                  // the first alert, once, and no fallback:
+        Assert.Equal("token-a", Assert.Single(apple.Alerts).Token);   // only the second alert goes directly
+    }
+
+    /// <summary>ticket_invalid (or a damaged row): the registration is deleted, and because the
+    /// relay provably delivered nothing, the same alert reaches the device once through its
+    /// direct row. Later alerts take the direct row anyway.</summary>
+    [Fact]
+    public async Task AnInvalidRegistration_IsDeleted_AndTheSameAlertGoesOnceThroughTheDirectRow()
+    {
+        await NewDeviceAsync("token-a", relay: true);
+        var apple = new RecordingApplePush();
+        var relay = new RecordingRelayPush(DeliveryOutcome.RegistrationInvalid);
+
+        await SendAlertAsync(apple, relay, alerts: 2);
+
+        Assert.Empty(await RegistrationsAsync());
+        Assert.Single(relay.Alerts);
+        Assert.Equal(2, apple.Alerts.Count); // one per alert, never two for one
+    }
+
+    /// <summary>A registration without a direct row has nothing to fall back to: the alert is
+    /// lost, the registration is handled as the relay said.</summary>
+    [Fact]
+    public async Task ARelayOnlyDevice_GetsNoFallback()
+    {
+        await NewDeviceAsync(apnsToken: null, relay: true);
+        var apple = new RecordingApplePush();
+        var relay = new RecordingRelayPush(DeliveryOutcome.NotDelivered);
+
+        await SendAlertAsync(apple, relay);
+
+        Assert.Single(relay.Alerts);
+        Assert.Empty(apple.Alerts);
+        Assert.Single(await RegistrationsAsync());
     }
 
     /// <summary>ticket_expired although the stored expiry said "valid": the row stays (the app
     /// renews it), but nothing more is sent to it - in this fan-out and in every later one -
-    /// until a renewal replaces ticket and expiry. Until then the device has its direct row.</summary>
+    /// until a renewal replaces ticket and expiry. The alert that met the expired ticket and
+    /// every later one reach the device through its direct row, each exactly once.</summary>
     [Fact]
     public async Task ATicketTheRelayCallsExpired_KeepsTheRow_StopsTheRelaySends_AndFallsBackToTheDirectRow()
     {
@@ -355,7 +546,7 @@ public class UserAlertFanOutTests : IClassFixture<CustomWebApplicationFactory>, 
         Assert.True(row.TicketExpiresAt <= DateTime.UtcNow);
         Assert.Equal(registration.UpdatedAt, row.UpdatedAt);
         Assert.Single(relay.Alerts);
-        Assert.Equal(2, apple.Alerts.Count);
+        Assert.Equal(3, apple.Alerts.Count); // three alerts, three notifications
     }
 
     [Fact]
@@ -391,6 +582,7 @@ public class UserAlertFanOutTests : IClassFixture<CustomWebApplicationFactory>, 
     /// relay: the verdict is about the old ticket and must not cost the device its new one.</summary>
     [Theory]
     [InlineData(DeliveryOutcome.TargetGone)]
+    [InlineData(DeliveryOutcome.RegistrationInvalid)]
     [InlineData(DeliveryOutcome.TargetExpired)]
     public async Task AVerdictAboutAReplacedTicket_LeavesTheNewRegistrationAlone(DeliveryOutcome outcome)
     {

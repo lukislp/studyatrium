@@ -877,38 +877,53 @@ With the integration on (`PushRelay:AppId` and `PushRelay:BaseUrl`), **alerts** 
 
 The callers get back what became of each subscription row and delete the ones that are gone, as before. The relay registrations never leave the push layer: the fan-out applies the relay's verdict to them itself.
 
-**The coexistence rule** (one place: `PushDispatcher.SendToUserAsync`). Both tables name a device by its sign-in session (`AuthSessionId`). A relay registration that is usable right now gets the alert through the relay, exactly once, and an `apns` row of the **same session** is then not pushed directly. So a device with both rows is notified once, through the relay; two devices of one user can be on different ways. The choice is made before anything is sent and no answer revises it: an alert the relay did not take is not sent directly afterwards (for several answers nobody knows whether it is on its way). Two edges:
+**The coexistence rule** (one place: `PushDispatcher.SendToUserAsync`). Both tables name a device by its sign-in session (`AuthSessionId`). A relay registration that is usable right now gets the alert through the relay, exactly once, and an `apns` row of the **same session** is not pushed directly at the same time. So a device with both rows is notified once; two devices of one user can be on different ways. Two edges:
 
-- An `apns` row **without a session** (registered before the column existed, or by an API key) cannot be joined to a device and is pushed directly as before. If that same install also holds a relay registration it is notified twice until it registers its Apple token again from its session (`subscribe-apns` rebinds the row to the calling session); the alternative, dropping session-less rows whenever the user has any relay registration, would silence a second device that only has such a row.
-- A registration whose **ticket has expired** (the stored expiry has passed, or the relay answered `ticket_expired`) is not usable, so nothing is sent to it and the device's direct row serves it again until the app renews the ticket. That is the reason the app keeps its direct registration during the coexistence phase.
+- An `apns` row **without a session** (registered before the column existed, or by an API key) cannot be joined to a device and is pushed directly as before (owner decision 2026-12-01). If that same install also holds a relay registration it is notified twice until it registers its Apple token again from its session (`subscribe-apns` rebinds the row to the calling session); the alternative, dropping session-less rows whenever the user has any relay registration, would silence a second device that only has such a row.
+- A registration whose **ticket has expired** by the stored expiry is not usable, so nothing is sent to it and the device's direct row serves it until the app renews the ticket.
 
-**What each answer does** (relay.v1 section 7 and 7.2; an alert is never sent twice):
+**The fallback to the direct row** (owner decision 2026-12-01; it belongs to the transition only and is removed with the direct way at cut-over). When the relay's answer **proves** that an alert did not reach the device and that device (same `AuthSessionId`) still has its direct `apns` row, the alert is sent once through that row, after the relay's answer, and the relay failure is logged. When **nobody knows** whether the alert is on its way, nothing more is sent: it could arrive twice. The dispatcher does not know the relay's vocabulary; it reads the class from the outcome (`DeliveryOutcome.AllowsAnotherWay()`):
 
-| Relay answer | Outcome for the caller | Stored registration | Second request | Log |
-| --- | --- | --- | --- | --- |
-| `accepted` | `Delivered` | kept | no | none |
-| `token_invalid` | `TargetGone` | deleted (the device is gone) | no | none |
-| `ticket_invalid` | `TargetGone` | deleted (the app registers again) | no | none |
-| `ticket_expired` | `TargetExpired` | kept, stored expiry set to now: no more sends until the app hands over a renewed ticket | no | none |
-| `rejected` | `Failed` | kept | no | Error with the contract's `reason` and nothing else: a defect of this server's request or configuration |
-| `clock_skew` | the answer of the corrected request | as that answer says | once: the same request (same id, same ciphertext) signed with the relay's time; no offset is kept, the next alert uses the server's clock again. A relay time more than a day off, or a second `clock_skew`, ends as `Failed` without another request | Warning that the server clock is off, at most once a minute; Error for the two dead ends |
-| `rate_limited` (also the edge's HTTP 429) | `Failed` | kept | no | Warning with a count, at most once a minute |
-| `unavailable`, `handed_off: false` | `Failed` | kept | no (the contract would allow one; see "not built") | Warning |
-| `unavailable`, `handed_off: true`; no answer (timeout, connection error, any other status or body) | `Failed` | kept | never: it may be on its way | Warning |
+| Class | `DeliveryOutcome` | Relay answers | Then |
+| --- | --- | --- | --- |
+| delivered | `Delivered` | `accepted` | nothing |
+| the device is gone | `TargetGone` | `token_invalid` | nothing; the registration is deleted |
+| certainly not delivered | `NotDelivered` | `rejected` (any reason), `rate_limited` (also the edge's HTTP 429), `unavailable` with `handed_off: false`, the two `clock_skew` dead ends, an alert that could not be built | direct row, once |
+| certainly not delivered, ticket run out | `TargetExpired` | `ticket_expired` | direct row, once; the registration is marked expired |
+| certainly not delivered, registration dead | `RegistrationInvalid` | `ticket_invalid`; a stored row with a damaged ticket, key or key id (nothing is sent) | direct row, once; the registration is deleted |
+| unknown | `Failed` | `unavailable` with `handed_off: true`; no answer of any kind (timeout, connection error, another status, an unreadable body); the caller's budget running out while the request is under way | nothing, ever |
 
-`DeliveryOutcome.TargetExpired` is the one addition to the outcome vocabulary; the direct adapter never returns it. A stored row whose ticket, content key or key id no longer has the contract's shape is reported as `TargetGone` without a request.
+Three details. *`token_invalid`:* the relay's ticket and the direct row name the same app install, so in all likelihood the same Apple device token; a direct send of that alert would be pointless, so there is none. The direct row is **not** deleted on the relay's word: the next alert goes to it (the relay registration is gone by then) and the direct adapter's own answer decides about it. *The direct row's fate* is always the direct adapter's answer to the fallback send (a token Apple calls invalid is deleted, as before). *A device without a direct row* has nothing to fall back to; the alert is lost, as any failed alert is.
+
+**What each answer does** (relay.v1 section 7 and 7.2; an alert is never sent twice through the relay, and never on two ways unless the first provably failed):
+
+| Relay answer | Outcome | Stored registration | Second relay request | Direct fallback | Log |
+| --- | --- | --- | --- | --- | --- |
+| `accepted` | `Delivered` | kept | no | no | none |
+| `token_invalid` | `TargetGone` | deleted (the device is gone) | no | no | none |
+| `ticket_invalid` | `RegistrationInvalid` | deleted (the app registers again) | no | yes | Warning |
+| `ticket_expired` | `TargetExpired` | kept, stored expiry set to now: no more relay sends until the app hands over a renewed ticket | no | yes | Warning |
+| `rejected` | `NotDelivered` | kept | no | yes | Error with the contract's `reason` and nothing else: a defect of this server's request or configuration |
+| `clock_skew` | the answer of the corrected request | as that answer says | once: the same request (same id, same ciphertext) signed with the relay's time; no offset is kept, the next alert uses the server's clock again | as that answer says | Warning that the server clock is off, at most once a minute |
+| `clock_skew` with a relay time more than a day off, or a second `clock_skew` | `NotDelivered` | kept | no further one | yes | Error |
+| `rate_limited` (also the edge's HTTP 429) | `NotDelivered` | kept | no | yes | Warning with a count, at most once a minute |
+| `unavailable`, `handed_off: false` | `NotDelivered` | kept | no (the contract would allow one; see "not built") | yes | Warning |
+| `unavailable`, `handed_off: true`; no answer (timeout, connection error, any other status or body) | `Failed` | kept | never: it may be on its way | never | Warning |
+| a stored row whose ticket, content key or key id no longer has the contract's shape | `RegistrationInvalid` | deleted | nothing is sent | yes | Warning |
+
+Every fallback additionally writes one Information line in `PushDispatcher` that names the outcome class. `DeliveryOutcome` gained `TargetExpired`, `RegistrationInvalid` and `NotDelivered` for the relay; `IAppleDevicePush`, the direct adapter and Web Push still produce only `Delivered`, `TargetGone` and `Failed`, and the Live Activity code is unchanged.
 
 **Limits.**
 
 - *Text.* The product rule is the same on both ways (`PushAlertText`: title 100, body 500 UTF-16 code units, never inside a surrogate pair). The relay's limit counts something else: the bytes of the compact JSON plaintext, UTF-8 after escaping, at most 2560 including the envelope id and the JSON syntax. `RelayAlertText` guarantees it for every input: 600 code units are at most 1800 bytes of ordinary text, only control characters (six bytes each as `\u00XX`) can exceed the 2508 bytes the two texts share, and then the body is cut between two text elements and ends with an ellipsis. An unpaired surrogate becomes U+FFFD. The library therefore never refuses a text; if it does, that is a bug here (`RelayDevicePushTests`, worst-case texts).
-- *Time.* One alert through the relay takes at most `RelayDevicePush.SendTimeout` = 5 s, the clock-skew correction included (connect at most 3 s): half of `WebPushDelivery.RequestTimeout`. All deliveries of one alert run side by side, so the new-record push (which runs inside the user's request) waits for the slowest one, and that is never the relay. In the worker the per-user budget of 30 s additionally cancels the call. A delivery problem never fails a request and never throws.
+- *Time.* One alert through the relay takes at most `RelayDevicePush.SendTimeout` = 5 s, the clock-skew correction included (connect at most 3 s), and the wait for a direct fallback send is cut off after `PushDispatcher.DirectFallbackTimeout` = 5 s (the row is then kept). Together that is `WebPushDelivery.RequestTimeout` (10 s): all devices of one alert are served side by side, so the new-record push (which runs inside the user's request) waits no longer for a relay device than it already may for a browser. In the worker the per-user budget of 30 s additionally cancels the relay call and the wait for the fallback, and a used-up budget means no fallback. A delivery problem never fails a request and never throws.
 - *Load.* The relay's profile allows 60 `normal` requests per server and minute. There is no limiter in the server: the relay's `rate_limited` answer is counted and reported (above), the alert is not repeated.
 
 **The HTTP client.** `PushRelay:BaseUrl` is operator configuration (an `https://` host and nothing else, checked at start), so it is not vetted like a user-supplied URL, but the client is as narrow as one for a single endpoint can be (`OperatorHostHttp.CreateHandler`): no redirects, no cookies, no credentials, no proxy (an `HTTPS_PROXY` variable does not reroute it), platform TLS. The library's transport accepts only `https`, posts only to `/v1/push` of that host and reads at most 4096 bytes of an answer. Nothing is created before the first alert. In Kubernetes the existing `allow-app-egress` policy (public IPv4 on port 443 for web and worker pods) already covers the call.
 
 **Who sees what.** The text of an alert never leaves the server readable: it is encrypted for the device, and only the app's notification extension opens it. The relay receives the signed envelope: the server's public key, the device's ticket (which names the device for the relay), app id, push type, urgency, lifetime, the time, a random envelope id, the content key's id and the ciphertext, whose length shows the size of the text in steps of 256 bytes. Like any HTTPS service, the relay's edge also sees the server's address. Apple receives from the relay the device token, the app's topic, the delivery options, a neutral fallback text and the same ciphertext. The relay's own claims about what it keeps (no request log, nothing on disk, no per-request state) are in [`docs/privacy-claims.md`](https://github.com/lukislp/push-relay/blob/main/docs/privacy-claims.md) of the relay's repository. On this server, no log entry, exception or `ToString()` of the push layer contains a ticket, a content key, a title, a body, a device reference or an envelope (`RelayDevicePushTests`, every log entry at every level for every answer).
 
-**What an app does with the capabilities.** `pushRelay.types` says which push types this server sends through the relay. A type that is listed reaches a device with a relay registration through the relay; a type that is missing reaches it on the direct way only. While a type is missing (today `liveactivity`) the app keeps its direct registration; it also keeps it as the fallback for an expired ticket until the cut-over.
+**What an app does with the capabilities.** `pushRelay.types` says which push types this server sends through the relay. A type that is listed reaches a device with a relay registration through the relay; a type that is missing reaches it on the direct way only. While a type is missing (today `liveactivity`) the app keeps its direct registration; it also keeps it until the cut-over as the fallback for an expired ticket and for every alert the relay provably did not deliver.
 
 **Not built yet.**
 
@@ -919,7 +934,7 @@ The callers get back what became of each subscription row and delete the ones th
 
 **Follow-ups at cut-over.** `docs/operator-privacy-template.md` and the "about your data" text of the export (`ExportAboutBuilder`) describe the direct Apple path and are not changed here; they are rewritten when the relay becomes the only way. The same goes for the k8s comment that names APNs as a reason for the open port 443.
 
-Tests: `RelayDevicePushTests` (every answer, no answer, time-outs, the signed envelope and the round trip through the library's own verifier and reader, clock skew, the rate-limit notice, worst-case texts, logs), `RelayAlertTextTests`, `PushDispatcherCoexistenceTests`, `UserAlertFanOutTests` (row handling against the real tables, the worker with a relay-only user and with a relay that never answers), `NewRecordPushThroughTheRelayTests`, `PushLayeringTests`.
+Tests: `RelayDevicePushTests` (every answer, no answer, time-outs, the signed envelope and the round trip through the library's own verifier and reader, clock skew, the rate-limit notice, worst-case texts, logs), `RelayFallbackEndToEndTests` (for every answer: the relay requests and whether the direct row was used), `RelayAlertTextTests`, `PushDispatcherCoexistenceTests` (the rule, the fallback classes, its time limits), `UserAlertFanOutTests` (row handling against the real tables, the worker with a relay-only user and with a relay that never answers), `NewRecordPushThroughTheRelayTests`, `PushLayeringTests`.
 
 ## Planner (`Pages/Planner.razor`, `Shared/StudyPlanner.cs`, `Controllers/PlannerController.cs`)
 

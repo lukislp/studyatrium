@@ -124,8 +124,8 @@ public sealed class RelayDevicePush : IRelayDevicePush, IDisposable
                 || target.ContentKey.Length != ContentKeyBytes
                 || !RelayContractSyntax.IsContentKeyId(target.ContentKeyId))
             {
-                _logger.LogWarning("A stored push relay registration is not usable (ticket, content key or key id has the wrong shape); it is removed.");
-                return DeliveryOutcome.TargetGone;
+                _logger.LogWarning("A stored push relay registration is not usable (ticket, content key or key id has the wrong shape); nothing was sent and it is removed.");
+                return DeliveryOutcome.RegistrationInvalid;
             }
 
             PushRequest request;
@@ -142,7 +142,7 @@ public sealed class RelayDevicePush : IRelayDevicePush, IDisposable
                 // only the parameter is logged anyway. Text that does not fit is a bug of
                 // RelayAlertText, a refused key id a damaged row.
                 _logger.LogError("An alert could not be built for the push relay (refused: {Parameter}); it was not sent.", ex.ParamName);
-                return DeliveryOutcome.Failed;
+                return DeliveryOutcome.NotDelivered;
             }
 
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -203,24 +203,32 @@ public sealed class RelayDevicePush : IRelayDevicePush, IDisposable
             case PushOutcome.Accepted:
                 return DeliveryOutcome.Delivered;
 
-            // The device is gone (token_invalid), or the ticket is not, or no longer, this
-            // server's (ticket_invalid): the registration will never work again.
+            // The provider no longer knows the device: the registration will never work again,
+            // and neither would the same alert on another way to that device.
             case PushOutcome.TokenInvalid:
-            case PushOutcome.TicketInvalid:
                 return DeliveryOutcome.TargetGone;
 
+            // The ticket is not, or no longer, this server's: the registration will never work
+            // again, but the device may well exist. Refused before anything was handed on.
+            case PushOutcome.TicketInvalid:
+                _logger.LogWarning("The push relay refused an alert: ticket_invalid. The registration is removed; the device registers again.");
+                return DeliveryOutcome.RegistrationInvalid;
+
             case PushOutcome.TicketExpired:
+                _logger.LogWarning("The push relay refused an alert: ticket_expired. Nothing more is sent to the registration until the device has renewed its ticket.");
                 return DeliveryOutcome.TargetExpired;
 
             case PushOutcome.Rejected rejected:
                 // A defect of this server's request or configuration, never of the device.
                 _logger.LogError(
-                    "The push relay rejected an alert: {Reason}. This is a defect of this server's request or its PushRelay configuration; the alert was not delivered and is not sent again.",
+                    "The push relay rejected an alert: {Reason}. This is a defect of this server's request or its PushRelay configuration; the alert was not delivered through the relay.",
                     WireName(rejected.Reason));
-                return DeliveryOutcome.Failed;
+                return DeliveryOutcome.NotDelivered;
 
+            // Only the two dead ends arrive here (a relay time out of bounds, a second
+            // clock_skew): refused at the timestamp check, before anything was handed on.
             case PushOutcome.ClockSkew:
-                return DeliveryOutcome.Failed; // reported where it was decided
+                return DeliveryOutcome.NotDelivered; // reported where it was decided
 
             case PushOutcome.RateLimited:
             // The edge answers its own limit with HTTP 429; the pinned library reads every
@@ -228,13 +236,15 @@ public sealed class RelayDevicePush : IRelayDevicePush, IDisposable
             case PushOutcome.NoAnswer { HttpStatus: 429 }:
                 if (_rateLimited.Record(out var count))
                     _logger.LogWarning(
-                        "The push relay answered rate_limited: {Count} alert(s) since the last notice were not delivered and are not sent again.",
+                        "The push relay answered rate_limited: {Count} alert(s) since the last notice were not delivered through the relay.",
                         count);
-                return DeliveryOutcome.Failed;
+                return DeliveryOutcome.NotDelivered;
 
+            // handed_off: false is the relay's word that the push did not reach the provider;
+            // with handed_off: true it may be on its way.
             case PushOutcome.Unavailable unavailable:
-                _logger.LogWarning("The push relay could not take an alert (unavailable, handed_off: {HandedOff}); it is not sent again.", unavailable.HandedOff);
-                return DeliveryOutcome.Failed;
+                _logger.LogWarning("The push relay could not take an alert (unavailable, handed_off: {HandedOff}); it is not sent through the relay again.", unavailable.HandedOff);
+                return unavailable.HandedOff ? DeliveryOutcome.Failed : DeliveryOutcome.NotDelivered;
 
             case PushOutcome.NoAnswer noAnswer:
                 _logger.LogWarning("The push relay gave no usable answer for an alert ({Cause}, HTTP status {Status}); it may be on its way and is not sent again.",

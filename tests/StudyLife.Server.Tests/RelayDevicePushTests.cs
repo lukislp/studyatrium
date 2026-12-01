@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using PushRelay.Client;
 using PushRelay.Client.Adapters;
 using StudyLife.Server.Configuration;
+using StudyLife.Server.Data;
 using StudyLife.Server.Services;
 using StudyLife.Server.Services.Outbound;
 using StudyLife.Server.Services.Push;
@@ -142,14 +143,14 @@ public class RelayDevicePushTests
     // relay.v1, section 7: result -> what the caller does with the registration.
     [InlineData("{\"result\":\"accepted\"}", 200, DeliveryOutcome.Delivered)]
     [InlineData("{\"result\":\"token_invalid\"}", 200, DeliveryOutcome.TargetGone)]
-    [InlineData("{\"result\":\"ticket_invalid\"}", 200, DeliveryOutcome.TargetGone)]
+    [InlineData("{\"result\":\"ticket_invalid\"}", 200, DeliveryOutcome.RegistrationInvalid)]
     [InlineData("{\"result\":\"ticket_expired\"}", 200, DeliveryOutcome.TargetExpired)]
-    [InlineData("{\"result\":\"rejected\",\"reason\":\"urgency_not_allowed\"}", 200, DeliveryOutcome.Failed)]
-    [InlineData("{\"result\":\"rate_limited\",\"retry_after\":30}", 200, DeliveryOutcome.Failed)]
-    [InlineData("{\"result\":\"unavailable\",\"handed_off\":false}", 200, DeliveryOutcome.Failed)]
+    [InlineData("{\"result\":\"rejected\",\"reason\":\"urgency_not_allowed\"}", 200, DeliveryOutcome.NotDelivered)]
+    [InlineData("{\"result\":\"rate_limited\",\"retry_after\":30}", 200, DeliveryOutcome.NotDelivered)]
+    [InlineData("{\"result\":\"unavailable\",\"handed_off\":false}", 200, DeliveryOutcome.NotDelivered)]
     [InlineData("{\"result\":\"unavailable\",\"handed_off\":true}", 200, DeliveryOutcome.Failed)]
     // Section 7.3: everything that is not a 200 with a typed result is "no answer".
-    [InlineData("{\"result\":\"rate_limited\",\"retry_after\":30}", 429, DeliveryOutcome.Failed)]
+    [InlineData("{\"result\":\"rate_limited\",\"retry_after\":30}", 429, DeliveryOutcome.NotDelivered)]
     [InlineData("{\"result\":\"unavailable\",\"handed_off\":false}", 503, DeliveryOutcome.Failed)]
     [InlineData("{\"result\":\"unavailable\",\"handed_off\":true}", 500, DeliveryOutcome.Failed)]
     [InlineData("", 404, DeliveryOutcome.Failed)]
@@ -327,7 +328,7 @@ public class RelayDevicePushTests
         var skew = $"{{\"result\":\"clock_skew\",\"relay_time\":{relayTime}}}";
         harness.Transport.Answer(skew).Answer(skew).Answer(Accepted);
 
-        Assert.Equal(DeliveryOutcome.Failed, await harness.SendAsync());
+        Assert.Equal(DeliveryOutcome.NotDelivered, await harness.SendAsync());
 
         Assert.Equal(2, harness.Transport.Sent.Count);
         Assert.Contains(harness.Log.Entries, e => e.Level == LogLevel.Error && e.Message.Contains("second time"));
@@ -340,7 +341,7 @@ public class RelayDevicePushTests
         var relayTime = harness.Time.GetUtcNow().ToUnixTimeSeconds() + 86401;
         harness.Transport.Answer($"{{\"result\":\"clock_skew\",\"relay_time\":{relayTime}}}").Answer(Accepted);
 
-        Assert.Equal(DeliveryOutcome.Failed, await harness.SendAsync());
+        Assert.Equal(DeliveryOutcome.NotDelivered, await harness.SendAsync());
 
         Assert.Single(harness.Transport.Sent);
         Assert.Contains(harness.Log.Entries, e => e.Level == LogLevel.Error);
@@ -380,7 +381,7 @@ public class RelayDevicePushTests
         for (var i = 0; i < 5; i++)
         {
             harness.Transport.Answer("{\"result\":\"rate_limited\",\"retry_after\":20}");
-            Assert.Equal(DeliveryOutcome.Failed, await harness.SendAsync());
+            Assert.Equal(DeliveryOutcome.NotDelivered, await harness.SendAsync());
         }
         // The first one is reported at once, the next four are only counted.
         Assert.Contains("1 alert(s)", Assert.Single(Notices()).Message);
@@ -407,7 +408,7 @@ public class RelayDevicePushTests
 
         var outcome = await harness.Push.SendAlertAsync(target, new PushAlert("t", "b"), CancellationToken.None);
 
-        Assert.Equal(DeliveryOutcome.TargetGone, outcome);
+        Assert.Equal(DeliveryOutcome.RegistrationInvalid, outcome);
         Assert.Empty(harness.Transport.Sent);
     }
 
@@ -550,6 +551,183 @@ public class RelayDevicePushTests
             await push.SendAlertAsync(new RelayDeviceTarget(RelayTestValues.NewTicket(), new byte[32], "k"), new PushAlert("t", "b"), CancellationToken.None));
         Assert.Equal("RelayDevicePush { off }", push.ToString());
     }
+}
+
+/// <summary>
+/// The fallback from end to end (owner decision 2026-12-01, transition only): the real relay
+/// adapter over a scripted relay, the dispatcher, and a recording direct way, for one device that
+/// has both a relay registration and a direct row. For every answer of the relay: how many
+/// requests went to the relay, and whether the alert then went through the direct row. In no
+/// case can the device be notified twice: a direct send happens only after an answer that proves
+/// the relay delivered nothing.
+/// </summary>
+public class RelayFallbackEndToEndTests
+{
+    private const int Session = 7;
+
+    private static async Task<(int RelayRequests, RecordingApplePush Direct, UserAlertDispatch Dispatch, RelayPushHarness Harness)> SendAsync(
+        Action<FakeRelayTransport> script, TimeSpan? sendTimeout = null, CancellationToken cancellationToken = default,
+        Func<RelayPushHarness, RelayRegistrationEntity>? registration = null)
+    {
+        var harness = new RelayPushHarness(sendTimeout);
+        script(harness.Transport);
+        var direct = new RecordingApplePush();
+        var row = registration?.Invoke(harness) ?? Registration(harness, harness.Ticket);
+        using var web = FanOutRows.KeylessWebPush();
+
+        var dispatch = await new PushDispatcher(direct, harness.Push).SendToUserAsync(
+            [FanOutRows.Apns("token-a", Session)], [row], FanOutRows.Payload, web, cancellationToken);
+
+        return (harness.Transport.Sent.Count, direct, dispatch, harness);
+    }
+
+    private static RelayRegistrationEntity Registration(RelayPushHarness harness, string ticket) => new()
+    {
+        AuthUserId = 1,
+        AuthSessionId = Session,
+        Ticket = ticket,
+        TicketExpiresAt = DateTime.UtcNow.AddDays(20),
+        ContentKey = harness.Key,
+        ContentKeyId = RelayPushHarness.KeyId,
+    };
+
+    [Theory]
+    // Delivered, or the device is gone: relay only.
+    [InlineData("{\"result\":\"accepted\"}", 200, false)]
+    [InlineData("{\"result\":\"token_invalid\"}", 200, false)]
+    // Provably not delivered: relay, then the direct row, once.
+    [InlineData("{\"result\":\"ticket_invalid\"}", 200, true)]
+    [InlineData("{\"result\":\"ticket_expired\"}", 200, true)]
+    [InlineData("{\"result\":\"rejected\",\"reason\":\"app_mismatch\"}", 200, true)]
+    [InlineData("{\"result\":\"rejected\",\"reason\":\"bad_signature\"}", 200, true)]
+    [InlineData("{\"result\":\"rate_limited\",\"retry_after\":30}", 200, true)]
+    [InlineData("{\"result\":\"rate_limited\",\"retry_after\":30}", 429, true)]
+    [InlineData("", 429, true)]
+    [InlineData("{\"result\":\"unavailable\",\"handed_off\":false}", 200, true)]
+    // Unknown: relay only, never a second way.
+    [InlineData("{\"result\":\"unavailable\",\"handed_off\":true}", 200, false)]
+    [InlineData("{\"result\":\"unavailable\",\"handed_off\":false}", 503, false)] // the pinned library cannot read it
+    [InlineData("{\"result\":\"unavailable\",\"handed_off\":true}", 500, false)]
+    [InlineData("", 404, false)]
+    [InlineData("", 502, false)]
+    [InlineData("<html>gateway</html>", 200, false)]
+    [InlineData("{\"result\":\"accepted\",\"extra\":1}", 200, false)]
+    public async Task OneAnswer_OneRelayRequest_AndADirectSendOnlyWhenNothingCanHaveArrived(string answer, int status, bool directSend)
+    {
+        var (relayRequests, direct, dispatch, harness) = await SendAsync(relay => relay.Answer(answer, status));
+        using var _ = harness;
+
+        Assert.Equal(1, relayRequests);
+        Assert.Equal(directSend ? 1 : 0, direct.Alerts.Count);
+        Assert.Equal(directSend, Assert.Single(dispatch.RelayRegistrations).Outcome.AllowsAnotherWay());
+        if (directSend) Assert.Equal(new PushAlert("Hello", "World"), direct.Alerts[0].Alert);
+    }
+
+    [Fact]
+    public async Task NoAnswer_TransportFailure_RelayOnly()
+    {
+        var (relayRequests, direct, _, harness) = await SendAsync(relay => relay.Fail());
+        using var _1 = harness;
+
+        Assert.Equal(1, relayRequests);
+        Assert.Empty(direct.Alerts);
+    }
+
+    [Fact]
+    public async Task NoAnswer_Timeout_RelayOnly()
+    {
+        var (relayRequests, direct, _, harness) = await SendAsync(relay => relay.Hang(), sendTimeout: TimeSpan.FromMilliseconds(300));
+        using var _1 = harness;
+
+        Assert.Equal(1, relayRequests);
+        Assert.Empty(direct.Alerts);
+    }
+
+    [Fact]
+    public async Task TheCallersBudgetRunningOutAtTheRelay_RelayOnly()
+    {
+        using var budget = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+        var (relayRequests, direct, _, harness) = await SendAsync(relay => relay.Hang(), sendTimeout: TimeSpan.FromSeconds(60), budget.Token);
+        using var _1 = harness;
+
+        Assert.Equal(1, relayRequests);
+        Assert.Empty(direct.Alerts);
+    }
+
+    [Fact]
+    public async Task ClockSkewCorrected_TwoRelayRequests_NoDirectSend()
+    {
+        var (relayRequests, direct, dispatch, harness) = await SendAsync(relay => relay
+            .Answer($"{{\"result\":\"clock_skew\",\"relay_time\":{RelayTime(900)}}}").Answer("{\"result\":\"accepted\"}"));
+        using var _1 = harness;
+
+        Assert.Equal(2, relayRequests);
+        Assert.Empty(direct.Alerts);
+        Assert.Equal(DeliveryOutcome.Delivered, Assert.Single(dispatch.RelayRegistrations).Outcome);
+    }
+
+    [Fact]
+    public async Task ClockSkewCorrectedButThenUnknown_TwoRelayRequests_NoDirectSend()
+    {
+        var (relayRequests, direct, _, harness) = await SendAsync(relay => relay
+            .Answer($"{{\"result\":\"clock_skew\",\"relay_time\":{RelayTime(900)}}}").Fail());
+        using var _1 = harness;
+
+        Assert.Equal(2, relayRequests);
+        Assert.Empty(direct.Alerts);
+    }
+
+    [Fact]
+    public async Task ASecondClockSkew_TwoRelayRequests_ThenTheDirectRow()
+    {
+        var skew = $"{{\"result\":\"clock_skew\",\"relay_time\":{RelayTime(900)}}}";
+        var (relayRequests, direct, _, harness) = await SendAsync(relay => relay.Answer(skew).Answer(skew));
+        using var _1 = harness;
+
+        Assert.Equal(2, relayRequests);
+        Assert.Single(direct.Alerts);
+    }
+
+    [Fact]
+    public async Task ARelayTimeOutOfBounds_OneRelayRequest_ThenTheDirectRow()
+    {
+        var (relayRequests, direct, _, harness) = await SendAsync(relay => relay
+            .Answer($"{{\"result\":\"clock_skew\",\"relay_time\":{RelayTime(86401)}}}"));
+        using var _1 = harness;
+
+        Assert.Equal(1, relayRequests);
+        Assert.Single(direct.Alerts);
+    }
+
+    [Fact]
+    public async Task ADamagedStoredRow_NoRelayRequest_ThenTheDirectRow()
+    {
+        var (relayRequests, direct, dispatch, harness) = await SendAsync(_ => { },
+            registration: h => Registration(h, "not-a-ticket"));
+        using var _1 = harness;
+
+        Assert.Equal(0, relayRequests);
+        Assert.Single(direct.Alerts);
+        Assert.Equal(DeliveryOutcome.RegistrationInvalid, Assert.Single(dispatch.RelayRegistrations).Outcome);
+    }
+
+    /// <summary>The relay failure is named in the log (by the adapter, with the contract's words)
+    /// next to the line that says the alert went directly; neither contains a secret.</summary>
+    [Fact]
+    public async Task TheLog_NamesTheRelayFailure_AndContainsNoSecret()
+    {
+        var (_, direct, _, harness) = await SendAsync(relay => relay.Answer("{\"result\":\"rejected\",\"reason\":\"app_mismatch\"}"));
+        using var _1 = harness;
+
+        Assert.Single(direct.Alerts);
+        var entry = Assert.Single(harness.Log.Entries);
+        Assert.Contains("rejected an alert: app_mismatch.", entry.Message);
+        string[] forbidden = ["Hello", "World", "token-a", harness.Ticket, .. PushRelayTestValues.Spellings(harness.Key)];
+        Assert.All(forbidden, needle => Assert.DoesNotContain(needle, entry.Everything, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static long RelayTime(int secondsAhead) =>
+        new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds() + secondsAhead;
 }
 
 /// <summary>The byte limit of the encrypted content, proved on the pure function.</summary>
