@@ -18,7 +18,6 @@ holder (years are left out) or project URL changes.
 
 | Package | Licence | Project | Used in |
 | --- | --- | --- | --- |
-| BouncyCastle.Cryptography | MIT | https://www.bouncycastle.org/stable/nuget/csharp/website | Server |
 | Fido2 | MIT | https://github.com/passwordless-lib/fido2-net-lib | Server |
 | Fido2.AspNet | MIT | https://github.com/passwordless-lib/fido2-net-lib | Server |
 | Fido2.Models | MIT | https://github.com/passwordless-lib/fido2-net-lib | Server |
@@ -274,7 +273,7 @@ Copyright (c) Klaus Hartke
   Packages: NSec.Cryptography
 
 Copyright (c) Legion of the Bouncy Castle Inc
-  Packages: BouncyCastle.Cryptography, Portable.BouncyCastle
+  Packages: Portable.BouncyCastle
 
 Copyright (c) Marc Gravell
   Packages: Pipelines.Sockets.Unofficial
