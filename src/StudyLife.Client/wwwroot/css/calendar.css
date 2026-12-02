@@ -147,7 +147,7 @@
     transition: var(--transition);
 }
 .cal-view-opt:hover { color: var(--text); border-color: var(--border2); }
-.cal-view-opt.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.cal-view-opt.active { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 
 /* Sticky header row — stays pinned to the top of cal-outer */
 .cal-header-row {
@@ -267,7 +267,7 @@
 .day-name { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); }
 .day-num { font-size: 0.875rem; font-weight: 500; color: var(--text); margin-top: 2px; }
 .today-dot {
-    background: var(--accent);
+    background: var(--accent-fill);
     color: var(--on-accent);
     border-radius: 50%;
     width: 22px;

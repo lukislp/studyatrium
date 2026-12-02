@@ -9,13 +9,13 @@
 #   text, text2, text3             >= 4.5:1 on --bg, --bg2 and --bg3
 #   accent-text                    >= 4.5:1 on every surface (the accent as link or text colour)
 #   accent-tint-text               >= 4.5:1 on a tinted chip (18% of --accent / --accent2 over a surface)
-#   on-accent                      >= 4.5:1 on --accent (text on an accent fill)
+#   on-accent                      >= 4.5:1 on --accent-fill (white text on the solid accent fill)
 #   success / warning / danger     >= 4.5:1 on every surface and on their own -bg tint
 #   control-border                 >= 3:1 on every surface (non-text UI component, WCAG 1.4.11)
 #   focus-ring                     >= 3:1 on every surface (WCAG 1.4.11 / 2.4.11)
 # Under prefers-contrast: more every text token must reach 7:1.
 # It also fails when the two light-theme blocks (media query and [data-theme="light"]) differ, and
-# when a component stylesheet or Razor file holds one of the retired status hex values or a
+# when a rule puts --on-accent text on var(--accent) instead of var(--accent-fill), or when a component stylesheet or Razor file holds one of the retired status hex values or a
 # fallback for a role token: components reference tokens, only base.css holds colour values.
 # --table prints the minimum ratios per preset and theme as a Markdown table.
 
@@ -30,7 +30,7 @@ CLIENT_DIR = Path("src/StudyLife.Client")
 PRESETS = ["coral", "blue", "green", "purple", "red", "teal", "amber"]
 THEMES = ["dark", "light"]
 SURFACES = ["--bg", "--bg2", "--bg3"]
-REQUIRED = ["--bg", "--bg2", "--bg3", "--text", "--text2", "--text3", "--accent", "--on-accent", "--accent2",
+REQUIRED = ["--bg", "--bg2", "--bg3", "--text", "--text2", "--text3", "--accent", "--accent-fill", "--on-accent", "--accent2",
             "--accent-text", "--accent-tint-text", "--success", "--success-bg", "--warning", "--warning-bg",
             "--danger", "--danger-bg", "--control-border", "--focus-ring"]
 STATUS = ["--success", "--warning", "--danger"]
@@ -256,7 +256,7 @@ def evaluate(rules):
                 for t in ("--text", "--text2", "--text3"):
                     add(t[2:], tok[t], surfaces, text_target)
                 add("accent-text", tok["--accent-text"], surfaces, text_target)
-                add("on-accent", tok["--on-accent"], [tok["--accent"]], 4.5)
+                add("on-accent", tok["--on-accent"], [tok["--accent-fill"]], 4.5)
                 tints = [over((*tok[a][:3], TINT_ALPHA), s) for a in ("--accent", "--accent2") for s in surfaces]
                 add("accent-tint-text", tok["--accent-tint-text"], tints, text_target)
                 for s in STATUS:
@@ -287,6 +287,17 @@ def scan_components():
     return errors
 
 
+def scan_on_accent():
+    errors = []
+    for path in sorted(CSS_DIR.glob("*.css")):
+        css = strip_comments(path.read_text(encoding="utf-8"))
+        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
+            body = m.group(2)
+            if re.search(r"(?<![\w-])color:\s*var\(--on-accent\)", body) and re.search(r"background(-color)?:[^;]*var\(--accent\)", body):
+                errors.append(f"{path}: {' '.join(m.group(1).split())}: --on-accent text needs background: var(--accent-fill), not var(--accent)")
+    return errors
+
+
 def main():
     rules = parse_rules(BASE_CSS)
     errors = check_light_blocks_identical(rules)
@@ -300,6 +311,7 @@ def main():
         if mode == "normal":
             table.append(f"| {preset} | {theme} | " + " | ".join(f"{res[k][0]:.2f}" for k in keys) + " |")
     errors += scan_components()
+    errors += scan_on_accent()
     if "--table" in sys.argv:
         print("\n".join(table))
     if errors:

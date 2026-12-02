@@ -126,7 +126,9 @@
          --text, --text2, --text3  body, secondary, tertiary text (all >= 4.5:1 on every surface)
        Roles (each >= the ratio named, on every surface of its theme):
          --accent                  the preset colour as a FILL (buttons, active chips, bars)
-         --on-accent               text on an --accent fill, >= 4.5:1
+         --accent-fill             the --accent shade for solid fills that carry text (buttons, FAB,
+                                   active chips, own chat bubble), darker so --on-accent reaches 4.5:1
+         --on-accent               white text on an --accent-fill, >= 4.5:1
          --accent-text             the accent as link or text colour, >= 4.5:1
          --accent-tint-text        the accent as text on a tinted chip, >= 4.5:1
          --success/--warning/--danger   status text and icons, >= 4.5:1; each has a -bg tint
@@ -152,7 +154,8 @@
     /* Accent: "coral" is the default preset. Every preset sets --accent, --on-accent and the
        dark/light pairs below once; the theme blocks pick the pair that applies. */
     --accent: #CC785C;
-    --on-accent: #000000;
+    --on-accent: #ffffff;
+    --accent-fill: #A7624B;
     --accent2-d: #E8A87C;
     --accent2-l: #bf6a4d;
     --accent-text-d: #CC785C;
@@ -230,17 +233,16 @@
    CSS custom-property overrides; every derivation of --accent (color-mix(...) etc. in the
    feature CSS files) picks up a new value automatically without further changes.
    "coral" is the original default tone from the :root block and therefore needs no own
-   [data-accent]. --accent stays theme-invariant (and so does --on-accent, the text on that
-   fill); --accent2 (hover/secondary tone) and --accent-text (the accent as text) come as a
+   [data-accent]. --accent stays theme-invariant (and so do --accent-fill, the darker shade used
+   for solid fills with text on them, and --on-accent, the white text on it); --accent2 (hover/secondary tone) and --accent-text (the accent as text) come as a
    dark and a light value and the theme blocks above pick one. Applied via wwwroot/js/accent.js
-   (AppStateService). --on-accent is black on every preset except purple, where white
-   reaches 4.5:1 and black does not. */
-:root[data-accent="blue"] { --accent: #4C86E0; --on-accent: #000000; --accent2-d: #92B5EC; --accent2-l: #2261C3; --accent-text-d: #4E87E0; --accent-text-l: #3B67AC; }
-:root[data-accent="green"] { --accent: #3C8F40; --on-accent: #000000; --accent2-d: #60BC65; --accent2-l: #275D29; --accent-text-d: #4A974D; --accent-text-l: #317534; }
-:root[data-accent="purple"] { --accent: #7B5EEA; --on-accent: #ffffff; --accent2-d: #B6A6F3; --accent2-l: #471FE2; --accent-text-d: #8D75ED; --accent-text-l: #6B52CC; }
-:root[data-accent="red"] { --accent: #E5484D; --on-accent: #000000; --accent2-d: #EF8F92; --accent2-l: #C91D22; --accent-text-d: #E75559; --accent-text-l: #B73A3E; }
-:root[data-accent="teal"] { --accent: #178783; --on-accent: #000000; --accent2-d: #23CDC7; --accent2-l: #0D4A48; --accent-text-d: #339592; --accent-text-l: #14736F; }
-:root[data-accent="amber"] { --accent: #A66E10; --on-accent: #000000; --accent2-d: #E99E1E; --accent2-l: #65430A; --accent-text-d: #B07E2A; --accent-text-l: #8B5C0D; }
+   (AppStateService). --accent-fill is the preset hue darkened just enough for white text (4.5:1). */
+:root[data-accent="blue"] { --accent: #4C86E0; --on-accent: #ffffff; --accent-fill: #4275C3; --accent2-d: #92B5EC; --accent2-l: #2261C3; --accent-text-d: #4E87E0; --accent-text-l: #3B67AC; }
+:root[data-accent="green"] { --accent: #3C8F40; --on-accent: #ffffff; --accent-fill: #37843B; --accent2-d: #60BC65; --accent2-l: #275D29; --accent-text-d: #4A974D; --accent-text-l: #317534; }
+:root[data-accent="purple"] { --accent: #7B5EEA; --on-accent: #ffffff; --accent-fill: #7A5DE8; --accent2-d: #B6A6F3; --accent2-l: #471FE2; --accent-text-d: #8D75ED; --accent-text-l: #6B52CC; }
+:root[data-accent="red"] { --accent: #E5484D; --on-accent: #ffffff; --accent-fill: #D04246; --accent2-d: #EF8F92; --accent2-l: #C91D22; --accent-text-d: #E75559; --accent-text-l: #B73A3E; }
+:root[data-accent="teal"] { --accent: #178783; --on-accent: #ffffff; --accent-fill: #16827E; --accent2-d: #23CDC7; --accent2-l: #0D4A48; --accent-text-d: #339592; --accent-text-l: #14736F; }
+:root[data-accent="amber"] { --accent: #A66E10; --on-accent: #ffffff; --accent-fill: #9F6A0F; --accent2-d: #E99E1E; --accent2-l: #65430A; --accent-text-d: #B07E2A; --accent-text-l: #8B5C0D; }
 
 /* Increase Contrast (iOS/macOS accessibility setting, also Windows contrast preferences exposed
    as prefers-contrast): text steps collapse to the primary colour, borders and the control
@@ -506,7 +508,7 @@ button { font-family: var(--font); cursor: pointer; border: none; background: no
     width: var(--fab-size);
     height: var(--fab-size);
     border-radius: 50%;
-    background: var(--accent);
+    background: var(--accent-fill);
     color: var(--on-accent);
     font-size: 1.3rem;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
@@ -577,7 +579,7 @@ button { font-family: var(--font); cursor: pointer; border: none; background: no
     min-width: 0;
 }
 .lang-option:hover { background: var(--bg3); color: var(--text); }
-.lang-option.active { background: var(--accent); color: var(--on-accent); }
+.lang-option.active { background: var(--accent-fill); color: var(--on-accent); }
 .lang-option .lang-flag { font-size: 1rem; }
 .lang-option .lang-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 

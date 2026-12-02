@@ -134,7 +134,7 @@
     transition: var(--transition);
 }
 .notes-format-opt:hover { color: var(--text); border-color: var(--border2); }
-.notes-format-opt.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.notes-format-opt.active { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 
 /* Voice dictation button while actively recording - a plain color change would be easy to miss
    given how small this toolbar button is, so it pulses instead. */

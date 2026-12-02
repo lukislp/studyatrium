@@ -5,7 +5,7 @@
 
 /* Buttons */
 .btn-primary {
-    background: var(--accent);
+    background: var(--accent-fill);
     color: var(--on-accent);
     border-radius: 8px;
     padding: 0.6rem 1.25rem;
@@ -41,7 +41,7 @@
 
 .btn-focus {
     display: inline-block;
-    background: var(--accent);
+    background: var(--accent-fill);
     color: var(--on-accent);
     border-radius: 8px;
     padding: 0.5rem 1rem;
@@ -72,7 +72,7 @@
     transition: var(--transition);
 }
 .weekday-chip:hover { border-color: var(--accent); }
-.weekday-chip.selected { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.weekday-chip.selected { background: var(--accent-fill); color: var(--on-accent); border-color: var(--accent-fill); }
 
 .input {
     background: var(--bg3);
@@ -254,7 +254,7 @@ input::-webkit-date-and-time-value {
     white-space: pre-wrap;
     overflow-wrap: break-word;
 }
-.acm-msg-user .acm-msg-bubble { background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 4px; }
+.acm-msg-user .acm-msg-bubble { background: var(--accent-fill); color: var(--on-accent); border-bottom-right-radius: 4px; }
 .acm-msg-assistant .acm-msg-bubble { background: var(--bg3); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
 .acm-sources { font-size: 0.75rem; color: var(--text3); }
 

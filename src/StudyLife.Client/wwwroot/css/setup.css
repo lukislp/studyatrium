@@ -249,7 +249,7 @@
     transition: var(--transition);
 }
 .theme-opt:hover { color: var(--text); border-color: var(--border2); }
-.theme-opt.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.theme-opt.active { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 
 /* Accent-color swatches (SetupAccentColorCard) - a larger variant of the .apm-swatch pattern */
 .accent-swatches { display: flex; gap: 0.6rem; flex-wrap: wrap; }
