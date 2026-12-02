@@ -151,9 +151,13 @@ public class LocalNumberTests : IDisposable
             .Add(c => c.GradeDraftChanged, Microsoft.AspNetCore.Components.EventCallback.Factory
                 .Create<decimal?>(this, v => reported = v)));
         WaitForCloseLabel(cut);
-        cut.Find("input").Change(typed);
-
-        Assert.Equal(1.3m, reported);
+        // bUnit drops an event whose handler a re-render has just replaced; the change is idempotent,
+        // so it is sent again until it arrives.
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find("input").Change(typed);
+            Assert.Equal(1.3m, reported);
+        });
     }
 
     [Theory]
