@@ -16,8 +16,13 @@ namespace StudyLife.Client.Tests;
 /// focus to whatever had it when it opened) then returns there. What the browser does with the focus
 /// call itself is covered by the device test; here it is the order of the calls that matters.
 /// </summary>
+// MainLayout sets the static LocalDate.Language while it starts, which other tests read: this class
+// runs in their collection (never in parallel with them) and puts the language back.
+[Collection(LocalDateStateCollection.Name)]
 public class SpeedDialFocusTests : ConsentBunitTest
 {
+    private readonly string _language = LocalDate.Language;
+
     private const string FocusCall = "Blazor._internal.domWrapper.focus";
     private const string OpenCall = "studylifeModal.open";
 
@@ -47,6 +52,18 @@ public class SpeedDialFocusTests : ConsentBunitTest
     [InlineData(2)]
     [InlineData(3)]
     public async Task ADialogOpenedFromTheSpeedDial_GetsTheMainButtonAsItsOpener(int action)
+    {
+        try
+        {
+            await AssertMainButtonIsTheOpenerAsync(action);
+        }
+        finally
+        {
+            LocalDate.Language = _language;
+        }
+    }
+
+    private async Task AssertMainButtonIsTheOpenerAsync(int action)
     {
         var cut = await RenderLayoutAsync();
         var main = cut.WaitForElement("button.fab-main");
