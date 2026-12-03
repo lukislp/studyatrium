@@ -218,8 +218,6 @@ spec:
             # Secret (k8s/dev/README.md); until they are set, purges are queued and retried.
             - name: AddonPurge__Mcp__BaseUrl
               value: https://studylife-mcp.studylife-mcp.svc.cluster.local:8443
-            - name: AddonPurge__Alexa__BaseUrl
-              value: https://studylife-alexa.studylife-alexa.svc.cluster.local:8443
             - name: AddonPurge__Telegram__BaseUrl
               value: https://studylife-telegram.studylife-telegram.svc.cluster.local:8443
             # DataProtection key-ring-at-rest encryption (Program.cs, ProtectKeysWithCertificate)

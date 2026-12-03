@@ -421,8 +421,6 @@ spec:
     - to:
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: studylife-mcp } }
           podSelector: { matchLabels: { app: studylife-mcp } }
-        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: studylife-alexa } }
-          podSelector: { matchLabels: { app: studylife-alexa } }
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: studylife-telegram } }
           podSelector: { matchLabels: { app: studylife-telegram } }
       ports:
