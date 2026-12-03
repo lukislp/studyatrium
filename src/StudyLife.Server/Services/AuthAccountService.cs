@@ -171,7 +171,9 @@ public class AuthAccountService(StudyLifeDb db, AuthSessionCache sessionCache, S
         {
             Id = k.Id,
             ClientId = k.ClientId,
-            ClientName = names.GetValueOrDefault(k.ClientId),
+            // A built-in client has no row: its name comes from the code (the list shows one entry
+            // per link, so several keys of one client are told apart by their creation date).
+            ClientName = names.GetValueOrDefault(k.ClientId) ?? BuiltInOAuthClients.Find(k.ClientId)?.Name,
             GrantedScopes = ApiKeyScopes.Parse(k.GrantedScopes).Select(e => $"{e.Controller}.{e.Action}").OrderBy(s => s).ToList(),
             CreatedAt = k.CreatedAt,
         }).ToList();

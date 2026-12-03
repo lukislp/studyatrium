@@ -49,7 +49,10 @@ public class DeveloperClientService(StudyLifeDb db, ICurrentUserAccessor current
         var error = Validate(request.ClientId, request.Name, request.AllowedRedirectUris, request.RequestedScopes);
         if (error != null) return ServiceResult<DeveloperClientDto>.Invalid(error);
 
-        if (await db.OAuthClients.AnyAsync(c => c.ClientId == request.ClientId))
+        // The ids of the built-in clients belong to the server (BuiltInOAuthClients): a registration
+        // under one would only be shadowed, and could pose as it while the built-in client is off.
+        if (BuiltInOAuthClients.IsReserved(request.ClientId)
+            || await db.OAuthClients.AnyAsync(c => c.ClientId == request.ClientId))
             return ServiceResult<DeveloperClientDto>.Invalid($"ClientId '{request.ClientId}' is already taken.");
 
         var userId = currentUser.AuthUserId;

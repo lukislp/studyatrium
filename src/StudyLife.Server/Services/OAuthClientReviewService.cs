@@ -51,6 +51,20 @@ public class OAuthClientReviewService(StudyLifeDb db, ICurrentUserAccessor curre
         };
     }
 
+    /// <summary>Consent info of a built-in client: approved by definition, "registered" by the
+    /// publisher rather than a user of this server (the consent screen then reads "Registered on this
+    /// server by StudyAtrium.").</summary>
+    public static OAuthClientInfoDto ToConsentInfo(BuiltInOAuthClient client) => new()
+    {
+        Name = client.Name,
+        Description = client.Description,
+        RequestedScopes = ScopeStrings(client.SerializedScopes),
+        RegisteredBy = BuiltInOAuthClient.Publisher,
+        RegisteredByOwner = false,
+        Approval = OAuthClientApprovalStates.Approved,
+        RedirectUris = [.. client.RedirectUris],
+    };
+
     /// <summary>Every registration made by someone other than the owner, pending ones first so the
     /// open decisions lead the list. The owner's own registrations never need review and are left
     /// out.</summary>
