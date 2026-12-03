@@ -286,8 +286,8 @@
 .trend-chart { display: flex; align-items: flex-end; gap: 0.75rem; height: 100px; }
 .trend-bar-col { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; height: 100%; }
 .trend-bar-track { flex: 1 1 auto; width: 100%; max-width: 28px; display: flex; align-items: flex-end; background: var(--bg3); border-radius: 4px; overflow: hidden; }
-.trend-bar-fill { width: 100%; background: var(--border2); border-radius: 4px; transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); min-height: 2px; }
-.trend-bar-fill.current { background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 60%, transparent)); }
+.trend-bar-fill { width: 100%; background: var(--control-border); border-radius: 4px; transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); min-height: 2px; }
+.trend-bar-fill.current { background: linear-gradient(180deg, var(--data-3), var(--data-1)); }
 .trend-bar-label { font-size: 0.65rem; color: var(--text3); font-family: var(--font-mono); }
 
 .quota-row {
