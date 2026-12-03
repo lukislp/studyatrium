@@ -1,0 +1,66 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@typeparam TValue
+
+@* A "choose one of a few" control (a view switch, a mode, a theme): a group of real buttons of which exactly
+   one is pressed. Pattern chosen: role="group" with ToggleButtons (aria-pressed), NOT role="radiogroup".
+   Why: every segment stays an ordinary button in the tab order, so Tab, Enter and Space work with no
+   code of ours and behave as on every other button of the app; a radiogroup would need a roving
+   tabindex and arrow-key handling (and a native <input type="radio"> cannot be restyled into the
+   existing segment look without extra markup). Screen readers announce "<name>, toggle button,
+   pressed" for the chosen segment and "not pressed" for the others, inside the group's name.
+   Where the choice switches a panel of content, use Tabs instead; where the options are cards
+   with a description, a native radio group (SetupMotivationalStyleCard) is the better fit.
+
+   The look stays with the caller's classes: Class is the container, ButtonClass every segment,
+   ActiveClass is added to the chosen one (the existing ".active" rules keep working). *@
+<div role="group" class="@Class" aria-label="@AriaLabel" aria-labelledby="@AriaLabelledBy">
+    @foreach (var option in Options)
+    {
+        var chosen = IsChosen(option);
+        var value = option.Value;
+        <ToggleButton @key="option.Value"
+                      Class="@ButtonCss(option, chosen)"
+                      Pressed="chosen"
+                      OnClick="@(() => Select(value))">
+            @if (!string.IsNullOrEmpty(option.Icon))
+            {
+                <Icon Class="@option.IconClass" Glyph="@option.Icon" />
+            }
+            @option.Label
+        </ToggleButton>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SegmentOption<TValue>> Options { get; set; } = [];
+
+    [Parameter] public TValue? Value { get; set; }
+
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+
+    /// <summary>The group's accessible name (what is being chosen). Give this or <see cref="AriaLabelledBy"/>.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>The id of an element that names the group (a visible heading or label).</summary>
+    [Parameter] public string? AriaLabelledBy { get; set; }
+
+    /// <summary>CSS classes of the container.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>CSS classes of every segment.</summary>
+    [Parameter] public string? ButtonClass { get; set; }
+
+    /// <summary>Added to the chosen segment, besides aria-pressed (the existing look hangs on it).</summary>
+    [Parameter] public string? ActiveClass { get; set; } = "active";
+
+    private bool IsChosen(SegmentOption<TValue> option) => EqualityComparer<TValue>.Default.Equals(option.Value, Value);
+
+    private string ButtonCss(SegmentOption<TValue> option, bool chosen) =>
+        string.Join(' ', new[] { ButtonClass, option.Class, chosen ? ActiveClass : null }
+            .Where(c => !string.IsNullOrEmpty(c)));
+
+    private Task Select(TValue value) => ValueChanged.InvokeAsync(value);
+}

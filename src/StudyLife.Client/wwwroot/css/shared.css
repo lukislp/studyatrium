@@ -262,6 +262,8 @@ html.sl-modal-open .main-content { overflow: hidden; }
 .acm-modal { width: 480px; }
 .acm-empty { display: flex; flex-direction: column; gap: 0.75rem; align-items: center; text-align: center; padding: 1rem 0; }
 
+/* The tab panel (Shared/Tabs.razor) wraps what used to be direct children of .modal-body: same column and gap. */
+.acm-panel { display: flex; flex-direction: column; gap: 1rem; }
 .acm-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); margin: -0.5rem 0 0; }
 .acm-tab {
     background: transparent;
@@ -424,6 +426,35 @@ html.sl-modal-open .main-content { overflow: hidden; }
     clip: rect(0 0 0 0);
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+/* "Selected / on" that is not carried by colour alone (WCAG 1.4.1, 1.4.11). Two shapes, both drawn
+   in the control's own text colour (currentColor) or on the accent fill with the accent's text
+   colour, so they need no colour pair of their own and survive grayscale, light/dark, Increase
+   Contrast and forced colours:
+   - .mark-on: a check mark before the content of a chip or toggle that is on. It follows the state
+     the control exposes to assistive technology (aria-pressed / aria-selected "true") or an
+     explicit .is-on. Add the class next to the control's own class.
+   - .mark-dot (+ .is-on): a check mark inside a round dot that is on (streak day, met goal).
+   The check is decoration (the empty alternative text keeps a screen reader from reading it; the
+   state itself is spoken through the ARIA attribute or visually hidden text). */
+.mark-on:is([aria-pressed="true"], [aria-selected="true"], .is-on)::before,
+.heatmap-chip.active::before {
+    content: "✓";
+    content: "✓" / "";
+    display: inline-block;
+    margin-inline-end: 0.3em;
+    font-weight: 700;
+    line-height: 1;
+}
+.mark-dot { display: inline-grid; place-items: center; }
+.mark-dot.is-on::after {
+    content: "✓";
+    content: "✓" / "";
+    color: var(--on-accent);
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1;
 }
 
 /* "Skip to main content" (Shared/SkipLink.razor): off-screen until it takes keyboard focus. */

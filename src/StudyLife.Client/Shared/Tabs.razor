@@ -1,0 +1,130 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Services
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The ARIA tabs pattern (WAI-ARIA Authoring Practices "Tabs", automatic activation) for the places that
+   switch one panel of content for another (Planner: exam plan / weekly plan; the AI dialog: chat /
+   agent). A tablist of role="tab" buttons and ONE role="tabpanel" that shows the chosen tab's
+   content (the ChildContent, which receives the chosen tab's id).
+     - aria-selected on the tabs, aria-controls pointing to the panel, aria-labelledby on the panel
+       pointing to the chosen tab.
+     - Roving tabindex: only the chosen tab is in the tab order (tabindex 0), the others are -1; Tab
+       leaves the tablist for the panel. Left/Right (and Up/Down) move to the previous/next tab and
+       wrap around, Home/End jump to the first/last; the focus moves with the choice.
+   The index math is RovingFocus (pure, unit-tested). The collocated Tabs.razor.js only stops the
+   browser from also scrolling the page on Home/End/arrows; without it the keys still work.
+   The look stays with the caller's classes (ListClass, TabClass, ActiveClass, PanelClass). *@
+<div role="tablist" class="@ListClass" aria-label="@AriaLabel" aria-labelledby="@AriaLabelledBy" @ref="_list">
+    @for (var i = 0; i < Items.Count; i++)
+    {
+        var index = i;
+        var item = Items[i];
+        var chosen = IsChosen(item);
+        <button type="button" role="tab"
+                id="@TabDomId(item.Id)"
+                class="btn-plain @TabClass @(chosen ? ActiveClass : null)"
+                aria-selected="@(chosen ? "true" : "false")"
+                aria-controls="@PanelDomId"
+                tabindex="@(chosen ? 0 : -1)"
+                @ref="_buttons[item.Id]"
+                @key="item.Id"
+                @onclick="() => SelectAsync(item.Id)"
+                @onkeydown="e => OnKeyDownAsync(e, index)">
+            @if (!string.IsNullOrEmpty(item.Icon))
+            {
+                <Icon Glyph="@item.Icon" />
+            }
+            @item.Label
+        </button>
+    }
+</div>
+<div role="tabpanel" id="@PanelDomId" class="@PanelClass" aria-labelledby="@TabDomId(EffectiveSelected)">
+    @ChildContent?.Invoke(EffectiveSelected)
+</div>
+
+@code {
+    private static int _nextInstance;
+
+    private readonly int _instance = Interlocked.Increment(ref _nextInstance);
+    private readonly Dictionary<string, ElementReference> _buttons = new();
+    private ElementReference _list;
+    private IJSObjectReference? _module;
+
+    /// <summary>The tabs, in order. Ids are plain strings that are unique within the control.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<TabItem> Items { get; set; } = [];
+
+    /// <summary>The id of the chosen tab (two-way: @bind-Selected).</summary>
+    [Parameter] public string? Selected { get; set; }
+
+    [Parameter] public EventCallback<string> SelectedChanged { get; set; }
+
+    /// <summary>The panel's content for the chosen tab (receives the tab's id).</summary>
+    [Parameter] public RenderFragment<string>? ChildContent { get; set; }
+
+    /// <summary>The tablist's accessible name. Give this or <see cref="AriaLabelledBy"/>.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    [Parameter] public string? AriaLabelledBy { get; set; }
+
+    /// <summary>Prefix of the generated element ids (tab-{prefix}-{id}, tabpanel-{prefix}); defaults to a
+    /// number that is unique per instance, so two Tabs on one page never share an id.</summary>
+    [Parameter] public string? IdPrefix { get; set; }
+
+    [Parameter] public string? ListClass { get; set; }
+    [Parameter] public string? TabClass { get; set; }
+    [Parameter] public string? ActiveClass { get; set; } = "active";
+    [Parameter] public string? PanelClass { get; set; }
+
+    private string Prefix => IdPrefix ?? $"tabs{_instance}";
+    private string PanelDomId => $"tabpanel-{Prefix}";
+    private string TabDomId(string id) => $"tab-{Prefix}-{id}";
+
+    /// <summary>The chosen tab; falls back to the first one when Selected is empty or unknown, so
+    /// exactly one tab is always in the tab order and the panel is never empty.</summary>
+    private string EffectiveSelected =>
+        Items.Any(t => t.Id == Selected) ? Selected! : Items.Count > 0 ? Items[0].Id : "";
+
+    private bool IsChosen(TabItem item) => item.Id == EffectiveSelected;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./Shared/Tabs.razor.js");
+            await _module.InvokeVoidAsync("keepPageStill", _list);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            // Only an enhancement (the page may also scroll on Home/End); the keys work without it.
+        }
+    }
+
+    private async Task SelectAsync(string id)
+    {
+        if (id == EffectiveSelected) return;
+        Selected = id;
+        await SelectedChanged.InvokeAsync(id);
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e, int index)
+    {
+        // Modified keys belong to the browser/OS (Alt+Left is "back", Ctrl+Home scrolls).
+        if (e.AltKey || e.CtrlKey || e.MetaKey || e.ShiftKey) return;
+        if (RovingFocus.Target(e.Key, index, Items.Count) is not { } target) return;
+        var id = Items[target].Id;
+        await SelectAsync(id);
+        if (_buttons.TryGetValue(id, out var button)) await button.FocusAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null) return;
+        try { await _module.DisposeAsync(); }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException) { }
+    }
+}
