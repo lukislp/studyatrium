@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "staidéar déanta go deireanach {0} lá ó shin",
   "NeverStudied": "gan staidéar go fóill",
   "ExamInDays": "scrúdú i gceann {0} lá",
-  "ReviewTopicFallback": "Athbhreithniú"
+  "ReviewTopicFallback": "Athbhreithniú",
+  "TabsLabel": "Mód pleanála",
+  "ViewSwitchLabel": "Taispeáin moltaí mar"
 }

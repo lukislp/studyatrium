@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Не е избран",
   "CourseStateActive": "Активен",
   "CourseStateCompleted": "Завършен",
-  "CourseTargetDateLabel": "Целева дата"
+  "CourseTargetDateLabel": "Целева дата",
+  "ProgramCourseColorOptionLabel": "Цвят {0}"
 }

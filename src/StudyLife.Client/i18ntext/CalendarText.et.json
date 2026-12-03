@@ -62,5 +62,7 @@
   "AriaSessionDone": "Lõpetatud",
   "PageTitle": "Kalender",
   "AriaSessionRunning": "Pooleli",
-  "AriaSessionNotCompleted": "Lõpetamata"
+  "AriaSessionNotCompleted": "Lõpetamata",
+  "ViewSwitchLabel": "Kalendrivaade",
+  "CourseFilterLabel": "Näita kursusi"
 }

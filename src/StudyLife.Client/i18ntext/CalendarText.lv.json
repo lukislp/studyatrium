@@ -62,5 +62,7 @@
   "AriaSessionDone": "Pabeigta",
   "PageTitle": "Kalendārs",
   "AriaSessionRunning": "Notiek",
-  "AriaSessionNotCompleted": "Nepabeigta"
+  "AriaSessionNotCompleted": "Nepabeigta",
+  "ViewSwitchLabel": "Kalendāra skats",
+  "CourseFilterLabel": "Rādīt kursus"
 }

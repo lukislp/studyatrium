@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "one=opiskeltu viimeksi {0} päivä sitten|other=opiskeltu viimeksi {0} päivää sitten",
   "NeverStudied": "ei vielä opiskeltu",
   "ExamInDays": "tentti {0} päivän kuluttua",
-  "ReviewTopicFallback": "Kertaus"
+  "ReviewTopicFallback": "Kertaus",
+  "TabsLabel": "Suunnittelutila",
+  "ViewSwitchLabel": "Näytä ehdotukset muodossa"
 }

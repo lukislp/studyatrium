@@ -150,5 +150,14 @@
   "Quote9": "Il-jien futur tiegħek ser ikun grat li ma ċedejtx eżatt f'dan il-mument.",
   "Quote10": "Il-qasam jeħtieġ nies li jaħsbu fil-fond. Kun wieħed minnhom.",
   "Quote11": "M'intix lura. Qed tibni bir-riżoluzzjoni tiegħek stess.",
-  "Quote12": "Dak li qed tagħmel issa mhux żgħir. Jakkumula."
+  "Quote12": "Dak li qed tagħmel issa mhux żgħir. Jakkumula.",
+  "StreakDayStudied": "studjat",
+  "StreakDayNotStudied": "mhux studjat",
+  "StreakDayToday": "illum",
+  "AchievementUnlocked": "miftuħ",
+  "AchievementLocked": "maqful",
+  "GoalUrgencyUrgent": "skadenza dalwaqt ħafna jew skaduta",
+  "GoalUrgencySoon": "skadenza dalwaqt",
+  "TodaySessionDone": "lest",
+  "TodaySessionActive": "għaddej"
 }

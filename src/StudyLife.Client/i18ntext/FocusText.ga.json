@@ -69,5 +69,7 @@
   "UpNextMinutes": "{0} nóiméad",
   "TimerAnnounceFocus": "Fócas, babhta {0} as {1}",
   "TimerAnnounceFiveMinutes": "5 nóiméad fágtha",
-  "TimerAnnounceOneMinute": "1 nóiméad fágtha"
+  "TimerAnnounceOneMinute": "1 nóiméad fágtha",
+  "ModeSwitcherLabel": "Mód ama",
+  "RoundOfTotal": "Babhta {0} as {1}"
 }

@@ -40,5 +40,7 @@
   "DemoBadgeTitle": "Demo ainult lugemiseks — muudatused lähtestatakse uuesti laadimisel",
   "NotFoundTitle": "Ei leitud",
   "NotFoundText": "Vabandust, sellel aadressil pole midagi.",
-  "SearchResultCount": "Tulemusi: {0}"
+  "SearchResultCount": "Tulemusi: {0}",
+  "NavTimerRunning": "taimer töötab",
+  "LanguageGroupLabel": "Keel"
 }

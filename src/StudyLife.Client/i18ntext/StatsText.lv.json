@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} no {1} ECTS iegūti",
     "WeekdayRanking":  "Nedēļas dienu rangs",
     "WeekdayRankingSubtitle":  "Kura nedēļas diena dod visvairāk mācību stundu",
-    "AriaCloseDetails":  "Aizvērt detalizētu informāciju"
+    "AriaCloseDetails":  "Aizvērt detalizētu informāciju",
+  "GoalWeekMet": "mērķis sasniegts",
+  "GoalWeekMissed": "mērķis nav sasniegts"
 }

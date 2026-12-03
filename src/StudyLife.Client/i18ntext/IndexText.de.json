@@ -150,5 +150,14 @@
   "Quote9": "Dein zukünftiges Ich wird dankbar sein, dass du genau jetzt nicht aufgegeben hast.",
   "Quote10": "Das Feld braucht Menschen, die tief denken. Sei einer von ihnen.",
   "Quote11": "Du bist nicht im Rückstand. Du baust in deiner eigenen Auflösung.",
-  "Quote12": "Was du gerade tust, ist nicht klein. Es summiert sich."
+  "Quote12": "Was du gerade tust, ist nicht klein. Es summiert sich.",
+  "StreakDayStudied": "gelernt",
+  "StreakDayNotStudied": "nicht gelernt",
+  "StreakDayToday": "heute",
+  "AchievementUnlocked": "freigeschaltet",
+  "AchievementLocked": "gesperrt",
+  "GoalUrgencyUrgent": "sehr bald fällig oder überfällig",
+  "GoalUrgencySoon": "bald fällig",
+  "TodaySessionDone": "erledigt",
+  "TodaySessionActive": "läuft"
 }

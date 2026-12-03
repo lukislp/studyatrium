@@ -150,5 +150,14 @@
   "Quote9": "Your future self is going to be grateful you didn't quit at this exact moment.",
   "Quote10": "The field needs people who think deeply. Be one of them.",
   "Quote11": "You're not behind. You're building at your own resolution.",
-  "Quote12": "What you're doing right now is not small. It compounds."
+  "Quote12": "What you're doing right now is not small. It compounds.",
+  "StreakDayStudied": "studied",
+  "StreakDayNotStudied": "not studied",
+  "StreakDayToday": "today",
+  "AchievementUnlocked": "unlocked",
+  "AchievementLocked": "locked",
+  "GoalUrgencyUrgent": "due very soon or overdue",
+  "GoalUrgencySoon": "due soon",
+  "TodaySessionDone": "done",
+  "TodaySessionActive": "in progress"
 }

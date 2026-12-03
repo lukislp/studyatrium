@@ -150,5 +150,14 @@
   "Quote9": "A jövőbeli éned hálás lesz, hogy pont ebben a pillanatban nem adtad fel.",
   "Quote10": "A szakterületnek mélyen gondolkodó emberekre van szüksége. Legyél egyikük.",
   "Quote11": "Nem vagy lemaradva. A saját felbontásodban építkezel.",
-  "Quote12": "Amit most csinálsz, nem apróság. Halmozódik."
+  "Quote12": "Amit most csinálsz, nem apróság. Halmozódik.",
+  "StreakDayStudied": "tanult",
+  "StreakDayNotStudied": "nem tanult",
+  "StreakDayToday": "ma",
+  "AchievementUnlocked": "feloldva",
+  "AchievementLocked": "zárolva",
+  "GoalUrgencyUrgent": "nagyon hamarosan esedékes vagy lejárt",
+  "GoalUrgencySoon": "hamarosan esedékes",
+  "TodaySessionDone": "kész",
+  "TodaySessionActive": "folyamatban"
 }

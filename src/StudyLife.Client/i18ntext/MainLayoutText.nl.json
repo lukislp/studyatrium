@@ -40,5 +40,7 @@
   "DemoBadgeTitle": "Alleen-lezen demo — wijzigingen worden bij herladen teruggezet",
   "NotFoundTitle": "Niet gevonden",
   "NotFoundText": "Sorry, er is niets op dit adres.",
-  "SearchResultCount": "Resultaten: {0}"
+  "SearchResultCount": "Resultaten: {0}",
+  "NavTimerRunning": "timer loopt",
+  "LanguageGroupLabel": "Taal"
 }

@@ -40,5 +40,7 @@
   "DemoBadgeTitle": "Taispeántas inléite amháin — athshocraítear athruithe nuair a athlódáiltear",
   "NotFoundTitle": "Gan aimsiú",
   "NotFoundText": "Tá brón orainn, níl aon rud ag an seoladh seo.",
-  "SearchResultCount": "Torthaí: {0}"
+  "SearchResultCount": "Torthaí: {0}",
+  "NavTimerRunning": "am ag rith",
+  "LanguageGroupLabel": "Teanga"
 }

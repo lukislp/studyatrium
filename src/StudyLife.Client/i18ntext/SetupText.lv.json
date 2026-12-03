@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Nav izvēlēts",
   "CourseStateActive": "Aktīvs",
   "CourseStateCompleted": "Pabeigts",
-  "CourseTargetDateLabel": "Mērķa datums"
+  "CourseTargetDateLabel": "Mērķa datums",
+  "ProgramCourseColorOptionLabel": "Krāsa {0}"
 }

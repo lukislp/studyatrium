@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} van {1} ECTS behaald",
     "WeekdayRanking":  "Rangorde van weekdagen",
     "WeekdayRankingSubtitle":  "Welke weekdag levert de meeste studie-uren op",
-    "AriaCloseDetails":  "Details sluiten"
+    "AriaCloseDetails":  "Details sluiten",
+  "GoalWeekMet": "doel gehaald",
+  "GoalWeekMissed": "doel gemist"
 }

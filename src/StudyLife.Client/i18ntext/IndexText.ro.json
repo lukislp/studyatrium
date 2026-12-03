@@ -150,5 +150,14 @@
   "Quote9": "Viitorul tău sine îți va fi recunoscător că nu ai renunțat exact în acest moment.",
   "Quote10": "Domeniul are nevoie de oameni care gândesc profund. Fii unul dintre ei.",
   "Quote11": "Nu ești în urmă. Construiești la propria ta rezoluție.",
-  "Quote12": "Ce faci chiar acum nu e mic. Se acumulează."
+  "Quote12": "Ce faci chiar acum nu e mic. Se acumulează.",
+  "StreakDayStudied": "studiat",
+  "StreakDayNotStudied": "nestudiat",
+  "StreakDayToday": "astăzi",
+  "AchievementUnlocked": "deblocat",
+  "AchievementLocked": "blocat",
+  "GoalUrgencyUrgent": "termen foarte apropiat sau depășit",
+  "GoalUrgencySoon": "termen apropiat",
+  "TodaySessionDone": "gata",
+  "TodaySessionActive": "în desfășurare"
 }

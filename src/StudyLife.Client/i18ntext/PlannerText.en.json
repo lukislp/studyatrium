@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "one=last studied {0} day ago|other=last studied {0} days ago",
   "NeverStudied": "not studied yet",
   "ExamInDays": "one=exam in {0} day|other=exam in {0} days",
-  "ReviewTopicFallback": "Review"
+  "ReviewTopicFallback": "Review",
+  "TabsLabel": "Planner mode",
+  "ViewSwitchLabel": "Show proposals as"
 }

@@ -40,5 +40,7 @@
   "DemoBadgeTitle": "Demo di sola lettura: le modifiche vengono azzerate al ricaricamento",
   "NotFoundTitle": "Non trovato",
   "NotFoundText": "Spiacenti, a questo indirizzo non c'è nulla.",
-  "SearchResultCount": "Risultati: {0}"
+  "SearchResultCount": "Risultati: {0}",
+  "NavTimerRunning": "timer in corso",
+  "LanguageGroupLabel": "Lingua"
 }

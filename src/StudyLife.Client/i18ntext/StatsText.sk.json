@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} z {1} ECTS získané",
     "WeekdayRanking":  "Rebríček dní v týždni",
     "WeekdayRankingSubtitle":  "Ktorý deň v týždni prináša najviac hodín štúdia",
-    "AriaCloseDetails":  "Zavrieť podrobnosti"
+    "AriaCloseDetails":  "Zavrieť podrobnosti",
+  "GoalWeekMet": "cieľ splnený",
+  "GoalWeekMissed": "cieľ nesplnený"
 }

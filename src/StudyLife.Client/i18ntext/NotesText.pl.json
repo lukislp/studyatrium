@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "Nasłuchiwanie przez rozpoznawanie mowy przeglądarki…",
   "CaptureSourceLinkLabel": "Zobacz oryginał",
   "RelatedNotesLabel": "Powiązane notatki",
-  "ReadAloudStop": "Zatrzymaj czytanie na głos"
+  "ReadAloudStop": "Zatrzymaj czytanie na głos",
+  "FormatSwitchLabel": "Format notatki"
 }

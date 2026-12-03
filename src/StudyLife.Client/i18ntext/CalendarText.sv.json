@@ -62,5 +62,7 @@
   "AriaSessionDone": "Slutförd",
   "PageTitle": "Kalender",
   "AriaSessionRunning": "Pågår",
-  "AriaSessionNotCompleted": "Inte slutförd"
+  "AriaSessionNotCompleted": "Inte slutförd",
+  "ViewSwitchLabel": "Kalendervy",
+  "CourseFilterLabel": "Visa kurser"
 }

@@ -150,5 +150,14 @@
   "Quote9": "Je toekomstige zelf zal dankbaar zijn dat je precies op dit moment niet bent gestopt.",
   "Quote10": "Het vakgebied heeft mensen nodig die diep nadenken. Wees er een van.",
   "Quote11": "Je loopt niet achter. Je bouwt op jouw eigen resolutie.",
-  "Quote12": "Wat je nu doet is niet klein. Het stapelt zich op."
+  "Quote12": "Wat je nu doet is niet klein. Het stapelt zich op.",
+  "StreakDayStudied": "gestudeerd",
+  "StreakDayNotStudied": "niet gestudeerd",
+  "StreakDayToday": "vandaag",
+  "AchievementUnlocked": "ontgrendeld",
+  "AchievementLocked": "vergrendeld",
+  "GoalUrgencyUrgent": "zeer binnenkort of te laat",
+  "GoalUrgencySoon": "binnenkort",
+  "TodaySessionDone": "klaar",
+  "TodaySessionActive": "bezig"
 }

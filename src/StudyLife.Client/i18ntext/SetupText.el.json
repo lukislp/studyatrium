@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Δεν επιλέχθηκε",
   "CourseStateActive": "Ενεργό",
   "CourseStateCompleted": "Ολοκληρώθηκε",
-  "CourseTargetDateLabel": "Ημερομηνία στόχος"
+  "CourseTargetDateLabel": "Ημερομηνία στόχος",
+  "ProgramCourseColorOptionLabel": "Χρώμα {0}"
 }

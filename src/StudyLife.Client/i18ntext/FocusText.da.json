@@ -69,5 +69,7 @@
   "UpNextMinutes": "one={0} minut|other={0} minutter",
   "TimerAnnounceFocus": "Fokus, runde {0} af {1}",
   "TimerAnnounceFiveMinutes": "5 minutter tilbage",
-  "TimerAnnounceOneMinute": "1 minut tilbage"
+  "TimerAnnounceOneMinute": "1 minut tilbage",
+  "ModeSwitcherLabel": "Timertilstand",
+  "RoundOfTotal": "Runde {0} af {1}"
 }

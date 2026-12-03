@@ -40,5 +40,7 @@
   "DemoBadgeTitle": "Демо лише для читання — зміни скидаються після перезавантаження",
   "NotFoundTitle": "Не знайдено",
   "NotFoundText": "На жаль, за цією адресою нічого немає.",
-  "SearchResultCount": "Результатів: {0}"
+  "SearchResultCount": "Результатів: {0}",
+  "NavTimerRunning": "таймер працює",
+  "LanguageGroupLabel": "Мова"
 }

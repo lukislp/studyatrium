@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "Klausās, izmantojot pārlūkprogrammas runas atpazīšanu…",
   "CaptureSourceLinkLabel": "Skatīt oriģinālu",
   "RelatedNotesLabel": "Saistītās piezīmes",
-  "ReadAloudStop": "Apturēt lasīšanu skaļi"
+  "ReadAloudStop": "Apturēt lasīšanu skaļi",
+  "FormatSwitchLabel": "Piezīmes formāts"
 }

@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} / {1} EAP teenitud",
     "WeekdayRanking":  "Nädalapäevade edetabel",
     "WeekdayRankingSubtitle":  "Milline nädalapäev toob kõige rohkem õpitunde",
-    "AriaCloseDetails":  "Sulge üksikasjad"
+    "AriaCloseDetails":  "Sulge üksikasjad",
+  "GoalWeekMet": "eesmärk saavutatud",
+  "GoalWeekMissed": "eesmärk täitmata"
 }

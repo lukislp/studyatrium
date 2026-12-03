@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "paskutinį kartą mokytasi prieš {0} d.",
   "NeverStudied": "dar nemokyta",
   "ExamInDays": "egzaminas po {0} d.",
-  "ReviewTopicFallback": "Kartojimas"
+  "ReviewTopicFallback": "Kartojimas",
+  "TabsLabel": "Planuotojo režimas",
+  "ViewSwitchLabel": "Rodyti pasiūlymus kaip"
 }

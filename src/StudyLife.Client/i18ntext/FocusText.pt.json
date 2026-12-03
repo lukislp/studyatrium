@@ -69,5 +69,7 @@
   "UpNextMinutes": "one={0} minuto|other={0} minutos",
   "TimerAnnounceFocus": "Foco, ronda {0} de {1}",
   "TimerAnnounceFiveMinutes": "Faltam 5 minutos",
-  "TimerAnnounceOneMinute": "Falta 1 minuto"
+  "TimerAnnounceOneMinute": "Falta 1 minuto",
+  "ModeSwitcherLabel": "Modo do temporizador",
+  "RoundOfTotal": "Ronda {0} de {1}"
 }

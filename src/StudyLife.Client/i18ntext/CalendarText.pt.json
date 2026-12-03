@@ -62,5 +62,7 @@
   "AriaSessionDone": "Concluída",
   "PageTitle": "Calendário",
   "AriaSessionRunning": "Em curso",
-  "AriaSessionNotCompleted": "Não concluída"
+  "AriaSessionNotCompleted": "Não concluída",
+  "ViewSwitchLabel": "Vista do calendário",
+  "CourseFilterLabel": "Mostrar cursos"
 }

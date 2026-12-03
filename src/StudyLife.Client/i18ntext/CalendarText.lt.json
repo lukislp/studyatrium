@@ -62,5 +62,7 @@
   "AriaSessionDone": "Baigta",
   "PageTitle": "Kalendorius",
   "AriaSessionRunning": "Vyksta",
-  "AriaSessionNotCompleted": "Neužbaigta"
+  "AriaSessionNotCompleted": "Neužbaigta",
+  "ViewSwitchLabel": "Kalendoriaus rodinys",
+  "CourseFilterLabel": "Rodyti kursus"
 }

@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Inte vald",
   "CourseStateActive": "Aktiv",
   "CourseStateCompleted": "Slutförd",
-  "CourseTargetDateLabel": "Måldatum"
+  "CourseTargetDateLabel": "Måldatum",
+  "ProgramCourseColorOptionLabel": "Färg {0}"
 }

@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "Слушане чрез разпознаване на реч на браузъра…",
   "CaptureSourceLinkLabel": "Виж оригинала",
   "RelatedNotesLabel": "Свързани бележки",
-  "ReadAloudStop": "Спиране на четенето на глас"
+  "ReadAloudStop": "Спиране на четенето на глас",
+  "FormatSwitchLabel": "Формат на бележката"
 }

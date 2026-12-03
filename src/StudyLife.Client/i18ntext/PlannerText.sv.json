@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "one=senast pluggat för {0} dag sedan|other=senast pluggat för {0} dagar sedan",
   "NeverStudied": "inte pluggat än",
   "ExamInDays": "one=tenta om {0} dag|other=tenta om {0} dagar",
-  "ReviewTopicFallback": "Repetition"
+  "ReviewTopicFallback": "Repetition",
+  "TabsLabel": "Planeringsläge",
+  "ViewSwitchLabel": "Visa förslag som"
 }

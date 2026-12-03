@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Ei valittu",
   "CourseStateActive": "Aktiivinen",
   "CourseStateCompleted": "Suoritettu",
-  "CourseTargetDateLabel": "Tavoitepäivä"
+  "CourseTargetDateLabel": "Tavoitepäivä",
+  "ProgramCourseColorOptionLabel": "Väri {0}"
 }

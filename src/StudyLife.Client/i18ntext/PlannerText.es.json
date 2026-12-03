@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "one=estudiado por última vez hace {0} día|other=estudiado por última vez hace {0} días",
   "NeverStudied": "aún no estudiado",
   "ExamInDays": "one=examen en {0} día|other=examen en {0} días",
-  "ReviewTopicFallback": "Repaso"
+  "ReviewTopicFallback": "Repaso",
+  "TabsLabel": "Modo del planificador",
+  "ViewSwitchLabel": "Mostrar propuestas como"
 }

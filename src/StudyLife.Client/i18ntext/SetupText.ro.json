@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Neselectat",
   "CourseStateActive": "Activ",
   "CourseStateCompleted": "Finalizat",
-  "CourseTargetDateLabel": "Data țintă"
+  "CourseTargetDateLabel": "Data țintă",
+  "ProgramCourseColorOptionLabel": "Culoarea {0}"
 }

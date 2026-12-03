@@ -62,5 +62,7 @@
   "AriaSessionDone": "Fuldført",
   "PageTitle": "Kalender",
   "AriaSessionRunning": "I gang",
-  "AriaSessionNotCompleted": "Ikke gennemført"
+  "AriaSessionNotCompleted": "Ikke gennemført",
+  "ViewSwitchLabel": "Kalendervisning",
+  "CourseFilterLabel": "Vis kurser"
 }

@@ -150,5 +150,14 @@
   "Quote9": "Tvoje prihodnje jaz bo hvaležno, da nisi odnehal ravno v tem trenutku.",
   "Quote10": "Področje potrebuje ljudi, ki razmišljajo poglobljeno. Bodi eden izmed njih.",
   "Quote11": "Nisi zaostal. Gradiš v svoji lastni resoluciji.",
-  "Quote12": "To, kar zdaj počneš, ni majhno. Se kopiči."
+  "Quote12": "To, kar zdaj počneš, ni majhno. Se kopiči.",
+  "StreakDayStudied": "učenje opravljeno",
+  "StreakDayNotStudied": "brez učenja",
+  "StreakDayToday": "danes",
+  "AchievementUnlocked": "odklenjeno",
+  "AchievementLocked": "zaklenjeno",
+  "GoalUrgencyUrgent": "rok zelo kmalu ali zamujen",
+  "GoalUrgencySoon": "rok kmalu",
+  "TodaySessionDone": "opravljeno",
+  "TodaySessionActive": "v teku"
 }

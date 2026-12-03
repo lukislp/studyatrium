@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Nincs kiválasztva",
   "CourseStateActive": "Aktív",
   "CourseStateCompleted": "Teljesítve",
-  "CourseTargetDateLabel": "Célnap"
+  "CourseTargetDateLabel": "Célnap",
+  "ProgramCourseColorOptionLabel": "{0}. szín"
 }

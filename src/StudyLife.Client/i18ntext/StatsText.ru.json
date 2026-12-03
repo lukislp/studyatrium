@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} из {1} ECTS получено",
     "WeekdayRanking":  "Рейтинг дней недели",
     "WeekdayRankingSubtitle":  "Какой день недели приносит больше всего часов учёбы",
-    "AriaCloseDetails":  "Закрыть подробности"
+    "AriaCloseDetails":  "Закрыть подробности",
+  "GoalWeekMet": "цель достигнута",
+  "GoalWeekMissed": "цель не достигнута"
 }

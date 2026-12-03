@@ -150,5 +150,14 @@
   "Quote9": "Tavo būsimasis aš bus dėkingas, kad nepasidavei būtent šią akimirką.",
   "Quote10": "Šiai sričiai reikia žmonių, kurie mąsto giliai. Būk vienas iš jų.",
   "Quote11": "Tu neatsiliekí. Tu kuri savo pačio raiška.",
-  "Quote12": "Tai, ką darai dabar, nėra smulkmena. Tai kaupiasi."
+  "Quote12": "Tai, ką darai dabar, nėra smulkmena. Tai kaupiasi.",
+  "StreakDayStudied": "mokytasi",
+  "StreakDayNotStudied": "nesimokyta",
+  "StreakDayToday": "šiandien",
+  "AchievementUnlocked": "atrakinta",
+  "AchievementLocked": "užrakinta",
+  "GoalUrgencyUrgent": "terminas labai greitai arba praleistas",
+  "GoalUrgencySoon": "terminas greitai",
+  "TodaySessionDone": "atlikta",
+  "TodaySessionActive": "vyksta"
 }

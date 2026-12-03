@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "Прослушивание через распознавание речи браузера…",
   "CaptureSourceLinkLabel": "Смотреть оригинал",
   "RelatedNotesLabel": "Похожие заметки",
-  "ReadAloudStop": "Остановить чтение вслух"
+  "ReadAloudStop": "Остановить чтение вслух",
+  "FormatSwitchLabel": "Формат заметки"
 }

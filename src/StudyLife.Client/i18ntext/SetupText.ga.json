@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Gan roghnú",
   "CourseStateActive": "Gníomhach",
   "CourseStateCompleted": "Críochnaithe",
-  "CourseTargetDateLabel": "Spriocdháta"
+  "CourseTargetDateLabel": "Spriocdháta",
+  "ProgramCourseColorOptionLabel": "Dath {0}"
 }

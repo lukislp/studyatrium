@@ -150,5 +150,14 @@
   "Quote9": "Sinu tulevane mina on tänulik, et sa just sel hetkel alla ei andnud.",
   "Quote10": "Sellel valdkonnal on vaja inimesi, kes mõtlevad sügavalt. Ole üks neist.",
   "Quote11": "Sa ei ole maha jäänud. Sa ehitad oma resolutsioonis.",
-  "Quote12": "See, mida sa praegu teed, ei ole väike. See kuhjub."
+  "Quote12": "See, mida sa praegu teed, ei ole väike. See kuhjub.",
+  "StreakDayStudied": "õpitud",
+  "StreakDayNotStudied": "õppimata",
+  "StreakDayToday": "täna",
+  "AchievementUnlocked": "avatud",
+  "AchievementLocked": "lukus",
+  "GoalUrgencyUrgent": "tähtaeg väga varsti või ületatud",
+  "GoalUrgencySoon": "tähtaeg varsti",
+  "TodaySessionDone": "tehtud",
+  "TodaySessionActive": "pooleli"
 }

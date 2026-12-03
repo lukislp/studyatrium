@@ -150,5 +150,14 @@
   "Quote9": "Twoje przyszłe ja będzie wdzięczne, że nie zrezygnowałeś dokładnie w tym momencie.",
   "Quote10": "Ta dziedzina potrzebuje ludzi, którzy myślą głęboko. Bądź jednym z nich.",
   "Quote11": "Nie jesteś w tyle. Budujesz w swojej własnej rozdzielczości.",
-  "Quote12": "To, co robisz teraz, nie jest małe. To się kumuluje."
+  "Quote12": "To, co robisz teraz, nie jest małe. To się kumuluje.",
+  "StreakDayStudied": "nauka",
+  "StreakDayNotStudied": "brak nauki",
+  "StreakDayToday": "dzisiaj",
+  "AchievementUnlocked": "odblokowane",
+  "AchievementLocked": "zablokowane",
+  "GoalUrgencyUrgent": "termin bardzo bliski lub minął",
+  "GoalUrgencySoon": "termin bliski",
+  "TodaySessionDone": "zrobione",
+  "TodaySessionActive": "w toku"
 }

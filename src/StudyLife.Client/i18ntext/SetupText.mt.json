@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Mhux magħżul",
   "CourseStateActive": "Attiv",
   "CourseStateCompleted": "Mitmum",
-  "CourseTargetDateLabel": "Data fil-mira"
+  "CourseTargetDateLabel": "Data fil-mira",
+  "ProgramCourseColorOptionLabel": "Kulur {0}"
 }

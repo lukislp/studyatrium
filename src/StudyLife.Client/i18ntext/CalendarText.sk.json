@@ -62,5 +62,7 @@
   "AriaSessionDone": "Dokončené",
   "PageTitle": "Kalendár",
   "AriaSessionRunning": "Prebieha",
-  "AriaSessionNotCompleted": "Nedokončené"
+  "AriaSessionNotCompleted": "Nedokončené",
+  "ViewSwitchLabel": "Zobrazenie kalendára",
+  "CourseFilterLabel": "Zobraziť kurzy"
 }

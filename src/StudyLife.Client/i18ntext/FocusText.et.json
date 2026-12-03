@@ -69,5 +69,7 @@
   "UpNextMinutes": "{0} minuti",
   "TimerAnnounceFocus": "Fookus, voor {0}/{1}",
   "TimerAnnounceFiveMinutes": "Jäänud 5 minutit",
-  "TimerAnnounceOneMinute": "Jäänud 1 minut"
+  "TimerAnnounceOneMinute": "Jäänud 1 minut",
+  "ModeSwitcherLabel": "Taimeri režiim",
+  "RoundOfTotal": "Ring {0} / {1}"
 }

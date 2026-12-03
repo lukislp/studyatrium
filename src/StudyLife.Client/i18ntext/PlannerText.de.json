@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "one=zuletzt vor {0} Tag gelernt|other=zuletzt vor {0} Tagen gelernt",
   "NeverStudied": "noch nicht gelernt",
   "ExamInDays": "one=Prüfung in {0} Tag|other=Prüfung in {0} Tagen",
-  "ReviewTopicFallback": "Wiederholung"
+  "ReviewTopicFallback": "Wiederholung",
+  "TabsLabel": "Planer-Modus",
+  "ViewSwitchLabel": "Vorschläge anzeigen als"
 }

@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "Прослуховування через розпізнавання мовлення браузера…",
   "CaptureSourceLinkLabel": "Переглянути оригінал",
   "RelatedNotesLabel": "Пов'язані нотатки",
-  "ReadAloudStop": "Зупинити читання вголос"
+  "ReadAloudStop": "Зупинити читання вголос",
+  "FormatSwitchLabel": "Формат нотатки"
 }
