@@ -80,13 +80,20 @@ public class HeadingOutlinePageTests(ITestOutputHelper output) : ConsentBunitTes
     }
 
     [Fact]
-    public void Focus_has_a_hidden_h1()
+    public async Task Focus_has_a_hidden_h1_named_like_the_navigation_entry()
     {
         Arrange();
         var cut = Render<Focus>();
         AssertOutline(cut, minH2: 0);
         Assert.Contains("visually-hidden", cut.Find("h1").ClassList);
+        // Same word as the sidebar link ("Focus"), not the longer browser-tab title.
+        var nav = await Ctx.Services.GetRequiredService<Toolbelt.Blazor.I18nText.I18nText>()
+            .GetTextTableAsync<StudyLife.Client.I18nText.MainLayoutText>(new TextOwner());
+        Assert.False(string.IsNullOrEmpty(nav.Focus));
+        Assert.Equal(nav.Focus, cut.Find("h1").TextContent);
     }
+
+    private sealed class TextOwner : ComponentBase;
 
     [Fact]
     public void Planner_has_a_hidden_h1()
