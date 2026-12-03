@@ -416,7 +416,11 @@ if ('serviceWorker' in navigator) {
     // updateViaCache 'none': the imported service-worker-assets.js (the per-build asset list)
     // is fetched from the network on every update check instead of the HTTP cache, so a
     // deploy is noticed as soon as the page asks (Shared/MainLayout.razor.js, prepareUpdate).
-    navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
+    // A failed registration is not an error worth a diagnostics banner: the app works without
+    // the worker, and an origin that does not serve it (the path-restricted voice Funnel,
+    // k8s/13-tailscale-funnel-voice.yaml) answers 404 by design.
+    navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
+        .catch(function (err) { console.debug('service worker registration failed', err); });
 }
 
 function initGlobalSearchHotkey(dotnetRef) {

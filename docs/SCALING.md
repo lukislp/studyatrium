@@ -1182,7 +1182,7 @@ linking page.
 | `/connect/client/studyatrium-alexa` | browser | The connect page (SPA route) |
 | `/login` | browser | Where the connect page sends a browser without a session (SPA route) |
 | `/api/auth/methods`, `/api/auth/password/login` | browser | Password sign-in |
-| `/api/auth/connect` | browser | The consent POST; returns the redirect to the bridge's callback |
+| `/api/auth/connect` | browser | The consent POST; returns the redirect to the bridge's callback. The prefix also covers `/api/auth/connect/cancel`, Cancel's POST (redirect with `error=access_denied`) |
 | `/_framework`, `/appsettings.json`, `/_content`, `/css`, `/js`, `/fonts` | browser | The WebAssembly app those pages run in: runtime, configuration (a 404 fails the boot), i18n tables, styles, scripts, fonts |
 
 Prefixes rather than `/api` as a whole: the Funnel cannot restrict methods, so what a caller may do
