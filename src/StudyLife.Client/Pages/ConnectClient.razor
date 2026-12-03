@@ -198,7 +198,26 @@
         }
     }
 
-    private void Cancel() => Nav.NavigateTo("/", forceLoad: true);
+    /// <summary>Back to the client with error=access_denied (link.v1 5.1). The server builds and
+    /// validates that URL (the redirect_uri must be one the client registered); if it refuses or
+    /// cannot be reached, the user lands on the home page as before.</summary>
+    private async Task Cancel()
+    {
+        var target = "/";
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/auth/connect/cancel",
+                new GenericConnectCancelRequestDto { ClientId = ClientId, RedirectUri = _redirectUri, State = _state });
+            if (response.IsSuccessStatusCode
+                && (await response.Content.ReadFromJsonAsync<GenericConnectResponseDto>())?.RedirectTo is { Length: > 0 } redirectTo)
+                target = redirectTo;
+        }
+        catch (HttpRequestException)
+        {
+            // Fall through to the home page.
+        }
+        Nav.NavigateTo(target, forceLoad: true);
+    }
 
     /// <summary>Host (and non-default port) of the callback the key is handed to - the server
     /// only ever redirects to a URI registered for this client, so this is exactly where it goes.</summary>
