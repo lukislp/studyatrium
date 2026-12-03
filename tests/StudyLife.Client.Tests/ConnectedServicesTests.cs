@@ -52,8 +52,9 @@ public class ConnectedServicesTests : ConsentBunitTest
     private const string ServerId = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
     private static SystemCapabilitiesResponseDto Capabilities(
-        bool relay, List<string>? types = null, bool ai = false, AiProviderInfoDto? provider = null) => new()
+        bool relay, List<string>? types = null, bool ai = false, AiProviderInfoDto? provider = null, bool alexa = false) => new()
         {
+            Alexa = alexa,
             AiAvailable = ai,
             AiProvider = provider,
             PushRelay = relay
@@ -68,16 +69,34 @@ public class ConnectedServicesTests : ConsentBunitTest
                 : null,
         };
 
+    private const string ServerAddress = "https://studylife.test/";
+
     private IRenderedComponent<SetupConnectedServices> RenderArea(
-        SystemCapabilitiesResponseDto? capabilities, INativePush push, string? host = null)
+        SystemCapabilitiesResponseDto? capabilities, INativePush push, string? host = null,
+        List<ClientApiKeyListItemDto>? keys = null, ScriptedServer? server = null)
     {
-        var server = new ScriptedServer();
+        server ??= new ScriptedServer();
         if (capabilities is not null) server.OnJson("GET api/system/capabilities", capabilities);
+        if (keys is not null) server.OnJson("GET api/auth/client-keys", keys);
         AiConsentFixtures.Register(Ctx, server);
-        Services.AddSingleton<INativeAppAuth>(new FakeNativeAuth(host));
-        Services.AddSingleton(push);
+        RegisterShell(host, push);
         return Render<SetupConnectedServices>();
     }
+
+    private void RegisterShell(string? host, INativePush push)
+    {
+        Services.AddSingleton<INativeAppAuth>(new FakeNativeAuth(host));
+        Services.AddSingleton(push);
+        Services.AddSingleton<IServerLinks>(new HttpServerLinks(new HttpClient { BaseAddress = new Uri(ServerAddress) }));
+    }
+
+    private static ClientApiKeyListItemDto Key(int id, string clientId, int day) => new()
+    {
+        Id = id,
+        ClientId = clientId,
+        ClientName = clientId,
+        CreatedAt = new DateTime(2026, 11, day, 10, 0, 0, DateTimeKind.Utc),
+    };
 
     // ── ConnectedServicesView: the decisions ─────────────────────────────────────────────────
 
@@ -213,9 +232,9 @@ public class ConnectedServicesTests : ConsentBunitTest
 
         var card = cut.WaitForElement("#push-relay");
         Assert.Contains("RelayOff", card.TextContent);
-        Assert.Contains("RelayStateOff", card.QuerySelector(".relay-state")!.TextContent);
-        Assert.Contains("relay-state-off", card.QuerySelector(".relay-state")!.ClassName);
-        Assert.Null(card.QuerySelector(".relay-types"));
+        Assert.Contains("StateOff", card.QuerySelector(".service-state")!.TextContent);
+        Assert.Contains("service-state-off", card.QuerySelector(".service-state")!.ClassName);
+        Assert.Null(card.QuerySelector(".service-chips"));
         Assert.Contains("RelayOperator", card.TextContent);
         Assert.Empty(card.QuerySelectorAll("input"));
         // The browser line (Web Push needs no relay) is there either way.
@@ -228,9 +247,10 @@ public class ConnectedServicesTests : ConsentBunitTest
         var cut = RenderArea(Capabilities(relay: true), new NoNativePush());
 
         var card = cut.WaitForElement("#push-relay");
-        Assert.Contains("RelayOn", card.QuerySelector(".relay-lead")!.TextContent);
-        Assert.Contains("relay-state-on", card.QuerySelector(".relay-state")!.ClassName);
-        var types = card.QuerySelectorAll(".relay-types li").Select(li => li.TextContent.Trim()).ToList();
+        Assert.Contains("RelayOn", card.QuerySelector(".service-lead")!.TextContent);
+        Assert.Contains("service-state-on", card.QuerySelector(".service-state")!.ClassName);
+        Assert.Equal("push-relay-types", card.QuerySelector(".service-chips")!.GetAttribute("aria-labelledby"));
+        var types = card.QuerySelectorAll(".service-chips li").Select(li => li.TextContent.Trim()).ToList();
         Assert.Equal(new[] { "RelayTypeAlert", "RelayTypeLiveActivity" }, types);
         Assert.Contains("RelayDeviceBrowser", card.QuerySelector(".relay-device")!.TextContent);
         Assert.Contains("PushWeb", cut.Find("#connected-services").TextContent);
@@ -320,7 +340,7 @@ public class ConnectedServicesTests : ConsentBunitTest
         Assert.Equal("push-relay-privacy", button.GetAttribute("aria-controls"));
         Assert.True(panel.HasAttribute("hidden"));
         // The server id appears nowhere outside the details.
-        Assert.DoesNotContain(ServerId, cut.Find(".relay-head").TextContent);
+        Assert.DoesNotContain(ServerId, cut.Find("#push-relay .service-head").TextContent);
 
         button.Click();
 
@@ -336,10 +356,10 @@ public class ConnectedServicesTests : ConsentBunitTest
     }
 
     [Fact]
-    public void BothCards_AreLabelledSectionsWithAHeading()
+    public void EveryCard_IsALabelledSectionWithAHeading()
     {
         var cut = RenderArea(Capabilities(relay: true), new NoNativePush());
-        cut.WaitForElement("#push-relay");
+        cut.WaitForElement("#alexa");
 
         foreach (var section in cut.FindAll("section.setup-section"))
         {
@@ -349,7 +369,7 @@ public class ConnectedServicesTests : ConsentBunitTest
             Assert.Equal("H2", heading.TagName);
             Assert.False(string.IsNullOrWhiteSpace(heading.TextContent));
         }
-        Assert.Equal(2, cut.FindAll("section.setup-section").Count);
+        Assert.Equal(3, cut.FindAll("section.setup-section").Count);
     }
 
     [Fact]
@@ -357,15 +377,176 @@ public class ConnectedServicesTests : ConsentBunitTest
     {
         var server = new ScriptedServer();
         AiConsentFixtures.Register(Ctx, server);
-        Services.AddSingleton<INativeAppAuth>(new FakeNativeAuth(null));
-        Services.AddSingleton<INativePush>(new NoNativePush());
-        var overview = new SetupOverviewDto { Capabilities = Capabilities(relay: true) };
+        RegisterShell(null, new NoNativePush());
+        var overview = new SetupOverviewDto
+        {
+            Capabilities = Capabilities(relay: true, alexa: true),
+            ClientKeys = [Key(7, BuiltInClientIds.Alexa, 2)],
+        };
 
         var cut = Render<SetupConnectedServices>(p => p
             .Add(c => c.Overview, overview)
             .Add(c => c.OverviewTask, Task.FromResult<SetupOverviewDto?>(overview)));
 
-        Assert.Contains("RelayOn", cut.WaitForElement("#push-relay .relay-lead").TextContent);
+        Assert.Contains("RelayOn", cut.WaitForElement("#push-relay .service-lead").TextContent);
+        Assert.Single(cut.FindAll("#alexa .alexa-link"));
         Assert.Equal(0, server.Count("GET api/system/capabilities"));
+        Assert.Equal(0, server.Count("GET api/auth/client-keys"));
+    }
+
+    // ── Alexa ────────────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void AlexaView_TakesOnlyTheBuiltInClientsKeys_OldestFirst()
+    {
+        var view = AlexaSkillView.From(true,
+        [
+            Key(3, BuiltInClientIds.Alexa, 20),
+            Key(1, "studylife-alexa", 1), // the old skill's hand-registered client stays an add-on
+            Key(2, BuiltInClientIds.Alexa, 5),
+            Key(4, "studylife-telegram", 2),
+        ]);
+
+        Assert.True(view.Offered);
+        Assert.Equal(new[] { 2, 3 }, view.Links.Select(l => l.Id));
+        Assert.Empty(AlexaSkillView.From(false, null).Links);
+    }
+
+    [Fact]
+    public void AlexaView_CoversEveryAccessAreaOnce()
+    {
+        Assert.Equal(Enum.GetValues<AlexaAccess>().Order(), AlexaSkillView.Access.Order());
+    }
+
+    [Theory]
+    [InlineData(true, "AlexaRowOn")]
+    [InlineData(false, "AlexaRowOff")]
+    public void Overview_HasAnAlexaRow(bool alexa, string key)
+    {
+        var cut = RenderArea(Capabilities(relay: false, alexa: alexa), new NoNativePush());
+
+        var row = cut.WaitForElement("#connected-services #alexa-row");
+        Assert.Contains("RowAlexa", row.QuerySelector("dt")!.TextContent);
+        Assert.Equal(key, row.QuerySelector("dd")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public void AlexaOn_WithoutLinks_ShowsTheAccessAndHowToLinkWithThisServersAddress()
+    {
+        var cut = RenderArea(Capabilities(relay: false, alexa: true), new NoNativePush(), keys: []);
+
+        var card = cut.WaitForElement("#alexa");
+        Assert.Contains("service-state-on", card.QuerySelector(".service-state")!.ClassName);
+        Assert.Contains("AlexaOn", card.QuerySelector(".service-lead")!.TextContent);
+        Assert.Equal("alexa-types", card.QuerySelector(".service-chips")!.GetAttribute("aria-labelledby"));
+        Assert.Equal(
+            new[] { "AlexaAccessCourses", "AlexaAccessTimer", "AlexaAccessStudyTime", "AlexaAccessCourseGoals", "AlexaAccessStudyPrograms", "AlexaAccessNotes" },
+            card.QuerySelectorAll(".service-chips li").Select(li => li.TextContent.Trim()));
+        Assert.Contains("AlexaNoLinks", card.TextContent);
+        Assert.Equal(ServerAddress, card.QuerySelector(".alexa-howto .alexa-address")!.TextContent);
+        Assert.Contains("AlexaOperator", card.QuerySelector(".service-operator")!.TextContent);
+        Assert.Null(card.QuerySelector(".alexa-off-note"));
+    }
+
+    [Fact]
+    public void AlexaOn_ListsOneRowPerLinkedAccount_WithAnUnlinkButtonEach()
+    {
+        var cut = RenderArea(Capabilities(relay: false, alexa: true), new NoNativePush(),
+            keys: [Key(1, BuiltInClientIds.Alexa, 2), Key(2, BuiltInClientIds.Alexa, 9), Key(3, "studylife-cli", 3)]);
+
+        var card = cut.WaitForElement("#alexa");
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("#alexa .alexa-link").Count));
+        Assert.Equal("alexa-links-title", card.QuerySelector(".alexa-links")!.GetAttribute("aria-labelledby"));
+        Assert.Equal("H3", cut.Find("#alexa-links-title").TagName);
+        foreach (var button in cut.FindAll("#alexa .alexa-link button"))
+        {
+            Assert.Equal("button", button.GetAttribute("type"));
+            Assert.False(string.IsNullOrEmpty(button.GetAttribute("aria-label")));
+        }
+        Assert.Null(card.QuerySelector(".alexa-howto"));
+    }
+
+    [Fact]
+    public void AlexaOff_SaysSo_KeepsTheLinksRevocable_AndExplainsTheyDoNotWork()
+    {
+        var cut = RenderArea(Capabilities(relay: false, alexa: false), new NoNativePush(),
+            keys: [Key(1, BuiltInClientIds.Alexa, 2)]);
+
+        var card = cut.WaitForElement("#alexa");
+        Assert.Contains("service-state-off", card.QuerySelector(".service-state")!.ClassName);
+        Assert.Contains("AlexaOff", card.QuerySelector(".service-lead")!.TextContent);
+        Assert.Null(card.QuerySelector(".service-chips"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("#alexa .alexa-link")));
+        Assert.Contains("AlexaOffLinks", cut.Find("#alexa .alexa-off-note").TextContent);
+        Assert.Empty(cut.FindAll("#alexa .alexa-howto"));
+    }
+
+    [Fact]
+    public void AlexaUnlink_AsksFirst_ThenRevokesThatKeyOnly()
+    {
+        var server = new ScriptedServer();
+        server.On("DELETE api/auth/client-keys/2", _ => new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
+        var cut = RenderArea(Capabilities(relay: false, alexa: true), new NoNativePush(),
+            keys: [Key(1, BuiltInClientIds.Alexa, 2), Key(2, BuiltInClientIds.Alexa, 9)], server: server);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("#alexa .alexa-link").Count));
+
+        cut.FindAll("#alexa .alexa-link button")[1].Click();
+
+        // Nothing is revoked before the confirmation.
+        Assert.Equal(0, server.Count("DELETE api/auth/client-keys/2"));
+        var dialog = cut.WaitForElement("dialog");
+        Assert.Contains("AlexaUnlinkConfirmText", dialog.TextContent);
+
+        dialog.QuerySelector(".modal-footer .btn-danger")!.Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("#alexa .alexa-link")));
+        Assert.Equal(1, server.Count("DELETE api/auth/client-keys/2"));
+        Assert.Equal(0, server.Count("DELETE api/auth/client-keys/1"));
+        Assert.Empty(cut.FindAll("dialog"));
+    }
+
+    [Fact]
+    public void AlexaUnlink_Failing_KeepsTheRowAndSaysSo()
+    {
+        var server = new ScriptedServer();
+        server.On("DELETE api/auth/client-keys/1", _ => new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError));
+        var cut = RenderArea(Capabilities(relay: false, alexa: true), new NoNativePush(),
+            keys: [Key(1, BuiltInClientIds.Alexa, 2)], server: server);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("#alexa .alexa-link")));
+
+        cut.Find("#alexa .alexa-link button").Click();
+        cut.WaitForElement("dialog .modal-footer .btn-danger").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("AlexaUnlinkFailed", cut.Find("#alexa").TextContent));
+        Assert.Single(cut.FindAll("#alexa .alexa-link"));
+    }
+
+    [Fact]
+    public void AlexaPrivacy_IsBehindARealButton_AndLinksTheVoiceBridgeSection()
+    {
+        var cut = RenderArea(Capabilities(relay: false, alexa: true), new NoNativePush());
+        var button = cut.WaitForElement("#alexa > button");
+
+        Assert.Equal("false", button.GetAttribute("aria-expanded"));
+        Assert.Equal("alexa-privacy", button.GetAttribute("aria-controls"));
+        Assert.True(cut.Find("#alexa-privacy").HasAttribute("hidden"));
+
+        button.Click();
+
+        cut.WaitForAssertion(() => Assert.False(cut.Find("#alexa-privacy").HasAttribute("hidden")));
+        var details = cut.Find("#alexa-privacy");
+        Assert.Equal(new[] { "AlexaPrivacyAmazon", "AlexaPrivacyBridge", "AlexaPrivacyServer" },
+            details.QuerySelectorAll("li").Select(li => li.TextContent.Trim()));
+        Assert.EndsWith("#voice-bridge", details.QuerySelector("a")!.GetAttribute("href"));
+        Assert.StartsWith("https://legal.lktec.org/", details.QuerySelector("a")!.GetAttribute("href"));
+    }
+
+    [Theory]
+    [InlineData("de", "https://legal.lktec.org/studyatrium/#voice-bridge")]
+    [InlineData("en", "https://legal.lktec.org/en/studyatrium/#voice-bridge")]
+    [InlineData("fr", "https://legal.lktec.org/en/studyatrium/#voice-bridge")]
+    public void VoiceBridgePolicyLink_FollowsTheLanguage(string language, string expected)
+    {
+        Assert.Equal(expected, PrivacyPolicyLink.VoiceBridgeFor(language));
     }
 }

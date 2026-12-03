@@ -66,9 +66,10 @@ public sealed record PushRelayView(
 /// <summary>
 /// What this server and this device are connected to, derived from GET api/system/capabilities and
 /// the native shell's reports. Pure: no I/O, so every state of the cards is decided (and tested) here
-/// and the components only render.
+/// and the components only render. <see cref="AlexaOffered"/> is the server's <c>alexa</c> capability
+/// (the overview row and the Alexa card's state, see <see cref="AlexaSkillView"/>).
 /// </summary>
-public sealed record ConnectedServicesView(PushChannel Push, AiAddonState Ai, PushRelayView Relay)
+public sealed record ConnectedServicesView(PushChannel Push, AiAddonState Ai, PushRelayView Relay, bool AlexaOffered)
 {
     /// <summary>relay.v1 push type names (PushRelayCapabilityDto.Types).</summary>
     public const string AlertType = "alert";
@@ -100,7 +101,8 @@ public sealed record ConnectedServicesView(PushChannel Push, AiAddonState Ai, Pu
             line == RelayDeviceLine.Registered ? device.Since : null,
             string.IsNullOrEmpty(relay?.ServerId) ? null : relay.ServerId);
 
-        return new ConnectedServicesView(ChannelOf(nativeApp, nativePushAvailable, serverUsesRelay), AiOf(capabilities), view);
+        return new ConnectedServicesView(
+            ChannelOf(nativeApp, nativePushAvailable, serverUsesRelay), AiOf(capabilities), view, capabilities.Alexa);
     }
 
     private static RelayDeviceLine DeviceLine(bool serverUsesRelay, bool nativeApp, NativeRelayState state)

@@ -9,7 +9,7 @@
 @* "Connected services": what this server and this device are connected to, one row each, with its
    state in words. Renders only; ConnectedServicesView decides. The server row (native shells only)
    holds the "Change server" switch, so the way to another server lives with the connections. The push
-   relay has its own card right below (SetupPushRelayCard). *@
+   relay and the Alexa skill have their own cards right below (SetupPushRelayCard, SetupAlexaCard). *@
 
 <section class="setup-section" id="connected-services" aria-labelledby="connected-services-title">
     <SectionHeading id="connected-services-title">@T.Heading</SectionHeading>
@@ -36,6 +36,10 @@
             <div class="about-row">
                 <dt>@T.RowAi</dt>
                 <dd>@AiText</dd>
+            </div>
+            <div class="about-row" id="alexa-row">
+                <dt>@T.RowAlexa</dt>
+                <dd>@(View.AlexaOffered ? T.AlexaRowOn : T.AlexaRowOff)</dd>
             </div>
         </dl>
     }

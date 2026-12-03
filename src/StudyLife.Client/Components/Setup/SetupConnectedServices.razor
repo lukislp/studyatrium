@@ -6,14 +6,18 @@
 @using StudyLife.Client.Services
 @using StudyLife.Client.I18nText
 @inject HttpClient Http
+@inject AppStateService State
+@inject IServerLinks ServerLinks
 @inject INativeAppAuth NativeAuth
 @inject INativePush NativePush
 @inject Toolbelt.Blazor.I18nText.I18nText I18nText
 
-@* "Connected services" area of Setup: the overview card and the push relay's own card. This file
-   only gathers the inputs - the capabilities (from the cascaded setup overview bundle, else its own
-   GET api/system/capabilities) and the native shell's relay state - and hands the result of
-   ConnectedServicesView.From to the two rendering cards. Setup.razor merely places it. *@
+@* "Connected services" area of Setup: the overview card, the push relay's own card and the Alexa card.
+   This file only gathers the inputs - the capabilities (from the cascaded setup overview bundle, else
+   its own GET api/system/capabilities), the native shell's relay state and the user's client keys (the
+   bundle's, else GET api/auth/client-keys) - and hands ConnectedServicesView.From and AlexaSkillView.From
+   to the rendering cards. Unlinking an Alexa account is the one request it makes for a card
+   (DELETE api/auth/client-keys/{id}). Setup.razor merely places it. *@
 
 @if (_text is { } t)
 {
@@ -21,6 +25,9 @@
     @if (_view is { } view)
     {
         <SetupPushRelayCard View="view.Relay" T="t" />
+        <SetupAlexaCard View="AlexaSkillView.From(view.AlexaOffered, _clientKeys)" T="t"
+                        ServerAddress="@ServerLinks.BaseAddress.AbsoluteUri" PrivacyUrl="@_privacyUrl"
+                        OnUnlink="UnlinkAlexaAsync" />
     }
 }
 
@@ -35,13 +42,18 @@
     private ConnectedServicesView? _view;
     private NativeRelayStatus _device = NativeRelayStatus.NotApplicable;
     private SetupOverviewDto? _appliedOverview;
+    private List<ClientApiKeyListItemDto>? _clientKeys;
+    private string _privacyUrl = PrivacyPolicyLink.English;
+    private bool _unlinking;
 
     protected override async Task OnInitializedAsync()
     {
         if (OverviewTask is not null) Overview = await OverviewTask;
         _appliedOverview = Overview;
         _text = await I18nText.GetTextTableAsync<ConnectedServicesText>(this);
+        _privacyUrl = PrivacyPolicyLink.VoiceBridgeFor(await I18nText.GetCurrentLanguageAsync());
         _device = await ReadDeviceStatusAsync();
+        _clientKeys = Overview?.ClientKeys ?? await FetchClientKeysAsync();
         Apply(Overview?.Capabilities ?? await FetchCapabilitiesAsync());
     }
 
@@ -51,6 +63,7 @@
     {
         if (_text is null || Overview is null || ReferenceEquals(Overview, _appliedOverview)) return;
         _appliedOverview = Overview;
+        if (!_unlinking && Overview.ClientKeys is { } keys) _clientKeys = keys;
         if (Overview.Capabilities is { } capabilities) Apply(capabilities);
     }
 
@@ -58,6 +71,21 @@
         _view = capabilities is null
             ? null
             : ConnectedServicesView.From(capabilities, NativeAuth.IsAvailable, NativePush.IsAvailable, _device);
+
+    private async Task<bool> UnlinkAlexaAsync(AlexaLink link)
+    {
+        _unlinking = true;
+        try
+        {
+            State.NoteOwnWrite("auth");
+            var response = await Http.DeleteAsync($"api/auth/client-keys/{link.Id}");
+            if (!response.IsSuccessStatusCode) return false;
+            _clientKeys = _clientKeys?.Where(k => k.Id != link.Id).ToList();
+            StateHasChanged();
+            return true;
+        }
+        finally { _unlinking = false; }
+    }
 
     private async Task<NativeRelayStatus> ReadDeviceStatusAsync()
     {
@@ -74,5 +102,11 @@
                 $"api/system/capabilities?nocache={DateTime.UtcNow.Ticks}", StudyLifeJson.Options);
         }
         catch { return null; } // offline / older server: the overview card says it could not load
+    }
+
+    private async Task<List<ClientApiKeyListItemDto>?> FetchClientKeysAsync()
+    {
+        try { return await Http.GetFromJsonAsync<List<ClientApiKeyListItemDto>>("api/auth/client-keys"); }
+        catch { return null; } // offline: the Alexa card lists no links
     }
 }

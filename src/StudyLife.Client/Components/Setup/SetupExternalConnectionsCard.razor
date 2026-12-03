@@ -78,7 +78,8 @@
 
     @* Marketplace/dynamically registered add-ons (OAuthClientEntity): one row per key issued
        through the generic consent flow. Only rendered when there is something to show - most
-       installations have none, and an empty heading would just be noise. *@
+       installations have none, and an empty heading would just be noise. The built-in Alexa
+       client's keys are not listed here: they belong to the Alexa card (SetupAlexaCard). *@
     @if (_clientKeys.Count > 0)
     {
         <SectionHeading Level="3" style="margin-top:1rem">@T.ClientKeysHeading</SectionHeading>
@@ -135,7 +136,7 @@
         {
             try
             {
-                _clientKeys = await Http.GetFromJsonAsync<List<ClientApiKeyListItemDto>>("api/auth/client-keys") ?? new();
+                _clientKeys = WithoutAlexa(await Http.GetFromJsonAsync<List<ClientApiKeyListItemDto>>("api/auth/client-keys"));
             }
             catch { /* offline: no add-on rows */ }
         }
@@ -206,13 +207,18 @@
 
     private void ApplyOverview(SetupOverviewDto o)
     {
-        if (!_clientKeyBusy && o.ClientKeys is { } bundledClientKeys) _clientKeys = bundledClientKeys;
+        if (!_clientKeyBusy && o.ClientKeys is { } bundledClientKeys) _clientKeys = WithoutAlexa(bundledClientKeys);
         if (!_mcpBusy && o.McpApiKey is { } bundledMcp) _mcpConnected = bundledMcp.HasKey;
         if (!_captureBusy && o.CaptureApiKey is { } bundledCapture) _captureConnected = bundledCapture.HasKey;
         if (!_focusGuardBusy && o.FocusGuardApiKey is { } bundledFocusGuard) _focusGuardConnected = bundledFocusGuard.HasKey;
         if (!_focusTunesBusy && o.FocusTunesApiKey is { } bundledFocusTunes) _focusTunesConnected = bundledFocusTunes.HasKey;
         if (!_trayBusy && o.TrayApiKey is { } bundledTray) _trayConnected = bundledTray.HasKey;
     }
+
+    // The Alexa skill's links have their own card in "Connected services" (SetupAlexaCard): listed
+    // and unlinked there only, so they are not repeated as add-on rows here.
+    private static List<ClientApiKeyListItemDto> WithoutAlexa(IEnumerable<ClientApiKeyListItemDto>? keys) =>
+        (keys ?? []).Where(k => !AlexaSkillView.IsAlexaKey(k)).ToList();
 
     private async Task DisconnectMcp()
     {

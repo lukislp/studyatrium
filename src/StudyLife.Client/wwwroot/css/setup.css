@@ -618,21 +618,22 @@ h2.ss-label { margin-top: 0; }
 }
 #connected-services .native-server-switch .ss-desc { margin: 0; color: var(--text); }
 
-/* Push relay card: its own card, set apart by an accent-tinted edge so it is easy to find. */
-.relay-card {
+/* A connected service's own card (SetupServiceCard: the push relay, Alexa), set apart by an
+   accent-tinted edge so it is easy to find. */
+.service-card {
     border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
     background:
         linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 9rem),
         var(--bg2);
 }
-.relay-head {
+.service-head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0.5rem 0.75rem;
     margin-bottom: 1rem;
 }
-.relay-lead {
+.service-lead {
     flex: 1 1 16rem;
     margin: 0;
     font-size: 1rem;
@@ -640,7 +641,7 @@ h2.ss-label { margin-top: 0; }
     line-height: 1.5;
     color: var(--text);
 }
-.relay-state {
+.service-state {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -650,17 +651,17 @@ h2.ss-label { margin-top: 0; }
     padding: 0.2rem 0.65rem;
     white-space: nowrap;
 }
-.relay-state::before {
+.service-state::before {
     content: "";
     width: 0.45rem;
     height: 0.45rem;
     border-radius: 50%;
     background: currentColor;
 }
-.relay-state-on { color: var(--success); background: var(--success-bg); }
-.relay-state-off { color: var(--text2); background: var(--bg3); }
-.relay-types-label { font-size: 0.75rem; color: var(--text3); margin-bottom: 0.4rem; }
-.relay-types {
+.service-state-on { color: var(--success); background: var(--success-bg); }
+.service-state-off { color: var(--text2); background: var(--bg3); }
+.service-chips-label { font-size: 0.75rem; color: var(--text3); margin-bottom: 0.4rem; }
+.service-chips {
     list-style: none;
     display: flex;
     flex-wrap: wrap;
@@ -668,13 +669,25 @@ h2.ss-label { margin-top: 0; }
     margin: 0 0 1rem;
     padding: 0;
 }
-.relay-types li {
+.service-chips li {
     font-size: 0.8rem;
     color: var(--text);
     border: 1px solid var(--border2);
     border-radius: 999px;
     padding: 0.2rem 0.7rem;
 }
+.service-operator { margin-top: 0.75rem; }
+.service-privacy { margin-top: 0.75rem; }
+.service-privacy ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--text2);
+}
+.service-privacy li + li { margin-top: 0.35rem; }
+
+/* Push relay card: the "this device" line and the server id for support. */
 .relay-device dd { display: flex; align-items: baseline; gap: 0.5rem; }
 .relay-dot {
     flex: 0 0 auto;
@@ -687,19 +700,49 @@ h2.ss-label { margin-top: 0; }
 .relay-dot-ok { background: var(--success); }
 .relay-dot-wait { background: var(--warning); }
 .relay-dot-fail { background: var(--danger); }
-.relay-operator { margin-top: 0.75rem; }
-.relay-privacy { margin-top: 0.75rem; }
-.relay-privacy ul {
-    margin: 0;
-    padding-left: 1.1rem;
-    font-size: 0.875rem;
-    line-height: 1.6;
-    color: var(--text2);
-}
-.relay-privacy li + li { margin-top: 0.35rem; }
 .relay-server-id { margin-top: 0.75rem; font-size: 0.75rem; color: var(--text3); }
 .relay-server-id code {
     font-family: var(--font-mono);
     overflow-wrap: anywhere;
     color: var(--text2);
 }
+
+/* Alexa card: the linked accounts (one row per Amazon account, "Unlink" at the end) and the how-to
+   with the address the skill asks for. */
+#alexa h3.ss-label { margin-top: 0.25rem; }
+.alexa-links {
+    list-style: none;
+    margin: 0 0 0.5rem;
+    padding: 0;
+}
+.alexa-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 0;
+    font-size: 0.875rem;
+    color: var(--text);
+}
+.alexa-link + .alexa-link { border-top: 1px solid var(--border); }
+.alexa-off-note { margin-top: 0.5rem; }
+.alexa-howto {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--text2);
+}
+.alexa-howto li + li { margin-top: 0.35rem; }
+.alexa-address {
+    display: inline-block;
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+    color: var(--text);
+    background: var(--bg3);
+    border-radius: 0.35rem;
+    padding: 0.05rem 0.4rem;
+    user-select: all;
+}
+.alexa-privacy-link { margin-top: 0.75rem; font-size: 0.875rem; }
