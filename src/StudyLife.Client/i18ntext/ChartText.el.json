@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Γράφημα με {0} τιμές. Υψηλότερη: {1}, {2}. Χαμηλότερη: {3}, {4}. Ο παρακάτω πίνακας απαριθμεί κάθε τιμή.",
+  "ColumnItem": "Στοιχείο",
+  "ColumnValue": "Τιμή",
+  "ColumnDate": "Ημερομηνία",
+  "ColumnWeek": "Εβδομάδα",
+  "ColumnMonth": "Μήνας",
+  "ColumnWeekday": "Ημέρα της εβδομάδας",
+  "ColumnTimeOfDay": "Ώρα της ημέρας",
+  "ColumnCourse": "Μάθημα",
+  "ColumnCourses": "Μαθήματα",
+  "ColumnHours": "Ώρες",
+  "ColumnSessions": "Συνεδρίες",
+  "ColumnGrade": "Βαθμός",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Σημειώσεις",
+  "ColumnActual": "Πραγματικό",
+  "ColumnTarget": "Στόχος",
+  "PickDay": "Εμφάνιση λεπτομερειών για μια ημέρα",
+  "PickSlot": "Εμφάνιση λεπτομερειών για μια χρονική ζώνη",
+  "PickHour": "Ώρα"
+}

@@ -7,23 +7,25 @@
     <div class="rhythm-subtitle">@Description</div>
     @if (Weeks.Any(w => w.HasData))
     {
-        <div class="chart-scroll">
-            <div class="mini-bar-chart chart-plot productivity-chart">
-                @foreach (var w in Weeks)
-                {
-                    <div class="mini-bar-col" title="@(w.HasData ? $"{w.Label}: {w.PercentLabel}" : $"{w.Label}: {NoDataText}")">
-                        <div class="mini-bar-value">@(w.HasData ? w.PercentLabel : "–")</div>
-                        <div class="mini-bar-track">
-                            @if (w.HasData)
-                            {
-                                <div class="mini-bar-fill" style="height: @(w.Percent)%"></div>
-                            }
+        <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.Of([ChartColumn.Week, ChartColumn.Value], Weeks.Select(w => ChartRow.Of(w.Label, w.HasData ? w.PercentLabel : NoDataText)))">
+            <div class="chart-scroll">
+                <div class="mini-bar-chart chart-plot productivity-chart">
+                    @foreach (var w in Weeks)
+                    {
+                        <div class="mini-bar-col" title="@(w.HasData ? $"{w.Label}: {w.PercentLabel}" : $"{w.Label}: {NoDataText}")">
+                            <div class="mini-bar-value">@(w.HasData ? w.PercentLabel : "–")</div>
+                            <div class="mini-bar-track">
+                                @if (w.HasData)
+                                {
+                                    <div class="mini-bar-fill" style="height: @(w.Percent)%"></div>
+                                }
+                            </div>
+                            <div class="mini-bar-label chart-axis-label">@w.Label</div>
                         </div>
-                        <div class="mini-bar-label chart-axis-label">@w.Label</div>
-                    </div>
-                }
+                    }
+                </div>
             </div>
-        </div>
+        </ChartFigure>
     }
     else
     {
@@ -44,4 +46,8 @@
     [Parameter] public string NoDataText { get; set; } = "";
     [Parameter] public string EmptyText { get; set; } = "";
     [Parameter] public List<WeekPoint> Weeks { get; set; } = new();
+
+    // A week without sessions has no value, so it is left out of the summary (the table still lists it as "no sessions").
+    private IReadOnlyList<ChartPoint> ChartPoints =>
+        Weeks.Where(w => w.HasData).Select(w => new ChartPoint(w.Label, w.PercentLabel, w.Percent!.Value)).ToList();
 }

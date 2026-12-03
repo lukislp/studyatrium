@@ -130,17 +130,24 @@
     padding: 0;
 }
 .heatmap-day.future { background: transparent; }
-.heatmap-day.level-0 { background: var(--bg3); }
-.heatmap-day.level-1 { background: color-mix(in srgb, var(--accent) 25%, var(--bg3)); }
-.heatmap-day.level-2 { background: color-mix(in srgb, var(--accent) 50%, var(--bg3)); }
-.heatmap-day.level-3 { background: color-mix(in srgb, var(--accent) 75%, var(--bg3)); }
-.heatmap-day.level-4 { background: var(--accent); }
-/* Only actual day cells are <button> (the legend stays <div>) - interaction styles
-   are therefore scoped to the element type instead of the shared class. */
-button.heatmap-day { cursor: pointer; transition: var(--transition); }
-button.heatmap-day:hover { outline: 1px solid var(--border2); outline-offset: 1px; }
-button.heatmap-day.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* The five levels are the data ramp of base.css (--data-0 .. --data-4): level 1 is >= 3:1 on every surface
+   and each level is a visible lightness step from the last, so the grid also reads in grayscale. */
+.heatmap-day.level-0 { background: var(--data-0); }
+.heatmap-day.level-1 { background: var(--data-1); }
+.heatmap-day.level-2 { background: var(--data-2); }
+.heatmap-day.level-3 { background: var(--data-3); }
+.heatmap-day.level-4 { background: var(--data-4); }
+/* A day cell is no control for assistive technology (aria-hidden, no tab stop; the day list and the day
+   picker are the equivalent control, ChartFigure / HeatmapDayPicker). Mouse and touch can still click it,
+   so only .pickable cells (not the legend swatches) get the pointer. */
+.heatmap-day.pickable { cursor: pointer; transition: var(--transition); }
+.heatmap-day.pickable:hover { outline: 1px solid var(--control-border); outline-offset: 1px; }
+.heatmap-day.pickable.selected { outline: 2px solid var(--text); outline-offset: 1px; }
 .heatmap-legend { display: flex; align-items: center; gap: 4px; margin-top: 0.5rem; font-size: var(--fs-xs); color: var(--text3); }
+
+/* Day / slot picker under a heatmap: the keyboard and voice way to open the same detail panel as a click on a cell. */
+.heatmap-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; font-size: 0.75rem; color: var(--text2); }
+.heatmap-picker-input, .heatmap-picker-select { width: auto; padding: 0.3rem 0.5rem; font-size: 0.78rem; }
 
 .heatmap-detail {
     margin-top: 0.75rem;
@@ -155,7 +162,7 @@ button.heatmap-day.selected { outline: 2px solid var(--accent); outline-offset: 
 .heatmap-detail-date { font-size: 0.8rem; font-weight: 500; text-transform: capitalize; }
 /* A user-entered name (course) shown as the panel heading: kept exactly as typed, unlike a date. */
 .heatmap-detail-title { font-size: 0.8rem; font-weight: 500; }
-.heatmap-detail-close { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 0.85rem; line-height: 1; padding: 0.15rem; }
+.heatmap-detail-close { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 0.85rem; line-height: 1; padding: 0.15rem; position: relative; }
 .heatmap-detail-close:hover { color: var(--text); }
 .heatmap-detail-empty { font-size: 0.78rem; color: var(--text3); }
 .heatmap-detail-summary { font-size: 0.75rem; color: var(--text2); margin-bottom: 0.5rem; }
@@ -167,6 +174,7 @@ button.heatmap-day.selected { outline: 2px solid var(--accent); outline-offset: 
 
 /* Course-time donut chart */
 .donut-wrap { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+.donut-wrap > .chart-figure { flex-shrink: 0; }
 .donut-chart { width: 140px; height: 140px; border-radius: 50%; position: relative; flex-shrink: 0; }
 .donut-hole {
     position: absolute;
@@ -233,16 +241,15 @@ button.donut-legend-row.selected .donut-legend-name { color: var(--accent-text);
     padding: 0;
     transition: var(--transition);
 }
-.time-heatmap-cell.level-0 { background: var(--bg3); }
-.time-heatmap-cell.level-1 { background: color-mix(in srgb, var(--accent) 25%, var(--bg3)); }
-.time-heatmap-cell.level-2 { background: color-mix(in srgb, var(--accent) 50%, var(--bg3)); }
-.time-heatmap-cell.level-3 { background: color-mix(in srgb, var(--accent) 75%, var(--bg3)); }
-.time-heatmap-cell.level-4 { background: var(--accent); }
-/* Only actual cells are <button> (the legend stays <div>) - interaction styles are therefore
-   scoped to the element type, same convention as button.heatmap-day above. */
-button.time-heatmap-cell { cursor: pointer; }
-button.time-heatmap-cell:hover { outline: 1px solid var(--border2); outline-offset: 1px; }
-button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+.time-heatmap-cell.level-0 { background: var(--data-0); }
+.time-heatmap-cell.level-1 { background: var(--data-1); }
+.time-heatmap-cell.level-2 { background: var(--data-2); }
+.time-heatmap-cell.level-3 { background: var(--data-3); }
+.time-heatmap-cell.level-4 { background: var(--data-4); }
+/* Same as .heatmap-day.pickable above: pointer-only cells, the picker is the keyboard/voice control. */
+.time-heatmap-cell.pickable { cursor: pointer; }
+.time-heatmap-cell.pickable:hover { outline: 1px solid var(--control-border); outline-offset: 1px; }
+.time-heatmap-cell.pickable.selected { outline: 2px solid var(--text); outline-offset: 1px; }
 
 /* Weekday / time-of-day mini bar charts */
 .rhythm-grid { display: flex; gap: 1.5rem; flex-wrap: wrap; }
@@ -251,8 +258,8 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
 .mini-bar-chart { display: flex; align-items: flex-end; gap: 0.4rem; height: 80px; }
 .mini-bar-col { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; height: 100%; }
 .mini-bar-track { position: relative; flex: 1 1 auto; width: 100%; max-width: 22px; display: flex; align-items: flex-end; background: var(--bg3); border-radius: 3px; overflow: visible; }
-.mini-bar-fill { width: 100%; background: var(--accent); border-radius: 3px; min-height: 2px; transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-.mini-bar-fill.peak { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, white), var(--accent)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+.mini-bar-fill { width: 100%; background: var(--data-1); border-radius: 3px; min-height: 2px; transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+.mini-bar-fill.peak { background: linear-gradient(180deg, var(--data-3), var(--data-1)); box-shadow: 0 0 0 1px var(--data-1); }
 .mini-bar-peak-star { position: absolute; top: -1.05rem; left: 50%; transform: translateX(-50%); font-size: var(--fs-xs); color: var(--accent-text); line-height: 1; }
 .mini-bar-label { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
@@ -298,7 +305,7 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
    distribute and the original fixed-width/horizontal-scroll behavior takes over unchanged. */
 .timeline-col { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; height: 100%; flex: 1 0 54px; max-width: 120px; }
 .timeline-track { position: relative; flex: 1 1 auto; width: 100%; max-width: 22px; display: flex; align-items: flex-end; background: var(--bg3); border-radius: 3px; }
-.timeline-fill { width: 100%; background: var(--accent); border-radius: 3px; min-height: 2px; transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+.timeline-fill { width: 100%; background: var(--data-1); border-radius: 3px; min-height: 2px; transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
 .timeline-label { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 /* ECTS actual-vs-target (monthly columns up to the desired completion date): actual as .timeline-fill,
@@ -308,7 +315,7 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
 .ectsplan-target-marker { position: absolute; left: -2px; right: -2px; height: 2px; background: var(--text); border-radius: 1px; }
 .ectsplan-legend { display: flex; gap: 1rem; font-size: var(--fs-xs); color: var(--text2); margin-bottom: 0.5rem; }
 .ectsplan-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
-.ectsplan-legend-fill { width: 10px; height: 10px; border-radius: 2px; background: var(--accent); }
+.ectsplan-legend-fill { width: 10px; height: 10px; border-radius: 2px; background: var(--data-1); }
 .ectsplan-legend-marker { width: 10px; height: 2px; background: var(--text); border-radius: 1px; }
 
 /* Study-programme comparison: deliberately the same row look as the per-course list (.csr-*),
@@ -378,8 +385,9 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
 .ranking-pos.top { color: var(--accent-text); }
 .ranking-label { width: 2.2rem; flex-shrink: 0; font-size: 0.75rem; color: var(--text2); font-family: var(--font-mono); }
 .ranking-track { flex: 1 1 auto; height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
-.ranking-fill { height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--accent) 65%, var(--bg3)); min-width: 2px; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-.ranking-fill.peak { background: var(--accent); }
+.ranking-fill { height: 100%; border-radius: 4px; background: var(--data-1); min-width: 2px; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+.ranking-fill.peak { background: var(--data-3); }
+.ranking-peak-star { margin-inline-start: 0.15rem; font-size: var(--fs-xs); color: var(--accent-text); }
 .ranking-hours { width: 4.6rem; flex-shrink: 0; text-align: right; font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 /* Semester comparison: current semester (accent) directly above the average of earlier semesters
@@ -387,7 +395,7 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
 .semcomp-legend { display: flex; gap: 1rem; font-size: var(--fs-xs); color: var(--text2); margin-bottom: 0.75rem; }
 .semcomp-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
 .semcomp-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
-.semcomp-swatch.current, .semcomp-fill.current { background: var(--accent); }
+.semcomp-swatch.current, .semcomp-fill.current { background: var(--data-1); }
 .semcomp-swatch.previous, .semcomp-fill.previous { background: color-mix(in srgb, var(--text3) 55%, var(--bg3)); }
 .semcomp-metric { padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
 .semcomp-metric:last-child { border-bottom: none; }

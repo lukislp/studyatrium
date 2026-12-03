@@ -1,0 +1,76 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The one place a chart gets its text alternative (WCAG 1.1.1, 1.3.1). A chart is drawn with divs whose
+   values lived only in a title attribute, which a screen reader never reads; here the drawing is hidden
+   from assistive technology (aria-hidden) and replaced by two real texts:
+   - a figcaption, visually hidden: how many values there are and where the highest and the lowest are
+     (ChartSummary), or the card's own Summary when it has a better sentence;
+   - a data table, visually hidden: the same records the bars are drawn from, one row per bar.
+   Nothing inside the drawing is focusable, so a chart is no tab stop; mouse and touch behaviour of the
+   drawing is unchanged. display:contents (.chart-figure-visual) keeps the drawing a direct layout child
+   of the card, as it was before. The cards build Table and Points in plain C# (ChartTable, ChartPoint). *@
+<figure class="chart-figure">
+    @if (CaptionText.Length > 0)
+    {
+        <figcaption class="visually-hidden">@CaptionText</figcaption>
+    }
+    <div class="chart-figure-visual" aria-hidden="true">@ChildContent</div>
+    @if (!Table.IsEmpty)
+    {
+        <table class="visually-hidden chart-figure-table">
+            @if (!string.IsNullOrEmpty(Title))
+            {
+                <caption>@Title</caption>
+            }
+            <thead>
+                <tr>
+                    @foreach (var column in Table.Columns)
+                    {
+                        <th scope="col">@ChartColumnLabels.Of(T, column)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Table.Rows)
+                {
+                    <tr>
+                        <th scope="row">@row.Cells[0]</th>
+                        @for (var i = 1; i < row.Cells.Count; i++)
+                        {
+                            <td>@row.Cells[i]</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</figure>
+
+@code {
+    private I18nText.ChartText T = new();
+
+    /// <summary>The drawing. It is hidden from assistive technology.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The data table: what the bars show, one row per bar.</summary>
+    [Parameter] public ChartTable Table { get; set; } = ChartTable.Empty;
+
+    /// <summary>The values the summary sentence is built from. Leave empty to give no summary
+    /// (or pass <see cref="Summary"/>).</summary>
+    [Parameter] public IReadOnlyList<ChartPoint> Points { get; set; } = [];
+
+    /// <summary>The card's own summary sentence; it replaces the generated one.</summary>
+    [Parameter] public string? Summary { get; set; }
+
+    /// <summary>The table's caption, read before its cells (usually the card's title).</summary>
+    [Parameter] public string? Title { get; set; }
+
+    private string CaptionText => !string.IsNullOrWhiteSpace(Summary) ? Summary : ChartSummary.Describe(T.SummaryRange, Points);
+
+    protected override async Task OnInitializedAsync() =>
+        T = await I18nText.GetTextTableAsync<I18nText.ChartText>(this);
+}

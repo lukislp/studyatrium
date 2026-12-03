@@ -128,7 +128,7 @@
                                     @foreach (var color in ColorPalette)
                                     {
                                         var col = color;
-                                        <ToggleButton Class="@("apm-swatch " + (sem.Form.Color == col ? "selected" : ""))" Pressed="sem.Form.Color == col"
+                                        <ToggleButton Class="@("apm-swatch hit-area " + (sem.Form.Color == col ? "selected" : ""))" Pressed="sem.Form.Color == col"
                                                       style="@($"background:{col}")" aria-label="@string.Format(T.ProgramCourseColorOptionLabel, Array.IndexOf(ColorPalette, col) + 1)"
                                                       OnClick="@(() => sem.Form.Color = col)" />
                                     }

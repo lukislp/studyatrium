@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Diagram met {0} waarden. Hoogste: {1}, {2}. Laagste: {3}, {4}. De onderstaande tabel geeft elke waarde weer.",
+  "ColumnItem": "Item",
+  "ColumnValue": "Waarde",
+  "ColumnDate": "Datum",
+  "ColumnWeek": "Week",
+  "ColumnMonth": "Maand",
+  "ColumnWeekday": "Weekdag",
+  "ColumnTimeOfDay": "Tijdstip van de dag",
+  "ColumnCourse": "Vak",
+  "ColumnCourses": "Vakken",
+  "ColumnHours": "Uren",
+  "ColumnSessions": "Sessies",
+  "ColumnGrade": "Cijfer",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Notities",
+  "ColumnActual": "Werkelijk",
+  "ColumnTarget": "Doel",
+  "PickDay": "Details van een dag tonen",
+  "PickSlot": "Details van een tijdvak tonen",
+  "PickHour": "Uur"
+}

@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Chart b’{0} valuri. L-ogħla: {1}, {2}. L-inqas: {3}, {4}. It-tabella hawn taħt telenka kull valur.",
+  "ColumnItem": "Element",
+  "ColumnValue": "Valur",
+  "ColumnDate": "Data",
+  "ColumnWeek": "Ġimgħa",
+  "ColumnMonth": "Xahar",
+  "ColumnWeekday": "Jum tal-ġimgħa",
+  "ColumnTimeOfDay": "Ħin tal-ġurnata",
+  "ColumnCourse": "Kors",
+  "ColumnCourses": "Korsijiet",
+  "ColumnHours": "Sigħat",
+  "ColumnSessions": "Sessjonijiet",
+  "ColumnGrade": "Marka",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Noti",
+  "ColumnActual": "Attwali",
+  "ColumnTarget": "Mira",
+  "PickDay": "Uri d-dettalji ta’ jum",
+  "PickSlot": "Uri d-dettalji ta’ perjodu ta’ ħin",
+  "PickHour": "Siegħa"
+}

@@ -139,6 +139,13 @@
          --muted-text              text of a past, done or completed item, >= 4.5:1 (an alias of --text2)
          --disabled-text           text of a locked or dimmed item, >= 4.5:1 (an alias of --text3: the
                                    item still tells the user what it is, so it is not exempt)
+       Data colours (charts and heatmaps, 1.4.1 / 1.4.11): the accent preset keeps its hue, but a data fill is
+       a step on a lightness ramp, not the raw accent, so two levels (and, in grayscale, two bars) stay apart:
+         --data-0                  no data (an empty heatmap cell): the inset surface
+         --data-1 .. --data-4      low to high; --data-1 is >= 3:1 on every surface (non-text contrast), each
+                                   level is >= 1.25:1 lighter (dark) or darker (light) than the one before.
+                                   --data-1 is also the fill of a chart series (bars, columns, lines).
+                                   tools/check-contrast.py measures both for every preset and theme
        Course colours are user data. They are never used as text colour; they tint a surface and the
        text on it stays --text (see .on-tint in shared.css):
          --tint, --tint-muted      share of the course colour in that tint (normal, past or done);
@@ -167,6 +174,14 @@
     --focus-ring: var(--text);
     --muted-text: var(--text2);
     --disabled-text: var(--text3);
+    --target-min: 24px; /* smallest pointer target (WCAG 2.5.8); see .hit-area in shared.css */
+    --pattern-dark: rgba(0,0,0,0.38); /* stripe and dot overlay of a chart series (.series-pat-N), theme independent */
+    --pattern-light: rgba(255,255,255,0.4);
+    --data-0: var(--bg3);
+    --data-1: var(--accent);
+    --data-2: color-mix(in srgb, white 20%, var(--accent));
+    --data-3: color-mix(in srgb, white 40%, var(--accent));
+    --data-4: color-mix(in srgb, white 60%, var(--accent));
     /* Course tint per theme and contrast mode: the highest whole percent at which --text (every line on a
        tinted item is --text) stays >= 4.5:1 (7:1 under Increase Contrast) on every course colour and
        surface. --tint-muted is half of it, capped so the muted name (--muted-text = --text2) still passes
@@ -257,6 +272,10 @@
         --control-border: #7d7b76;
         --accent2: var(--accent2-l);
         --accent-text: var(--accent-text-l);
+        --data-1: color-mix(in srgb, black 10%, var(--accent));
+        --data-2: color-mix(in srgb, black 30%, var(--accent));
+        --data-3: color-mix(in srgb, black 50%, var(--accent));
+        --data-4: color-mix(in srgb, black 70%, var(--accent));
         --tint: var(--tint-light);
         --tint-muted: var(--tint-muted-light);
         --tint-more: var(--tint-more-light);
@@ -283,6 +302,10 @@
     --control-border: #7d7b76;
     --accent2: var(--accent2-l);
     --accent-text: var(--accent-text-l);
+    --data-1: color-mix(in srgb, black 10%, var(--accent));
+    --data-2: color-mix(in srgb, black 30%, var(--accent));
+    --data-3: color-mix(in srgb, black 50%, var(--accent));
+    --data-4: color-mix(in srgb, black 70%, var(--accent));
     --tint: var(--tint-light);
     --tint-muted: var(--tint-muted-light);
     --tint-more: var(--tint-more-light);

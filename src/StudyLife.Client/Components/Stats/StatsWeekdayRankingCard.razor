@@ -13,7 +13,10 @@
         {
             <div class="ranking-row" title="@($"{r.Label}: {r.HoursLabel}")">
                 <span class="ranking-pos @(idx == 0 && r.Hours > 0 ? "top" : "")">@(idx + 1).</span>
-                <span class="ranking-label">@r.Label</span>
+                <span class="ranking-label">@r.Label@if (idx == 0 && r.Hours > 0)
+                {
+                    <Icon Class="ranking-peak-star" Glyph="★" Label="@PeakLabel" />
+                }</span>
                 <div class="ranking-track">
                     <div class="ranking-fill @(idx == 0 && r.Hours > 0 ? "peak" : "")" style="width: @r.Percent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div>
                 </div>
@@ -30,5 +33,7 @@
 
     [Parameter] public string Label { get; set; } = "";
     [Parameter] public string Subtitle { get; set; } = "";
+    /// <summary>"your peak": said in words next to the star on the top row (the star and the accent colour are only drawn).</summary>
+    [Parameter] public string PeakLabel { get; set; } = "";
     [Parameter] public List<StatsRhythmCard.BarPoint> WeekdayHours { get; set; } = new();
 }

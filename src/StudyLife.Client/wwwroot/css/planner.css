@@ -114,7 +114,9 @@
     border-style: dashed;
     border-width: 1px 1px 1px 3px;
 }
-.cs-ghost-actions { position: absolute; top: 2px; right: 2px; display: flex; gap: 2px; }
+/* The two buttons are 18px (14px when compact) and have a 24px hit area (.hit-area, shared.css); the gap keeps
+   the centres 24px apart so the two areas do not overlap. */
+.cs-ghost-actions { position: absolute; top: 2px; right: 2px; display: flex; gap: 6px; }
 .cs-ghost-btn {
     width: 1.2rem;
     height: 1.2rem;
@@ -137,6 +139,6 @@
 }
 
 
-.cal-session-ghost.cal-session-compact { padding-right: 2.4rem; }
-.cal-session-compact .cs-ghost-actions { top: 1px; right: 1px; }
+.cal-session-ghost.cal-session-compact { padding-right: 2.75rem; }
+.cal-session-compact .cs-ghost-actions { top: 1px; right: 1px; gap: 10px; }
 .cal-session-compact .cs-ghost-btn { width: 1rem; height: 1rem; font-size: var(--fs-xs); }

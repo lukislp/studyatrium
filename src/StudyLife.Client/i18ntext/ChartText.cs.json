@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Graf s {0} hodnotami. Nejvyšší: {1}, {2}. Nejnižší: {3}, {4}. Tabulka níže uvádí každou hodnotu.",
+  "ColumnItem": "Položka",
+  "ColumnValue": "Hodnota",
+  "ColumnDate": "Datum",
+  "ColumnWeek": "Týden",
+  "ColumnMonth": "Měsíc",
+  "ColumnWeekday": "Den v týdnu",
+  "ColumnTimeOfDay": "Denní doba",
+  "ColumnCourse": "Kurz",
+  "ColumnCourses": "Kurzy",
+  "ColumnHours": "Hodiny",
+  "ColumnSessions": "Sezení",
+  "ColumnGrade": "Známka",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Poznámky",
+  "ColumnActual": "Skutečnost",
+  "ColumnTarget": "Cíl",
+  "PickDay": "Zobrazit podrobnosti o dni",
+  "PickSlot": "Zobrazit podrobnosti o časovém úseku",
+  "PickHour": "Hodina"
+}

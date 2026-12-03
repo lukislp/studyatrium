@@ -5,19 +5,21 @@
 @using StudyLife.Shared
 <div class="setup-section">
     <SectionHeading>@Label</SectionHeading>
-    <div class="mini-bar-chart chart-plot grade-chart">
-        @foreach (var p in Points)
-        {
-            <div class="mini-bar-col" title="@p.Label: @Plural.Format(TooltipFormat, p.CourseCount, p.GradeLabel)">
-                <div class="mini-bar-value">@p.GradeLabel</div>
-                <div class="mini-bar-track">
-                    @* Inverted scale: 1.0 (best grade) fills the bar, 5.0 stays near zero. *@
-                    <div class="mini-bar-fill" style="height: @p.BarPercent%"></div>
+    <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.Of([ChartColumn.Item, ChartColumn.Grade, ChartColumn.Courses], Points.Select(p => ChartRow.Of(p.Label, p.GradeLabel, p.CourseCount.ToString())))">
+        <div class="mini-bar-chart chart-plot grade-chart">
+            @foreach (var p in Points)
+            {
+                <div class="mini-bar-col" title="@p.Label: @Plural.Format(TooltipFormat, p.CourseCount, p.GradeLabel)">
+                    <div class="mini-bar-value">@p.GradeLabel</div>
+                    <div class="mini-bar-track">
+                        @* Inverted scale: 1.0 (best grade) fills the bar, 5.0 stays near zero. *@
+                        <div class="mini-bar-fill" style="height: @p.BarPercent%"></div>
+                    </div>
+                    <div class="mini-bar-label chart-axis-label">@p.Label</div>
                 </div>
-                <div class="mini-bar-label chart-axis-label">@p.Label</div>
-            </div>
-        }
-    </div>
+            }
+        </div>
+    </ChartFigure>
 </div>
 
 @code {
@@ -29,4 +31,7 @@
     [Parameter] public string Label { get; set; } = "";
     [Parameter] public string TooltipFormat { get; set; } = "";
     [Parameter] public List<GradePoint> Points { get; set; } = new();
+
+    // Ranked by the grade itself (not the inverted bar height): "highest" is the numerically highest grade.
+    private IReadOnlyList<ChartPoint> ChartPoints => Points.Select(p => new ChartPoint(p.Label, p.GradeLabel, (double)p.AvgGrade)).ToList();
 }

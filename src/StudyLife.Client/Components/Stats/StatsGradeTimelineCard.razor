@@ -10,21 +10,23 @@
         @* Individual grades chronologically by completion date - unlike the per-semester grade
            trend (StatsGradeChartCard, avg per catalog semester), each bar shows ONE grade at its
            actual date. Same scrolling-columns pattern as the ECTS timeline. *@
-        <div class="chart-scroll">
-            <div class="timeline-chart chart-plot grade-timeline-chart">
-                @foreach (var p in Points)
-                {
-                    <div class="timeline-col" title="@($"{p.DateLabel} · {p.CourseName}: {string.Format(GradeFormat, p.GradeLabel)}")">
-                        <div class="mini-bar-value">@p.GradeLabel</div>
-                        <div class="timeline-track">
-                            @* Inverted scale like .grade-chart: 1.0 (best grade) fills the bar. *@
-                            <div class="timeline-fill" style="height: @p.BarPercentLabel%; background: @p.Color"></div>
+        <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.Of([ChartColumn.Date, ChartColumn.Course, ChartColumn.Grade], Points.Select(p => ChartRow.Of(p.DateLabel, p.CourseName, p.GradeLabel)))">
+            <div class="chart-scroll">
+                <div class="timeline-chart chart-plot grade-timeline-chart">
+                    @foreach (var p in Points)
+                    {
+                        <div class="timeline-col" title="@($"{p.DateLabel} · {p.CourseName}: {string.Format(GradeFormat, p.GradeLabel)}")">
+                            <div class="mini-bar-value">@p.GradeLabel</div>
+                            <div class="timeline-track">
+                                @* Inverted scale like .grade-chart: 1.0 (best grade) fills the bar. *@
+                                <div class="timeline-fill" style="height: @p.BarPercentLabel%; background: @p.Color"></div>
+                            </div>
+                            <div class="timeline-label chart-axis-label">@p.DateLabel</div>
                         </div>
-                        <div class="timeline-label chart-axis-label">@p.DateLabel</div>
-                    </div>
-                }
+                    }
+                </div>
             </div>
-        </div>
+        </ChartFigure>
     }
     else
     {
@@ -45,4 +47,7 @@
     [Parameter] public string GradeFormat { get; set; } = "";
     [Parameter] public string EmptyText { get; set; } = "";
     [Parameter] public List<GradePoint> Points { get; set; } = new();
+
+    private IReadOnlyList<ChartPoint> ChartPoints =>
+        Points.Select(p => new ChartPoint($"{p.DateLabel} · {p.CourseName}", p.GradeLabel, (double)p.Grade)).ToList();
 }

@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Diagramm mit {0} Werten. Höchster Wert: {1}, {2}. Niedrigster Wert: {3}, {4}. Die folgende Tabelle listet jeden Wert auf.",
+  "ColumnItem": "Eintrag",
+  "ColumnValue": "Wert",
+  "ColumnDate": "Datum",
+  "ColumnWeek": "Woche",
+  "ColumnMonth": "Monat",
+  "ColumnWeekday": "Wochentag",
+  "ColumnTimeOfDay": "Tageszeit",
+  "ColumnCourse": "Kurs",
+  "ColumnCourses": "Kurse",
+  "ColumnHours": "Stunden",
+  "ColumnSessions": "Sitzungen",
+  "ColumnGrade": "Note",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Notizen",
+  "ColumnActual": "Ist",
+  "ColumnTarget": "Soll",
+  "PickDay": "Details zu einem Tag anzeigen",
+  "PickSlot": "Details zu einer Zeitspanne anzeigen",
+  "PickHour": "Stunde"
+}

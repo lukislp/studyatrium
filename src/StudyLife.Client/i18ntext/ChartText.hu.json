@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Diagram {0} értékkel. Legmagasabb: {1}, {2}. Legalacsonyabb: {3}, {4}. Az alábbi táblázat minden értéket felsorol.",
+  "ColumnItem": "Elem",
+  "ColumnValue": "Érték",
+  "ColumnDate": "Dátum",
+  "ColumnWeek": "Hét",
+  "ColumnMonth": "Hónap",
+  "ColumnWeekday": "A hét napja",
+  "ColumnTimeOfDay": "Napszak",
+  "ColumnCourse": "Kurzus",
+  "ColumnCourses": "Kurzusok",
+  "ColumnHours": "Órák",
+  "ColumnSessions": "Munkamenetek",
+  "ColumnGrade": "Jegy",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Jegyzetek",
+  "ColumnActual": "Tényleges",
+  "ColumnTarget": "Cél",
+  "PickDay": "Egy nap részleteinek megjelenítése",
+  "PickSlot": "Egy idősáv részleteinek megjelenítése",
+  "PickHour": "Óra"
+}

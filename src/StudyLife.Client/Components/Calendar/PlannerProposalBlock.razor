@@ -21,9 +21,9 @@
         <div class="cs-time">@LocalDate.Time(Proposal.Start)–@LocalDate.Time(Proposal.End)</div>
     }
     <div class="cs-ghost-actions">
-        <button type="button" class="cs-ghost-btn cs-ghost-confirm" title="@ConfirmTitle" aria-label="@ConfirmTitle"
+        <button type="button" class="cs-ghost-btn cs-ghost-confirm hit-area" title="@ConfirmTitle" aria-label="@ConfirmTitle"
                 @onclick="() => OnConfirm.InvokeAsync()">✓</button>
-        <button type="button" class="cs-ghost-btn cs-ghost-remove" title="@RemoveTitle" aria-label="@RemoveTitle"
+        <button type="button" class="cs-ghost-btn cs-ghost-remove hit-area" title="@RemoveTitle" aria-label="@RemoveTitle"
                 @onclick="() => OnRemove.InvokeAsync()">✕</button>
     </div>
 </div>

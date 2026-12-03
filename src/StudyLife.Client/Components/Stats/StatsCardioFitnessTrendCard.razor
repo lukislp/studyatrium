@@ -10,20 +10,22 @@
            workouts) plotted chronologically - same scrolling-columns pattern as the grade/ECTS
            timelines, just with a series-relative percent scale instead of an absolute one, since
            a healthy VO2max range varies a lot by person/age/fitness level. *@
-        <div class="chart-scroll">
-            <div class="timeline-chart chart-plot grade-timeline-chart">
-                @foreach (var p in Points)
-                {
-                    <div class="timeline-col" title="@($"{p.DateLabel}: {string.Format(ValueFormat, p.Vo2MaxLabel)}")">
-                        <div class="mini-bar-value">@p.Vo2MaxLabel</div>
-                        <div class="timeline-track">
-                            <div class="timeline-fill" style="height: @p.PercentLabel%"></div>
+        <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.FromPoints(ChartColumn.Month, ChartColumn.Value, ChartPoints)">
+            <div class="chart-scroll">
+                <div class="timeline-chart chart-plot grade-timeline-chart">
+                    @foreach (var p in Points)
+                    {
+                        <div class="timeline-col" title="@($"{p.DateLabel}: {string.Format(ValueFormat, p.Vo2MaxLabel)}")">
+                            <div class="mini-bar-value">@p.Vo2MaxLabel</div>
+                            <div class="timeline-track">
+                                <div class="timeline-fill" style="height: @p.PercentLabel%"></div>
+                            </div>
+                            <div class="timeline-label chart-axis-label">@p.DateLabel</div>
                         </div>
-                        <div class="timeline-label chart-axis-label">@p.DateLabel</div>
-                    </div>
-                }
+                    }
+                </div>
             </div>
-        </div>
+        </ChartFigure>
     }
     else
     {
@@ -45,4 +47,7 @@
     [Parameter] public string ValueFormat { get; set; } = "";
     [Parameter] public string EmptyText { get; set; } = "";
     [Parameter] public List<CardioPoint> Points { get; set; } = new();
+
+    private IReadOnlyList<ChartPoint> ChartPoints =>
+        Points.Select(p => new ChartPoint(p.DateLabel, string.Format(ValueFormat ?? "", p.Vo2MaxLabel), p.Vo2Max)).ToList();
 }

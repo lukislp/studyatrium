@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Grafico con {0} valori. Più alto: {1}, {2}. Più basso: {3}, {4}. La tabella seguente elenca ogni valore.",
+  "ColumnItem": "Voce",
+  "ColumnValue": "Valore",
+  "ColumnDate": "Data",
+  "ColumnWeek": "Settimana",
+  "ColumnMonth": "Mese",
+  "ColumnWeekday": "Giorno della settimana",
+  "ColumnTimeOfDay": "Momento della giornata",
+  "ColumnCourse": "Corso",
+  "ColumnCourses": "Corsi",
+  "ColumnHours": "Ore",
+  "ColumnSessions": "Sessioni",
+  "ColumnGrade": "Voto",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Note",
+  "ColumnActual": "Effettivo",
+  "ColumnTarget": "Obiettivo",
+  "PickDay": "Mostra i dettagli di un giorno",
+  "PickSlot": "Mostra i dettagli di una fascia oraria",
+  "PickHour": "Ora"
+}
