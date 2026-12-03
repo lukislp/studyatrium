@@ -54,9 +54,6 @@
 .note-row__title {
     font-size: 0.875rem;
     font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     margin-bottom: 0.3rem;
 }
 
@@ -80,7 +77,7 @@
 .note-source-link:hover { color: var(--accent-text); }
 .note-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .note-tag-pill {
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     padding: 2px 8px;
     border-radius: 999px;
     background: color-mix(in srgb, var(--accent2) 18%, transparent);
@@ -89,7 +86,7 @@
 .note-summary { font-size: 0.8rem; color: var(--text2); font-style: italic; margin: 0; }
 
 .note-related { display: flex; flex-direction: column; gap: 0.3rem; }
-.note-related__label { font-size: 0.7rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.02em; }
+.note-related__label { font-size: var(--fs-xs); color: var(--text3); text-transform: uppercase; letter-spacing: 0.02em; }
 .note-related__link {
     background: none;
     border: none;
@@ -113,9 +110,6 @@
 .note-row__preview {
     font-size: 0.75rem;
     color: var(--text3);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .notes-editor-section { min-width: 0; }
@@ -137,7 +131,7 @@
     background: var(--bg3);
     border: 1px solid var(--border);
     color: var(--text2);
-    font-size: 0.72rem;
+    font-size: var(--fs-xs);
     font-weight: 500;
     transition: var(--transition);
 }
@@ -226,7 +220,7 @@
 /* Own font-size above wins the cascade tie against shared.css's .input mobile-zoom-fix rule
    (same specificity, later source order) - needs its own override to actually take effect. */
 @media (max-width: 768px) {
-    .note-textarea { font-size: 16px; }
+    .note-textarea { font-size: max(16px, 1rem); }
 }
 
 @media (max-width: 900px) {

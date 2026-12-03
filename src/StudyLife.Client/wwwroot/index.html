@@ -9,6 +9,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>StudyAtrium</title>
     <base href="/" />
+    <!-- Text size: sets html[data-text-size] from the stored choice before the first paint (no flash
+         of the default size), so it comes before the stylesheets. External for the CSP; see the
+         contract at the top of the file. -->
+    <script src="js/text-size.js"></script>
     <!-- Self-hosted fonts (see base.css): preloading the two latin faces every page renders with
          lets the browser fetch them in parallel with the CSS instead of after it. -->
     <link rel="preload" href="fonts/dmsans-normal-latin.woff2" as="font" type="font/woff2" crossorigin />

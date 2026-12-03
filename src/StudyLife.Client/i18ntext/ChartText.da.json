@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Diagram med {0} værdier. Højeste: {1}, {2}. Laveste: {3}, {4}. Tabellen nedenfor viser hver værdi.",
+  "ColumnItem": "Punkt",
+  "ColumnValue": "Værdi",
+  "ColumnDate": "Dato",
+  "ColumnWeek": "Uge",
+  "ColumnMonth": "Måned",
+  "ColumnWeekday": "Ugedag",
+  "ColumnTimeOfDay": "Tid på dagen",
+  "ColumnCourse": "Kursus",
+  "ColumnCourses": "Kurser",
+  "ColumnHours": "Timer",
+  "ColumnSessions": "Sessioner",
+  "ColumnGrade": "Karakter",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Noter",
+  "ColumnActual": "Faktisk",
+  "ColumnTarget": "Mål",
+  "PickDay": "Vis detaljer for en dag",
+  "PickSlot": "Vis detaljer for et tidsrum",
+  "PickHour": "Time"
+}

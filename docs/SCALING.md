@@ -1228,9 +1228,9 @@ curl -si -X POST $H/api/auth/assertion-exchange -H 'Content-Type: application/js
 
 Then link the skill once in the Alexa app with that address and sign in with the password.
 
-At the cut-over to the voice bridge this Funnel replaces the old skill's Funnel
-(`studylife-alexa` repository, `k8s/05-tailscale-funnel.yaml`); that one stays untouched until
-then, and its tag can leave the tailnet policy afterwards.
+The cut-over happened on 2026-12-03: the old skill (`studylife-alexa`) is removed from the cluster
+(namespace, Flux objects, its Funnel and tailnet tag, its nightly Velero backup), and the server no
+longer calls its purge route (`AddonPurge__Alexa__BaseUrl` and the network policy entry are gone).
 
 ## Postgres Backups to Cloudflare R2
 

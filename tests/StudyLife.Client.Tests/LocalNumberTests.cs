@@ -152,10 +152,10 @@ public class LocalNumberTests : IDisposable
     [Theory]
     [InlineData("en", "1.0", "5.0")]
     [InlineData("de", "1,0", "5,0")]
-    public void The_hours_grade_scatter_axis_follows_the_ui_language(string language, string best, string worst)
+    public async Task The_hours_grade_scatter_axis_follows_the_ui_language(string language, string best, string worst)
     {
         LocalDate.Language = language;
-        using var ctx = new BunitContext();
+        await using var ctx = new BunitContext().AddChartText();
 
         var cut = ctx.Render<StatsHoursGradeScatterCard>();
 
@@ -167,10 +167,10 @@ public class LocalNumberTests : IDisposable
     [Theory]
     [InlineData("en", "1.0–1.5", "> 4.0")]
     [InlineData("de", "1,0–1,5", "> 4,0")]
-    public void The_grade_distribution_bands_follow_the_ui_language(string language, string first, string last)
+    public async Task The_grade_distribution_bands_follow_the_ui_language(string language, string first, string last)
     {
         LocalDate.Language = language;
-        using var ctx = new BunitContext();
+        await using var ctx = new BunitContext().AddChartText();
 
         var cut = ctx.Render<StatsGradeDistributionCard>(p => p
             .Add(c => c.Buckets, new List<StatsGradeDistributionCard.GradeBucket>
@@ -247,10 +247,10 @@ public class LocalNumberTests : IDisposable
     [Theory]
     [InlineData("en", "Avg. grade 1.66 · 1 course")]
     [InlineData("de", "Ø Note 1,66 · 1 Kurs")]
-    public void The_grade_history_tooltip_shows_the_grade_in_the_ui_language_and_a_singular_course(string language, string expected)
+    public async Task The_grade_history_tooltip_shows_the_grade_in_the_ui_language_and_a_singular_course(string language, string expected)
     {
         LocalDate.Language = language;
-        using var ctx = new BunitContext();
+        await using var ctx = new BunitContext().AddChartText();
 
         var cut = ctx.Render<StatsGradeChartCard>(p => p
             .Add(c => c.TooltipFormat, PluralTests.ReadValue("StatsText", language, "GradeHistoryTooltip"))

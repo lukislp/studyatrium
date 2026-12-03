@@ -46,10 +46,11 @@ public class StatsCountTextsTests : IDisposable
     }
 
     [Fact]
-    public void The_course_drilldown_heading_keeps_the_name_as_entered_and_is_not_title_cased()
+    public async Task The_course_drilldown_heading_keeps_the_name_as_entered_and_is_not_title_cased()
     {
+        await using var ctx = new BunitContext().AddChartText();
         var slice = new StatsCourseDonutCard.DonutSlice("Analysis and Algebra", "#6c8cff", 10, 100, 3, [], []);
-        var cut = _ctx.Render<StatsCourseDonutCard>(p => p
+        var cut = ctx.Render<StatsCourseDonutCard>(p => p
             .Add(c => c.Slices, [slice])
             .Add(c => c.SessionCountFormat, SessionFormat));
         cut.Find(".donut-legend-row").Click();

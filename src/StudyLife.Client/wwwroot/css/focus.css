@@ -129,8 +129,8 @@
 }
 
 .btn-timer {
-    width: 48px;
-    height: 48px;
+    width: 3.2rem;
+    height: 3.2rem;
     border-radius: 50%;
     background: var(--bg2);
     border: 1px solid var(--border);
@@ -144,8 +144,8 @@
 .btn-timer:hover { border-color: var(--border2); color: var(--text); }
 
 .btn-playpause {
-    width: 64px;
-    height: 64px;
+    width: 4.27rem;
+    height: 4.27rem;
     font-size: 1.4rem;
     border-color: var(--border2);
 }
@@ -203,7 +203,7 @@
 .mode-opt:hover { border-color: var(--border2); color: var(--text); }
 .mode-opt.active { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 8%, var(--bg2)); }
 .mo-emoji { font-size: 0.9rem; }
-.mo-time { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text3); }
+.mo-time { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); }
 
 .focus-empty, .focus-upcoming {
     text-align: center;
@@ -241,8 +241,8 @@
 }
 
 .ambient-toggle {
-    width: 40px;
-    height: 40px;
+    width: 2.67rem;
+    height: 2.67rem;
     font-size: 1rem;
 }
 .ambient-toggle.active { color: var(--accent-text); border-color: var(--accent); }

@@ -14,6 +14,9 @@
 #   control-border                 >= 3:1 on every surface (non-text UI component, WCAG 1.4.11)
 #   focus-ring                     >= 3:1 on every surface (WCAG 1.4.11 / 2.4.11)
 #   muted-text, disabled-text      >= 4.5:1 on every surface (muted states are a colour, not an opacity)
+#   data-0 .. data-4               the chart and heatmap ramp: --data-1 >= 3:1 on every surface (non-text, WCAG 1.4.11),
+#                                  and every level at least 1.25:1 away from the one before, so a series or a
+#                                  heatmap level stays readable in grayscale (WCAG 1.4.1)
 #   --text, --text2 on a course tint  >= 4.5:1 for black, white, a few saturated extremes and the whole course
 #                                  palette, as the tint (--tint, and --tint-muted with --muted-text) sits on every surface;
 #                                  --tint must be the highest whole percent that keeps --text there (and
@@ -40,9 +43,13 @@ SURFACES = ["--bg", "--bg2", "--bg3"]
 REQUIRED = ["--bg", "--bg2", "--bg3", "--text", "--text2", "--text3", "--accent", "--accent-fill", "--on-accent", "--accent2",
             "--accent-text", "--accent-tint-text", "--success", "--success-bg", "--warning", "--warning-bg",
             "--danger", "--danger-bg", "--control-border", "--focus-ring", "--muted-text", "--disabled-text",
-            "--tint", "--tint-muted", "--wrapped-scrim", "--on-wrapped"]
+            "--tint", "--tint-muted", "--wrapped-scrim", "--on-wrapped",
+            "--data-0", "--data-1", "--data-2", "--data-3", "--data-4"]
 PERCENT = ("--tint", "--tint-muted")
 STATUS = ["--success", "--warning", "--danger"]
+DATA = ["--data-0", "--data-1", "--data-2", "--data-3", "--data-4"]
+DATA_LEVEL_1_TARGET = 3.0   # non-text contrast of the lowest data level on every surface
+DATA_STEP_TARGET = 1.25     # contrast between two neighbouring levels: the grayscale cue
 TINT_ALPHA = 0.18
 
 # Colour values that used to be hard-coded per component and must not come back, and role tokens
@@ -319,6 +326,9 @@ def evaluate(rules):
                 for s in STATUS:
                     tint = [over(tok[s + "-bg"], x) for x in surfaces]
                     add(s[2:], tok[s], surfaces + tint, 4.5)
+                add("data-1", tok["--data-1"], surfaces, DATA_LEVEL_1_TARGET)
+                steps = [ratio(tok[a], tok[b]) for a, b in zip(DATA, DATA[1:])]
+                res["data-step"] = (min(steps), DATA_STEP_TARGET)
                 add("control-border", tok["--control-border"], surfaces, 3.0)
                 add("focus-ring", tok["--focus-ring"], surfaces, 3.0)
                 yield preset, theme, ("more" if more else "normal"), res
@@ -402,13 +412,29 @@ def scan_on_accent():
     return errors
 
 
+def scan_data_ramp():
+    """A heatmap level is drawn with its ramp token, never with its own mix of the accent."""
+    errors = []
+    css = strip_comments(STATS_CSS.read_text(encoding="utf-8"))
+    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
+        sel = " ".join(m.group(1).split())
+        level = re.search(r"\.(?:heatmap-day|time-heatmap-cell)\.level-(\d)$", sel)
+        if not level:
+            continue
+        bg = re.search(r"background(?:-color)?:\s*([^;]+)", m.group(2))
+        want = f"var(--data-{level.group(1)})"
+        if not bg or bg.group(1).strip() != want:
+            errors.append(f"{STATS_CSS}: {sel}: the level colour must be {want}")
+    return errors
+
+
 def main():
     rules = parse_rules(BASE_CSS)
     errors = check_light_blocks_identical(rules)
-    table = ["| Preset | Theme | text3 | accent text | chip text | on accent | success | warning | danger | control border | focus ring | muted | disabled | text on tint | muted on tint | wrapped |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    table = ["| Preset | Theme | text3 | accent text | chip text | on accent | success | warning | danger | control border | focus ring | muted | disabled | text on tint | muted on tint | wrapped | data 1 | data step |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     keys = ["text3", "accent-text", "accent-tint-text", "on-accent", "success", "warning", "danger", "control-border", "focus-ring",
-            "muted-text", "disabled-text", "tint-text", "tint-muted-text", "on-wrapped"]
+            "muted-text", "disabled-text", "tint-text", "tint-muted-text", "on-wrapped", "data-1", "data-step"]
     for preset, theme, mode, res in evaluate(rules):
         for label, (got, target) in res.items():
             if got + 1e-9 < target:
@@ -420,6 +446,7 @@ def main():
     errors += scan_components()
     errors += scan_on_accent()
     errors += scan_muted_opacity()
+    errors += scan_data_ramp()
     if "--table" in sys.argv:
         print("\n".join(table))
         print("\n| Theme | Mode | --tint | --tint-muted | maximum | muted maximum |\n|---|---|---|---|---|---|")

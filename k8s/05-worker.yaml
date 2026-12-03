@@ -68,7 +68,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: studylife
-          image: ghcr.io/lukislp/studylife-server:4.13.0 # set by the deploy-bump job (ci-cd.yml) on every release
+          image: ghcr.io/lukislp/studylife-server:4.14.0 # set by the deploy-bump job (ci-cd.yml) on every release
           # Audit finding O4: committed directly as "Always" (see the matching comment on
           # k8s/04-web.yaml for the full rationale and the dev-cluster/"kind" override needed for
           # a locally-loaded image).
@@ -158,8 +158,6 @@ spec:
             # worker's outbox drain (RunAiKeyOutboxAsync) retries the purges web could not deliver.
             - name: AddonPurge__Mcp__BaseUrl
               value: https://studylife-mcp.studylife-mcp.svc.cluster.local:8443
-            - name: AddonPurge__Alexa__BaseUrl
-              value: https://studylife-alexa.studylife-alexa.svc.cluster.local:8443
             - name: AddonPurge__Telegram__BaseUrl
               value: https://studylife-telegram.studylife-telegram.svc.cluster.local:8443
             # DataProtection key-ring-at-rest encryption (Program.cs, ProtectKeysWithCertificate)

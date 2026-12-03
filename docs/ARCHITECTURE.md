@@ -243,6 +243,28 @@ When creating a **new** session (not when editing), "Repeat" can additionally be
 - Since no write path existed before this change, but `Theme` was consistently stored as `"dark"` from the client model default, a user whose browser is set to "light" may initially see forced dark mode after this update, until they tap "System" or "Light" once — a one-time, expected effect on first use of the new control, no further migration planned (single-user app).
 - **Bugfix (Android Chrome, especially installed PWA):** the switcher visibly did nothing on some Android devices, because neither `index.html` nor `app.css` declared a `color-scheme`. Without this declaration, Chrome's "Auto Dark Theme" (or "Simplified Dark Theme") kicks in and forcibly recolors the page at the rendering level according to the system state — completely independent of our `data-theme` attribute and the CSS variables, which remained ineffective as a result. Fixed via `<meta name="color-scheme" content="dark light">` in `index.html` plus the matching CSS property `color-scheme` in `:root`, in the `prefers-color-scheme: light` block, and in both `:root[data-theme="..."]` overrides (signals to the browser "this page manages light/dark itself, no auto-correction needed"). Additionally, the service worker cache strategy (`service-worker.published.js`/`service-worker.js`) was versioned (`CACHE_NAME` with a suffix, old cache keys are deleted in `activate`) as a safeguard against a randomly stale cache entry frozen by a failed network request (more likely on mobile data than on stable Wi-Fi/wired).
 
+## Text size (`Services/TextSize.cs`, `wwwroot/js/text-size.js`, `Components/Setup/SetupTextSizeCard.razor`)
+
+Larger Text (WCAG 1.4.4, App Store "Larger Text"). The page follows the system text size by default; Setup has an in-app override: **System** (default), S, M, L, XL, XXL.
+
+- **Root size.** `html { font-size: calc(93.75% * var(--text-scale)); }` in `base.css`: a percentage of the browser's own default size (93.75% of 16px is the 15px the app always used), so the browser's font size setting counts and every `rem` length grows with it. Bar heights are rem tokens (`--tabbar-h`, the sidebar width), the smallest font is `--fs-xs` (0.75rem), text that must not widen its row uses the shared `.truncate` (two lines, `shared.css`).
+- **Option model.** `TextSize` and `TextSizes` (plain C#, unit tested) map enum, attribute value and factor: S 0.9, M 1 (today's size), L 1.2, XL 1.5, XXL 2. A test keeps `base.css` equal to the model.
+- **Where it is stored.** Per device in localStorage (`studylife-text-size`), not in the synced settings: a phone and an iPad want different sizes, and the early script needs the value before Blazor runs. "System" removes the key.
+- **Before the first paint.** `js/text-size.js` is a classic script in `<head>`, before the stylesheets (external, for the CSP). It sets `html[data-text-size]` from the stored choice at once.
+
+### Contract for a host (the native app shell)
+
+| What | Value |
+| --- | --- |
+| Attribute `data-text-size` on `<html>` | `s`, `m`, `l`, `xl`, `xxl`; absent means System |
+| `--text-scale-system` (inline style on `<html>`) | number, default 1: the size of the system. A browser leaves it at 1 (its font size already scales the root). A native shell sets it from Dynamic Type |
+| `--text-scale` | derived in `base.css`: the attribute's factor, else `--text-scale-system` |
+| `applyTextSize(key)` | `key` is `s`/`m`/`l`/`xl`/`xxl`/`system`; sets or removes the attribute and stores or removes the key |
+| `getTextSize()` | the stored key, `system` when nothing valid is stored |
+| `setSystemTextScale(factor)` | positive number (1 = default), clamped to 0.75 to 3, anything else resets; not stored |
+
+The Setup card talks to those functions through `TextSizeInterop` (plain `IJSRuntime`, no service to register) and tolerates a host without the script. A native shell loads `js/text-size.js` in its own `index.html` before the stylesheets, and calls `setSystemTextScale` with the factor of the current `UIContentSizeCategory` (relative to Large = 1) at start and on `UIContentSizeCategory.didChangeNotification`.
+
 ## Search & filter (`Pages/Notes.razor`, `Pages/Calendar.razor`)
 
 - **Notes:** free-text search (`_searchQuery`) now runs **server-side** via SQLite FTS5 (`GET /api/notes/search?q=...`, debounced 300ms — same `System.Threading.Timer` pattern as the note autosave, see the section "Note full-text search" below). On an empty search, the page still shows the normally loaded `_notes` list; while typing, an immediate local substring filter serves as an intermediate result until the FTS response arrives (and as an offline fallback if the request fails). The course filter (`_filterCourseId`, 0 = all) remains a client-side filter on top in both cases. The note list is also rendered via `<Virtualize>` (fixed scroll viewport `.notes-list-scroll`, `max-height: 70vh` or `40vh` below 900px), so long lists aren't fully rendered into the DOM.

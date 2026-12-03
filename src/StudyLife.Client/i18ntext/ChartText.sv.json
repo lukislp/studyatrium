@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Diagram med {0} värden. Högst: {1}, {2}. Lägst: {3}, {4}. Tabellen nedan listar varje värde.",
+  "ColumnItem": "Post",
+  "ColumnValue": "Värde",
+  "ColumnDate": "Datum",
+  "ColumnWeek": "Vecka",
+  "ColumnMonth": "Månad",
+  "ColumnWeekday": "Veckodag",
+  "ColumnTimeOfDay": "Tid på dygnet",
+  "ColumnCourse": "Kurs",
+  "ColumnCourses": "Kurser",
+  "ColumnHours": "Timmar",
+  "ColumnSessions": "Pass",
+  "ColumnGrade": "Betyg",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Anteckningar",
+  "ColumnActual": "Faktiskt",
+  "ColumnTarget": "Mål",
+  "PickDay": "Visa detaljer för en dag",
+  "PickSlot": "Visa detaljer för en tidsperiod",
+  "PickHour": "Timme"
+}

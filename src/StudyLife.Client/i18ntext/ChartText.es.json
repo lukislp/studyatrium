@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Gráfico con {0} valores. Más alto: {1}, {2}. Más bajo: {3}, {4}. La tabla siguiente enumera cada valor.",
+  "ColumnItem": "Elemento",
+  "ColumnValue": "Valor",
+  "ColumnDate": "Fecha",
+  "ColumnWeek": "Semana",
+  "ColumnMonth": "Mes",
+  "ColumnWeekday": "Día de la semana",
+  "ColumnTimeOfDay": "Hora del día",
+  "ColumnCourse": "Curso",
+  "ColumnCourses": "Cursos",
+  "ColumnHours": "Horas",
+  "ColumnSessions": "Sesiones",
+  "ColumnGrade": "Nota",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Notas",
+  "ColumnActual": "Real",
+  "ColumnTarget": "Objetivo",
+  "PickDay": "Mostrar detalles de un día",
+  "PickSlot": "Mostrar detalles de una franja horaria",
+  "PickHour": "Hora"
+}

@@ -34,7 +34,7 @@
                     {
                         var g = group;
                         <div class="apm-group-row">
-                            <span class="apm-group-name">@g.Name</span>
+                            <span class="apm-group-name truncate">@g.Name</span>
                             <span class="apm-group-quota">@g.EctsQuota ECTS</span>
                             <button type="button" class="cm-delete" aria-label="@T.AriaRemoveGroup" @onclick="() => RemoveGroup(g)">✕</button>
                         </div>
@@ -84,13 +84,13 @@
                                 <div class="apm-course-row" style="--c: @c.Color">
                                     <span class="apm-course-dot"></span>
                                     <Icon Class="apm-course-icon" Glyph="@c.Icon" />
-                                    <span class="apm-course-name">@c.Name</span>
+                                    <span class="apm-course-name truncate">@c.Name</span>
                                     <span class="apm-course-meta">
                                         @(string.IsNullOrWhiteSpace(c.Code) ? "" : $"{c.Code} · ")@c.Ects ECTS
                                     </span>
                                     @if (!string.IsNullOrEmpty(c.Group))
                                     {
-                                        <span class="apm-course-group-pill">@c.Group</span>
+                                        <span class="apm-course-group-pill truncate">@c.Group</span>
                                     }
                                     <button type="button" class="cm-delete" aria-label="@T.AriaRemoveCourse" @onclick="() => RemoveCourse(sem, c)">✕</button>
                                 </div>
@@ -128,7 +128,7 @@
                                     @foreach (var color in ColorPalette)
                                     {
                                         var col = color;
-                                        <ToggleButton Class="@("apm-swatch " + (sem.Form.Color == col ? "selected" : ""))" Pressed="sem.Form.Color == col"
+                                        <ToggleButton Class="@("apm-swatch hit-area " + (sem.Form.Color == col ? "selected" : ""))" Pressed="sem.Form.Color == col"
                                                       style="@($"background:{col}")" aria-label="@string.Format(T.ProgramCourseColorOptionLabel, Array.IndexOf(ColorPalette, col) + 1)"
                                                       OnClick="@(() => sem.Form.Color = col)" />
                                     }

@@ -30,7 +30,7 @@
                 {
                     var r = resource;
                     <div class="cr-row">
-                        <a class="cr-row-link" href="@r.Url" target="_blank" rel="noopener noreferrer">@r.Title</a>
+                        <a class="cr-row-link truncate" href="@r.Url" target="_blank" rel="noopener noreferrer">@r.Title</a>
                         <button type="button" class="btn-danger cr-row-delete" aria-label="@T.CourseResourcesDeleteButton" title="@T.CourseResourcesDeleteButton"
                                 @onclick="() => _confirmDelete = r">
                             🗑

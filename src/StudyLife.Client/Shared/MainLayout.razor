@@ -73,7 +73,7 @@
                 <!-- Public demo instance (DEMO_MODE=true): a persistent, unobtrusive marker so
                      visitors always know edits are local-only and reset on reload. -->
                 <span title="@T.DemoBadgeTitle"
-                      style="font-size:0.6rem; font-weight:600; letter-spacing:0.08em; padding:0.1rem 0.35rem; border:1px solid var(--accent); border-radius:4px; color:var(--accent-text); align-self:center;">
+                      style="font-size:var(--fs-xs); font-weight:600; letter-spacing:0.08em; padding:0.1rem 0.35rem; border:1px solid var(--accent); border-radius:4px; color:var(--accent-text); align-self:center;">
                     DEMO
                 </span>
             }
@@ -140,7 +140,7 @@
                                       OnClick="@(() => SetLanguageAsync(l.Code))">
                             <Icon Class="lang-flag" Glyph="@l.Flag" />
                             @* Each language is named in itself: lang makes a screen reader pronounce it that way. *@
-                            <span class="lang-name" lang="@l.Code">@l.Name</span>
+                            <span class="lang-name truncate" lang="@l.Code">@l.Name</span>
                         </ToggleButton>
                     }
                 }

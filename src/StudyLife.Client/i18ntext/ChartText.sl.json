@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Diagram z {0} vrednostmi. Najvišja: {1}, {2}. Najnižja: {3}, {4}. Spodnja tabela navaja vsako vrednost.",
+  "ColumnItem": "Element",
+  "ColumnValue": "Vrednost",
+  "ColumnDate": "Datum",
+  "ColumnWeek": "Teden",
+  "ColumnMonth": "Mesec",
+  "ColumnWeekday": "Dan v tednu",
+  "ColumnTimeOfDay": "Čas dneva",
+  "ColumnCourse": "Predmet",
+  "ColumnCourses": "Predmeti",
+  "ColumnHours": "Ure",
+  "ColumnSessions": "Seje",
+  "ColumnGrade": "Ocena",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Zapiski",
+  "ColumnActual": "Dejansko",
+  "ColumnTarget": "Cilj",
+  "PickDay": "Pokaži podrobnosti o dnevu",
+  "PickSlot": "Pokaži podrobnosti o časovnem obdobju",
+  "PickHour": "Ura"
+}

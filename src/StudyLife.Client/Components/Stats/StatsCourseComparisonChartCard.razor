@@ -11,33 +11,36 @@
     }
     else
     {
-        <div class="chart-scroll">
-            <div class="grouped-chart chart-plot">
-                @foreach (var w in Weeks)
-                {
-                    <div class="grouped-col">
-                        <div class="grouped-bars">
-                            @foreach (var b in w.Bars)
-                            {
-                                <div class="grouped-bar-track" title="@BarTooltip(w, b)">
-                                    <div class="grouped-bar-fill" style="height: @b.HeightPercentLabel%; background: @b.Color"></div>
-                                </div>
-                            }
+        <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.Of([ChartColumn.Week, ChartColumn.Course, ChartColumn.Hours], Weeks.SelectMany(w => w.Bars.Select(b => ChartRow.Of(w.Label, b.Name, b.HoursLabel))))">
+            <div class="chart-scroll">
+                <div class="grouped-chart chart-plot">
+                    @foreach (var w in Weeks)
+                    {
+                        <div class="grouped-col">
+                            <div class="grouped-bars">
+                                @foreach (var b in w.Bars)
+                                {
+                                    <div class="grouped-bar-track" title="@BarTooltip(w, b)">
+                                        <div class="grouped-bar-fill @PatternFor(b.Name)" style="height: @b.HeightPercentLabel%; background: @b.Color"></div>
+                                    </div>
+                                }
+                            </div>
+                            <div class="grouped-label chart-axis-label">@w.Label</div>
                         </div>
-                        <div class="grouped-label chart-axis-label">@w.Label</div>
+                    }
+                </div>
+            </div>
+            <div class="donut-legend" style="margin-top:0.75rem">
+                @for (var i = 0; i < Legend.Count; i++)
+                {
+                    var entry = Legend[i];
+                    <div class="donut-legend-row">
+                        <span class="donut-swatch @ChartPatterns.ClassFor(i)" style="background:@entry.Color"></span>
+                        <span class="donut-legend-name">@entry.Name</span>
                     </div>
                 }
             </div>
-        </div>
-        <div class="donut-legend" style="margin-top:0.75rem">
-            @foreach (var entry in Legend)
-            {
-                <div class="donut-legend-row">
-                    <span class="donut-swatch" style="background:@entry.Color"></span>
-                    <span class="donut-legend-name">@entry.Name</span>
-                </div>
-            }
-        </div>
+        </ChartFigure>
     }
 </div>
 
@@ -57,6 +60,13 @@
     [Parameter] public List<WeekGroup> Weeks { get; set; } = new();
     [Parameter] public List<LegendEntry> Legend { get; set; } = new();
     [Parameter] public string EmptyText { get; set; } = "";
+
+    // The texture of a course follows its place in the legend, so a bar and its legend swatch match in grayscale.
+    private string PatternFor(string course) => ChartPatterns.ClassFor(Legend.FindIndex(e => e.Name == course));
+
+    // The summary ranks the weeks by the hours of all courses together.
+    private IReadOnlyList<ChartPoint> ChartPoints =>
+        Weeks.Select(w => new ChartPoint(w.Label, StudyMetrics.FormatHoursMinutes(w.Bars.Sum(b => b.Hours)), w.Bars.Sum(b => b.Hours))).ToList();
 
     // Extracted rather than inlined: a C#-interpolated string embedded directly in an HTML
     // attribute confuses the Razor parser (established gotcha in this codebase, see

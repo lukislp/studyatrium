@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Диаграма с {0} стойности. Най-висока: {1}, {2}. Най-ниска: {3}, {4}. Таблицата по-долу изброява всяка стойност.",
+  "ColumnItem": "Елемент",
+  "ColumnValue": "Стойност",
+  "ColumnDate": "Дата",
+  "ColumnWeek": "Седмица",
+  "ColumnMonth": "Месец",
+  "ColumnWeekday": "Ден от седмицата",
+  "ColumnTimeOfDay": "Част от деня",
+  "ColumnCourse": "Курс",
+  "ColumnCourses": "Курсове",
+  "ColumnHours": "Часове",
+  "ColumnSessions": "Сесии",
+  "ColumnGrade": "Оценка",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Бележки",
+  "ColumnActual": "Действително",
+  "ColumnTarget": "Цел",
+  "PickDay": "Показване на подробности за ден",
+  "PickSlot": "Показване на подробности за часови интервал",
+  "PickHour": "Час"
+}

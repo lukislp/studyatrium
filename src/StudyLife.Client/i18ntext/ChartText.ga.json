@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Cairt le {0} luach. Is airde: {1}, {2}. Is ísle: {3}, {4}. Liostaíonn an tábla thíos gach luach.",
+  "ColumnItem": "Mír",
+  "ColumnValue": "Luach",
+  "ColumnDate": "Dáta",
+  "ColumnWeek": "Seachtain",
+  "ColumnMonth": "Mí",
+  "ColumnWeekday": "Lá den tseachtain",
+  "ColumnTimeOfDay": "Am den lá",
+  "ColumnCourse": "Cúrsa",
+  "ColumnCourses": "Cúrsaí",
+  "ColumnHours": "Uaireanta",
+  "ColumnSessions": "Seisiúin",
+  "ColumnGrade": "Grád",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Nótaí",
+  "ColumnActual": "Iarbhír",
+  "ColumnTarget": "Sprioc",
+  "PickDay": "Taispeáin sonraí do lá",
+  "PickSlot": "Taispeáin sonraí do spás ama",
+  "PickHour": "Uair"
+}

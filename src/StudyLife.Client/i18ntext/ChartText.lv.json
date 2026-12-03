@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Diagramma ar {0} vērtībām. Augstākā: {1}, {2}. Zemākā: {3}, {4}. Tabula zemāk uzskaita katru vērtību.",
+  "ColumnItem": "Vienums",
+  "ColumnValue": "Vērtība",
+  "ColumnDate": "Datums",
+  "ColumnWeek": "Nedēļa",
+  "ColumnMonth": "Mēnesis",
+  "ColumnWeekday": "Nedēļas diena",
+  "ColumnTimeOfDay": "Diennakts laiks",
+  "ColumnCourse": "Kurss",
+  "ColumnCourses": "Kursi",
+  "ColumnHours": "Stundas",
+  "ColumnSessions": "Sesijas",
+  "ColumnGrade": "Atzīme",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Piezīmes",
+  "ColumnActual": "Faktiski",
+  "ColumnTarget": "Mērķis",
+  "PickDay": "Rādīt informāciju par dienu",
+  "PickSlot": "Rādīt informāciju par laika posmu",
+  "PickHour": "Stunda"
+}

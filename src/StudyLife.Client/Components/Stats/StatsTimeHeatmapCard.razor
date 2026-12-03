@@ -11,39 +11,44 @@
     }
     else
     {
-        <div class="time-heatmap-wrap">
-            <div class="time-heatmap">
-                <div class="time-heatmap-row time-heatmap-hours-row">
-                    <span class="time-heatmap-weekday-label"></span>
-                    @for (var h = 0; h < 24; h++)
-                    {
-                        <span class="time-heatmap-hour">@(h % HourLabelStep == 0 ? h.ToString() : "")</span>
-                    }
-                </div>
-                @foreach (var row in Rows)
-                {
-                    <div class="time-heatmap-row">
-                        <span class="time-heatmap-weekday-label">@(row.Count > 0 ? row[0].WeekdayLabel : "")</span>
-                        @foreach (var cell in row)
+        <ChartFigure Title="@Label" Points="@CellPoints" Table="@CellTable">
+            <div class="time-heatmap-wrap">
+                <div class="time-heatmap">
+                    <div class="time-heatmap-row time-heatmap-hours-row">
+                        <span class="time-heatmap-weekday-label"></span>
+                        @for (var h = 0; h < 24; h++)
                         {
-                            var c = cell;
-                            <button type="button" class="time-heatmap-cell level-@c.Level @(_selectedCell == c ? "selected" : "")"
-                                    title="@CellTitle(c)" @onclick="() => ToggleCell(c)"></button>
+                            <span class="time-heatmap-hour">@(h % HourLabelStep == 0 ? h.ToString() : "")</span>
                         }
                     </div>
-                }
+                    @foreach (var row in Rows)
+                    {
+                        <div class="time-heatmap-row">
+                            <span class="time-heatmap-weekday-label">@(row.Count > 0 ? row[0].WeekdayLabel : "")</span>
+                            @foreach (var cell in row)
+                            {
+                                var c = cell;
+                                <div class="time-heatmap-cell pickable level-@c.Level @(_selectedCell == c ? "selected" : "")"
+                                        title="@CellTitle(c)" @onclick="() => ToggleCell(c)"></div>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="heatmap-legend">
+                    <span>@LessText</span>
+                    <div class="time-heatmap-cell level-0"></div>
+                    <div class="time-heatmap-cell level-1"></div>
+                    <div class="time-heatmap-cell level-2"></div>
+                    <div class="time-heatmap-cell level-3"></div>
+                    <div class="time-heatmap-cell level-4"></div>
+                    <span>@MoreText</span>
+                </div>
             </div>
-            <div class="heatmap-legend">
-                <span>@LessText</span>
-                <div class="time-heatmap-cell level-0"></div>
-                <div class="time-heatmap-cell level-1"></div>
-                <div class="time-heatmap-cell level-2"></div>
-                <div class="time-heatmap-cell level-3"></div>
-                <div class="time-heatmap-cell level-4"></div>
-                <span>@MoreText</span>
-            </div>
-        </div>
+        </ChartFigure>
 
+        <HeatmapSlotPicker Weekdays="@WeekdayNames" Value="@SelectedSlot" ValueChanged="PickSlot" />
+
+        <div aria-live="polite">
         @if (_selectedCell != null)
         {
             <!-- Deliberately OUTSIDE .time-heatmap-wrap (horizontal scrollbar): inside it, the
@@ -52,7 +57,7 @@
             <div class="heatmap-detail">
                 <div class="heatmap-detail-head">
                     <span class="heatmap-detail-date">@_selectedCell.WeekdayLabel, @($"{LocalDate.HourMark(_selectedCell.Hour)}–{LocalDate.HourMark((_selectedCell.Hour + 1) % 24)}")</span>
-                    <button type="button" class="heatmap-detail-close" aria-label="@CloseDetailsLabel" @onclick="() => _selectedCell = null">✕</button>
+                    <button type="button" class="heatmap-detail-close hit-area" aria-label="@CloseDetailsLabel" @onclick="() => _selectedCell = null">✕</button>
                 </div>
                 @if (_selectedCell.Courses.Count == 0)
                 {
@@ -66,7 +71,7 @@
                         {
                             <div class="heatmap-detail-course-row">
                                 <span class="heatmap-detail-swatch" style="background:@course.Color"></span>
-                                <span class="heatmap-detail-course-name">@course.Name</span>
+                                <span class="heatmap-detail-course-name truncate">@course.Name</span>
                                 <span class="heatmap-detail-course-hours">@course.HoursLabel</span>
                             </div>
                         }
@@ -74,6 +79,7 @@
                 }
             </div>
         }
+        </div>
     }
 </div>
 
@@ -106,6 +112,29 @@
     // load, so object identity stays stable across all click interactions - same reasoning
     // as StatsHeatmapCard._selectedDay.
     private void ToggleCell(TimeHeatCell cell) => _selectedCell = _selectedCell == cell ? null : cell;
+
+    // The slot picker (keyboard and voice) opens the same detail panel a click on the cell opens.
+    private void PickSlot(ChartSlot? slot) => _selectedCell = slot is null ? null : FindCell(Rows, slot);
+
+    /// <summary>The cell of a weekday (0 = Monday) and an hour, or null when there is none.</summary>
+    internal static TimeHeatCell? FindCell(List<List<TimeHeatCell>> rows, ChartSlot slot) =>
+        slot.Weekday >= 0 && slot.Weekday < rows.Count ? rows[slot.Weekday].FirstOrDefault(c => c.Hour == slot.Hour) : null;
+
+    private ChartSlot? SelectedSlot =>
+        _selectedCell is { } cell ? new ChartSlot(Rows.FindIndex(row => row.Contains(cell)), cell.Hour) : null;
+
+    private IReadOnlyList<string> WeekdayNames => Rows.Select(row => row.Count > 0 ? row[0].WeekdayLabel : "").ToList();
+
+    // The text alternative of the grid (the cells are only drawn): the weekday and hour slots with study time.
+    private IEnumerable<TimeHeatCell> StudiedCells => Rows.SelectMany(row => row).Where(c => c.Hours > 0);
+
+    private string SlotLabel(TimeHeatCell cell) => $"{cell.WeekdayLabel}, {LocalDate.HourMark(cell.Hour)}–{LocalDate.HourMark((cell.Hour + 1) % 24)}";
+
+    private IReadOnlyList<ChartPoint> CellPoints =>
+        StudiedCells.Select(c => new ChartPoint(SlotLabel(c), c.HoursLabel(NoSessionText), c.Hours)).ToList();
+
+    private ChartTable CellTable => ChartTable.Of([ChartColumn.Weekday, ChartColumn.TimeOfDay, ChartColumn.Hours, ChartColumn.Sessions],
+        StudiedCells.Select(c => ChartRow.Of(c.WeekdayLabel, $"{LocalDate.HourMark(c.Hour)}–{LocalDate.HourMark((c.Hour + 1) % 24)}", c.HoursLabel(NoSessionText), c.SessionCount.ToString())));
 
     // Built as a plain method rather than inline in the markup for the same Razor-parser reason
     // as StatsRhythmCard.BarTitle - and guarded against a not-yet-loaded TooltipFormat the same

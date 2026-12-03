@@ -249,7 +249,7 @@
                         <div class="import-review-row">
                             <input type="checkbox" aria-label="@(string.IsNullOrWhiteSpace(c.Event.Title) ? T.ImportUntitledEvent : c.Event.Title)" @bind="c.Selected" />
                             <div class="import-review-info">
-                                <div class="import-review-title">@(string.IsNullOrWhiteSpace(c.Event.Title) ? T.ImportUntitledEvent : c.Event.Title)</div>
+                                <div class="import-review-title truncate">@(string.IsNullOrWhiteSpace(c.Event.Title) ? T.ImportUntitledEvent : c.Event.Title)</div>
                                 <div class="import-review-time">@($"{LocalDate.Weekday(c.Event.StartTime, true)}, {LocalDate.DateAndTime(c.Event.StartTime)}") – @LocalDate.Time(c.Event.EndTime)</div>
                                 @if (c.Event.HasUnexpandedRecurrence)
                                 {
@@ -313,7 +313,7 @@
                         var course = _courses.FirstOrDefault(c => c.Id == template.CourseId);
                         <div class="template-row">
                             <div class="template-info">
-                                <div class="template-title">@(course?.Icon ?? "📚") @template.Name</div>
+                                <div class="template-title truncate">@(course?.Icon ?? "📚") @template.Name</div>
                                 <div class="template-meta">
                                     @template.CourseName · @string.Format(T.TemplateMinutesFormat ?? "", template.DurationMinutes)
                                     @if (template.DefaultWeekday.HasValue && template.DefaultStartTime.HasValue)

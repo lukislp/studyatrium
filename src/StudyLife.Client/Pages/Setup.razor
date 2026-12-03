@@ -158,6 +158,10 @@
                               AmberName="@T.AccentAmber"
                               OnAccentSelected="SetAccentColor" />
 
+        <!-- Text size: per device (localStorage), applied before the first paint by js/text-size.js -->
+        <SetupTextSizeCard Label="@T.TextSizeLabel" Desc="@T.TextSizeDesc" Preview="@T.TextSizePreview"
+                           OptionLabel="TextSizeName" />
+
         <!-- Course selection -->
         <div class="setup-section">
             <SectionHeading>@T.ActiveCoursesLabel</SectionHeading>
@@ -981,6 +985,16 @@
         await LoadProgramsAsync();
         _allCourses = await State.GetCoursesAsync();
     }
+
+    private string TextSizeName(TextSize size) => size switch
+    {
+        TextSize.Small => T.TextSizeSmall,
+        TextSize.Medium => T.TextSizeMedium,
+        TextSize.Large => T.TextSizeLarge,
+        TextSize.ExtraLarge => T.TextSizeExtraLarge,
+        TextSize.ExtraExtraLarge => T.TextSizeExtraExtraLarge,
+        _ => T.TextSizeSystem,
+    };
 
     private async Task SetTheme(string theme)
     {

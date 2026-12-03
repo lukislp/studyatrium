@@ -53,10 +53,10 @@
                              class="gs-row @(idx == _highlight ? "highlighted" : "")"
                              @onclick="() => SelectAsync(result)">
                             <span class="gs-row-icon" aria-hidden="true">@r.Icon</span>
-                            <span class="gs-row-title">@r.Title</span>
+                            <span class="gs-row-title truncate">@r.Title</span>
                             @if (!string.IsNullOrEmpty(r.Detail))
                             {
-                                <span class="gs-row-detail">@r.Detail</span>
+                                <span class="gs-row-detail truncate">@r.Detail</span>
                             }
                         </div>
                     }

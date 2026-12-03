@@ -1,0 +1,83 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using System.Globalization
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The keyboard and voice equivalent of clicking a cell in the time-of-day heatmap (WCAG 2.1.1, 2.5.8): two native
+   selects, a weekday and an hour; once both are chosen the card shows the same detail panel the click shows.
+   The cells themselves are no controls for assistive technology (aria-hidden, no tab stop). *@
+<div class="heatmap-picker" role="group" aria-label="@T.PickSlot">
+    <span class="heatmap-picker-label" aria-hidden="true">@T.PickSlot</span>
+    <select class="select heatmap-picker-select" aria-label="@T.ColumnWeekday" @onchange="OnWeekday">
+        <option value="" selected="@(_weekday is null)">@T.ColumnWeekday</option>
+        @for (var i = 0; i < Weekdays.Count; i++)
+        {
+            <option value="@i" selected="@(_weekday == i)">@Weekdays[i]</option>
+        }
+    </select>
+    <select class="select heatmap-picker-select" aria-label="@T.PickHour" @onchange="OnHour">
+        <option value="" selected="@(_hour is null)">@T.PickHour</option>
+        @for (var h = 0; h < 24; h++)
+        {
+            <option value="@h" selected="@(_hour == h)">@LocalDate.HourMark(h)</option>
+        }
+    </select>
+</div>
+
+@code {
+    private I18nText.ChartText T = new();
+    private int? _weekday;
+    private int? _hour;
+    private ChartSlot? _synced; // the slot the selects and the card last agreed on
+
+    /// <summary>The names of the weekdays, Monday first (the rows of the heatmap).</summary>
+    [Parameter] public IReadOnlyList<string> Weekdays { get; set; } = [];
+
+    /// <summary>The cell whose details are open, if any.</summary>
+    [Parameter] public ChartSlot? Value { get; set; }
+
+    /// <summary>Raised with the chosen weekday and hour, or null while one of the two is not chosen.</summary>
+    [Parameter] public EventCallback<ChartSlot?> ValueChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // A click on a cell moves the selection here, and closing the panel clears the selects. A change made in
+        // the selects themselves is already known (_synced), so a half-chosen pair is not wiped by the card
+        // answering "no cell yet".
+        if (Value == _synced) return;
+        _synced = Value;
+        _weekday = Value?.Weekday;
+        _hour = Value?.Hour;
+    }
+
+    /// <summary>Reads the value of a select back: a number inside <paramref name="count"/>, else null.</summary>
+    internal static int? ParseIndex(string? text, int count) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < count ? index : null;
+
+    /// <summary>The slot both selects describe, or null while one of them is empty.</summary>
+    internal static ChartSlot? SlotOf(int? weekday, int? hour) =>
+        weekday is { } w && hour is { } h ? new ChartSlot(w, h) : null;
+
+    private Task OnWeekday(ChangeEventArgs e)
+    {
+        _weekday = ParseIndex(e.Value?.ToString(), Weekdays.Count);
+        return Report();
+    }
+
+    private Task OnHour(ChangeEventArgs e)
+    {
+        _hour = ParseIndex(e.Value?.ToString(), 24);
+        return Report();
+    }
+
+    private Task Report()
+    {
+        _synced = SlotOf(_weekday, _hour);
+        return ValueChanged.InvokeAsync(_synced);
+    }
+
+    protected override async Task OnInitializedAsync() =>
+        T = await I18nText.GetTextTableAsync<I18nText.ChartText>(this);
+}
