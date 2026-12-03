@@ -20,7 +20,7 @@
 <div class="dashboard">
     <div class="dash-header">
         <div class="dash-greeting">
-            <h1>@_greeting</h1>
+            <PageHeading>@_greeting</PageHeading>
             <p class="dash-sub">@_motivation</p>
         </div>
     </div>
@@ -67,7 +67,7 @@
         {
             <!-- Stats -->
             <div class="dash-card card-stats">
-                <div class="card-label">@T.ThisWeekLabel</div>
+                <SectionHeading Variant="SectionHeadingVariant.CardLabel">@T.ThisWeekLabel</SectionHeading>
                 <div class="stats-grid">
                     <div class="stat-item">
                         <div class="stat-val">@_weekSessions</div>
@@ -107,7 +107,7 @@
              badges (goals, phase 3) simply appear on the pills afterward - not a wrong value that
              flips, just a decoration arriving slightly later. -->
         <div class="dash-card card-courses">
-            <div class="card-label">@T.YourCourses</div>
+            <SectionHeading Variant="SectionHeadingVariant.CardLabel">@T.YourCourses</SectionHeading>
             <div class="course-list">
                 @foreach (var c in _courses)
                 {
@@ -224,7 +224,7 @@
         {
             <!-- Topics progress -->
             <div class="dash-card card-topics-progress">
-                <div class="card-label">@T.TopicsProgressDashLabel</div>
+                <SectionHeading Variant="SectionHeadingVariant.CardLabel">@T.TopicsProgressDashLabel</SectionHeading>
                 @if (_topicsTotal == 0)
                 {
                     <div class="empty-state">@T.NoTopicsTrackedYet</div>

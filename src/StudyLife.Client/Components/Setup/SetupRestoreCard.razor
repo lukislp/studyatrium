@@ -19,7 +19,7 @@
 @* On Postgres (api/system/capabilities: rawBackupSupported=false), Setup.razor doesn't wire
    the card in at all - raw restore is server-side 501 there, backups run externally. *@
 <div class="setup-section">
-    <div class="ss-label">@T.RestoreHeading</div>
+    <SectionHeading>@T.RestoreHeading</SectionHeading>
     <p class="ss-desc">@T.RestoreDesc</p>
 
     @if (_pending)

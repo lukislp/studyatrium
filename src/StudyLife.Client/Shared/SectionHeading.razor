@@ -1,0 +1,62 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+
+@* The one place the title of a card or a section is built (WCAG 1.3.1, 2.4.6): a real heading instead of
+   a styled div, so a screen reader can list and jump between the cards of a page. It is an <h2> by
+   default (the page's <h1> is PageHeading); pass Level="3" for the subsection of a card that already has
+   an <h2>. Levels are never skipped by the call sites: h1 page, h2 card, h3 part of a card.
+   The look does not change: Variant picks the CSS class the plain div carried (.ss-label or
+   .card-label), and base.css resets the margin every element gets (`*`), so a heading takes exactly the
+   space the div took. *@
+@switch (EffectiveLevel)
+{
+    case 3:
+        <h3 id="@Id" class="@CssClass" @attributes="AdditionalAttributes">@ChildContent</h3>
+        break;
+    case 4:
+        <h4 id="@Id" class="@CssClass" @attributes="AdditionalAttributes">@ChildContent</h4>
+        break;
+    default:
+        <h2 id="@Id" class="@CssClass" @attributes="AdditionalAttributes">@ChildContent</h2>
+        break;
+}
+
+@code {
+    public const int MinLevel = 2;
+    public const int MaxLevel = 4;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The heading level, 2 to 4 (a value outside is moved into that range; there is no h1 here,
+    /// that is PageHeading).</summary>
+    [Parameter] public int Level { get; set; } = MinLevel;
+
+    /// <summary>Which existing look the heading keeps.</summary>
+    [Parameter] public SectionHeadingVariant Variant { get; set; } = SectionHeadingVariant.SetupLabel;
+
+    /// <summary>Optional id, so a group or form can name itself with aria-labelledby.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>Extra CSS classes; they come after the variant's class.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>style, data-* ... pass-through to the heading.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private int EffectiveLevel => ClampLevel(Level);
+
+    private string CssClass => string.IsNullOrWhiteSpace(Class) ? VariantClass(Variant) : $"{VariantClass(Variant)} {Class}";
+
+    /// <summary>Moves a requested level into the range this component renders.</summary>
+    internal static int ClampLevel(int level) => Math.Clamp(level, MinLevel, MaxLevel);
+
+    /// <summary>The CSS class each variant keeps from the div it replaces.</summary>
+    internal static string VariantClass(SectionHeadingVariant variant) => variant switch
+    {
+        SectionHeadingVariant.CardLabel => "card-label",
+        SectionHeadingVariant.Inherit => "sl-heading-plain",
+        _ => "ss-label",
+    };
+}

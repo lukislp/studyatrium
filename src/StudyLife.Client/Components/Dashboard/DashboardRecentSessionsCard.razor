@@ -5,7 +5,7 @@
 @using StudyLife.Client.Models
 
 <div class="dash-card card-recent">
-    <div class="card-label">@Label</div>
+    <SectionHeading Variant="SectionHeadingVariant.CardLabel">@Label</SectionHeading>
     @if (Sessions.Any())
     {
         @foreach (var s in Sessions)

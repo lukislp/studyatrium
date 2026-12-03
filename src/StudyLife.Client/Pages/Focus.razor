@@ -22,6 +22,9 @@
 {
 <PageTitle>@T.FocusPageTitle</PageTitle>
 
+@* The design shows no title here: the page name as a visually hidden h1 (WCAG 1.3.1, 2.4.6), so the heading list starts with it and the focus has a target after navigation. *@
+<PageHeading Hidden="true">@T.FocusPageTitle</PageHeading>
+
 <div class="focus-page" style="--g1: @_gradientFrom; --g2: @_gradientTo">
     <div class="focus-bg-gradient"></div>
 

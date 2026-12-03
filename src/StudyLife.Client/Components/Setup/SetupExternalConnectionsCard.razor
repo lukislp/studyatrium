@@ -23,7 +23,7 @@
    (SettingsController) completely unchanged - this is a client-only UI simplification. *@
 
 <div class="setup-section">
-    <div class="ss-label">@T.ExternalConnectionsHeading</div>
+    <SectionHeading>@T.ExternalConnectionsHeading</SectionHeading>
     <p class="ss-desc">@T.ExternalConnectionsDesc</p>
 
     <div class="toggle-row" style="justify-content:space-between;flex-wrap:wrap">
@@ -81,7 +81,7 @@
        installations have none, and an empty heading would just be noise. *@
     @if (_clientKeys.Count > 0)
     {
-        <div class="ss-label" style="margin-top:1rem">@T.ClientKeysHeading</div>
+        <SectionHeading Level="3" style="margin-top:1rem">@T.ClientKeysHeading</SectionHeading>
         @foreach (var key in _clientKeys)
         {
             var k = key;

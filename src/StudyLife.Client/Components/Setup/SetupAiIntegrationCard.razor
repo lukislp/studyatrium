@@ -32,7 +32,7 @@
 @if (_consent is { AiAvailable: true })
 {
 <div class="setup-section">
-    <div class="ss-label">@T.AiIntegrationHeading</div>
+    <SectionHeading>@T.AiIntegrationHeading</SectionHeading>
     <p class="ss-desc">@T.AiIntegrationDesc</p>
     @if (_consent is { ConsentRequired: false, ProviderKnown: true })
     {

@@ -29,7 +29,7 @@
    (role="alert"), nothing relies on colour alone. *@
 
 <div class="setup-section" id="delete-account">
-    <div class="ss-label">@T?.Heading</div>
+    <SectionHeading>@T?.Heading</SectionHeading>
     @if (T is not null)
     {
         <p class="ss-desc">@T.Desc</p>
@@ -64,7 +64,7 @@
            server-side deletion, confirmed with the owner's own fresh proof. *@
         @if (_preview is { IsOwner: true } && _users.Count > 0)
         {
-            <div class="ss-label" style="margin-top:0.75rem" id="delete-account-users">@T.UsersHeading</div>
+            <SectionHeading Level="3" style="margin-top:0.75rem" id="delete-account-users">@T.UsersHeading</SectionHeading>
             <div class="pdm-list" role="list" aria-labelledby="delete-account-users">
                 @foreach (var user in _users)
                 {

@@ -7,7 +7,7 @@
 @inject TimeProvider Clock
 
 <div class="dash-card card-next">
-    <div class="card-label">@(ActiveSession != null ? NowLabel : UpNextLabel)</div>
+    <SectionHeading Variant="SectionHeadingVariant.CardLabel">@(ActiveSession != null ? NowLabel : UpNextLabel)</SectionHeading>
     @if (ActiveSession != null)
     {
         <div class="next-course" style="--c: @ActiveSession.CourseColor">

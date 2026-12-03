@@ -16,6 +16,9 @@
 {
 <PageTitle>StudyAtrium — @T.PageTitle</PageTitle>
 
+@* The design shows no title here: the page name as a visually hidden h1 (WCAG 1.3.1, 2.4.6), so the heading list starts with it and the focus has a target after navigation. *@
+<PageHeading Hidden="true">@T.PageTitle</PageHeading>
+
 <div class="setup-page planner-page">
     <Tabs Items="PlannerTabs" @bind-Selected="_activeTab" AriaLabel="@T.TabsLabel" IdPrefix="planner"
           ListClass="planner-tabs" TabClass="planner-tab">
@@ -85,7 +88,7 @@
                 @if (_examProposals.Count > 0)
                 {
                     <div class="planner-proposal dash-card">
-                        <div class="card-label">@Plural.Format(T.ProposalHeading, _examProposals.Count, LocalNumber.Number(ExamProposalHours, "0.0"))</div>
+                        <SectionHeading Variant="SectionHeadingVariant.CardLabel">@Plural.Format(T.ProposalHeading, _examProposals.Count, LocalNumber.Number(ExamProposalHours, "0.0"))</SectionHeading>
                         <SegmentedControl TValue="string" Class="planner-view-toggle" ButtonClass="planner-view-opt" AriaLabel="@T.ViewSwitchLabel"
                                           Options="ViewOptions" @bind-Value="_examViewMode" />
                         @if (_examViewMode == "calendar")
@@ -188,7 +191,7 @@
             @if (_weekProposals.Count > 0)
             {
                 <div class="planner-proposal dash-card">
-                    <div class="card-label">@Plural.Format(T.WeekPlanHeading, _weekProposals.Count, LocalNumber.Number(WeekProposalHours, "0.0"))</div>
+                    <SectionHeading Variant="SectionHeadingVariant.CardLabel">@Plural.Format(T.WeekPlanHeading, _weekProposals.Count, LocalNumber.Number(WeekProposalHours, "0.0"))</SectionHeading>
                     <SegmentedControl TValue="string" Class="planner-view-toggle" ButtonClass="planner-view-opt" AriaLabel="@T.ViewSwitchLabel"
                                       Options="ViewOptions" @bind-Value="_weekViewMode" />
                     @if (_weekViewMode == "calendar")

@@ -23,7 +23,7 @@
 
 <div class="setup-page setup-main-page">
     <div class="setup-header">
-        <h1>@T.PageHeading</h1>
+        <PageHeading>@T.PageHeading</PageHeading>
         <p>@T.PageSubtitle</p>
     </div>
 
@@ -57,7 +57,7 @@
         <!-- Programme: switcher between the built-in programme and user-created ones,
              plus the entry point for creating a new programme (AddStudyProgramModal). -->
         <div class="setup-section">
-            <div class="ss-label">@T.ProgrammeLabel</div>
+            <SectionHeading>@T.ProgrammeLabel</SectionHeading>
             @if (_secondaryLoading)
             {
                 <!-- _programs (phase 2) hasn't loaded yet - the switcher needs it to render
@@ -160,7 +160,7 @@
 
         <!-- Course selection -->
         <div class="setup-section">
-            <div class="ss-label">@T.ActiveCoursesLabel</div>
+            <SectionHeading>@T.ActiveCoursesLabel</SectionHeading>
             <p class="ss-desc">@T.CourseSelectionDesc</p>
             <div class="course-grid">
                 @foreach (var semester in _allCourses.GroupBy(c => c.Semester).OrderBy(g => g.Key))

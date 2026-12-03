@@ -16,7 +16,7 @@
 @if (T is not null && _access != NativeHealthAccess.Unavailable)
 {
     <div class="setup-section" id="native-health">
-        <div class="ss-label">@T.HealthHeading</div>
+        <SectionHeading>@T.HealthHeading</SectionHeading>
         @switch (_access)
         {
             case NativeHealthAccess.Granted:

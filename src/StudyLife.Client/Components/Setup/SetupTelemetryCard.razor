@@ -14,7 +14,7 @@
    (AppStateService.SetTelemetryConsentAsync), not the generic settings save path. *@
 
 <div class="setup-section">
-    <div class="ss-label">@T.TelemetryHeading</div>
+    <SectionHeading>@T.TelemetryHeading</SectionHeading>
     <p class="ss-desc">@T.TelemetryDesc</p>
 
     <SetupToggleRow Label="@(_consent ? T.Enabled : T.Disabled)" Checked="@_consent" Disabled="@_busy" CheckedChanged="OnToggleChanged" />

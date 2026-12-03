@@ -4,7 +4,7 @@
 *@
 @inject TimeProvider Clock
 <div class="dash-card card-exams">
-    <div class="card-label">@Label</div>
+    <SectionHeading Variant="SectionHeadingVariant.CardLabel">@Label</SectionHeading>
     @if (Goals.Any())
     {
         @foreach (var g in Goals)

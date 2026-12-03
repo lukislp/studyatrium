@@ -17,7 +17,7 @@
 
 <div class="setup-page report-page">
     <div class="setup-header no-print">
-        <h1>@T.Heading</h1>
+        <PageHeading>@T.Heading</PageHeading>
         <p>@T.Subtitle</p>
         <div class="report-actions">
             <a class="btn-secondary" href="/calendar">@T.BackLink</a>
@@ -38,7 +38,7 @@
     {
         <div class="report-doc">
             <div class="report-doc-head">
-                <h1 class="report-title">@T.Heading</h1>
+                <div class="report-title" aria-hidden="true">@T.Heading</div>
                 <div class="report-meta">@string.Format(T.WeekRangeFormat, LocalDate.Short(_weekStart), LocalDate.Short(_weekEnd))</div>
                 <div class="report-meta">@string.Format(T.GeneratedOnFormat, LocalDate.DateAndTime(_generatedAt))</div>
             </div>

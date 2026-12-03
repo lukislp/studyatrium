@@ -3,7 +3,7 @@
   SPDX-License-Identifier: AGPL-3.0-only
 *@
 <div class="dash-card card-graduation-goal @(!Expired && !OnTrack ? "quota-warn" : "")">
-    <div class="card-label">@Label</div>
+    <SectionHeading Variant="SectionHeadingVariant.CardLabel">@Label</SectionHeading>
     @if (Expired)
     {
         <div class="empty-state">@ExpiredText</div>

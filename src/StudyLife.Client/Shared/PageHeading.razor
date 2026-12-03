@@ -1,0 +1,31 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+
+@* The one place a page's title is built (WCAG 1.3.1, 2.4.6): the page's single <h1>. Every routed page
+   renders exactly one, so the heading list of a screen reader (VoiceOver rotor, NVDA headings list)
+   starts with the page name, and App.razor's <FocusOnNavigate Selector="h1" /> always has a target to
+   move the focus to after a navigation. tabindex="-1" makes the heading focusable by script (and only by
+   script: it is not in the tab order); base.css hides the focus ring on such elements.
+   The look stays with the caller: the page's own CSS (".setup-header h1", ".dash-header h1" ...) styles
+   the element, a Class adds more. A page whose design shows no title uses Hidden: the same <h1>, only
+   visually hidden (.visually-hidden, shared.css), with the page name as text. *@
+<h1 class="@CssClass" tabindex="-1" @attributes="AdditionalAttributes">@ChildContent</h1>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Extra CSS classes.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Visually hide the heading; it stays in the page for assistive technology.</summary>
+    [Parameter] public bool Hidden { get; set; }
+
+    /// <summary>id, style, data-* ... pass-through to the h1.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? CssClass => Hidden
+        ? string.IsNullOrWhiteSpace(Class) ? "visually-hidden" : $"visually-hidden {Class}"
+        : string.IsNullOrWhiteSpace(Class) ? null : Class;
+}

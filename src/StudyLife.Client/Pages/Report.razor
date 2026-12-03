@@ -19,7 +19,7 @@
 
 <div class="setup-page report-page">
     <div class="setup-header no-print">
-        <h1>@T.Report</h1>
+        <PageHeading>@T.Report</PageHeading>
         <p>@T.Subtitle</p>
         <div class="report-actions">
             <a class="btn-secondary" href="/auswertung">@T.BackLink</a>
@@ -40,7 +40,7 @@
     {
         <div class="report-doc">
             <div class="report-doc-head">
-                <h1 class="report-title">@T.Report</h1>
+                <div class="report-title" aria-hidden="true">@T.Report</div>
                 @if (!string.IsNullOrWhiteSpace(_programmeName))
                 {
                     <div class="report-meta">@_programmeName</div>
