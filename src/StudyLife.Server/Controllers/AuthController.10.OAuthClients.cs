@@ -107,6 +107,31 @@ public partial class AuthController
     }
 
     /// <summary>
+    /// The consent page's Cancel (link.v1 section 5.1, RFC 6749 section 4.1.2.1): where to send the
+    /// browser so the client learns the user said no, <c>redirect_uri?error=access_denied&amp;state=...</c>.
+    /// The redirect_uri has to match one of the client's registered URIs by the same rule as
+    /// <see cref="Connect"/>, so the page can never be turned into an open redirect; anything else
+    /// is a 400 and the page falls back to its own home. Nothing is issued and no key is touched,
+    /// so a client that is awaiting approval can be cancelled too (its info is readable the same way).
+    /// </summary>
+    [Authorize(Policy = StudyLifeAuthorizationPolicies.SessionOnly)]
+    [HttpPost("connect/cancel")]
+    public async Task<ActionResult<GenericConnectResponseDto>> CancelConnect([FromBody] GenericConnectCancelRequestDto request,
+        [FromServices] IOAuthClientCatalog catalog)
+    {
+        var info = await catalog.GetConsentInfoAsync(request.ClientId);
+        if (info is null) return NotFound();
+
+        if (!ConsentRedirectPolicy.MatchesRegisteredRedirectUri(info.RedirectUris, request.RedirectUri))
+            return BadRequest("redirectUri must exactly match one of this client's registered redirect URIs.");
+
+        var separator = request.RedirectUri.Contains('?') ? "&" : "?";
+        var redirectTo = $"{request.RedirectUri}{separator}error=access_denied";
+        if (request.State.Length > 0) redirectTo += $"&state={Uri.EscapeDataString(request.State)}";
+        return new GenericConnectResponseDto { RedirectTo = redirectTo };
+    }
+
+    /// <summary>
     /// Step 4, generalized: unlike the 5 hardcoded per-audience exchange endpoints, this one is
     /// shared across every dynamic client, so ClientId has to be supplied explicitly (it used to
     /// be implicit in the endpoint's own URL, e.g. tray-assertion-exchange). Same non-

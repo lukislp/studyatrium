@@ -104,4 +104,40 @@ public class ConnectPkceTests : ConsentBunitTest
         cut.WaitForAssertion(() => cut.Find("button.btn-primary"), ChainTimeout);
         Assert.DoesNotContain("ConnectInvalidRequest", cut.Markup);
     }
+
+    private async Task<(ScriptedServer Server, NavigationManager Nav, IRenderedComponent<ConnectClient> Cut)> RenderCancelAsync()
+    {
+        var (server, nav) = await SetUpAsync($"/connect/client/c1?redirect_uri={Q(Redirect)}&state=s&code_challenge={Challenge}&code_challenge_method=S256", signedIn: true);
+        var cut = Render<ConnectClient>(p => p.Add(c => c.ClientId, "c1"));
+        cut.WaitForAssertion(() => cut.Find("button.btn-secondary"), ChainTimeout);
+        return (server, nav, cut);
+    }
+
+    [Fact]
+    public async Task ConnectClient_Cancel_GoesWhereTheServerSays_AndSendsTheRequestsUriAndState()
+    {
+        var (server, nav, cut) = await RenderCancelAsync();
+        var denied = Redirect + "?error=access_denied&state=s";
+        server.OnJson("POST api/auth/connect/cancel", new GenericConnectResponseDto { RedirectTo = denied });
+
+        cut.Find("button.btn-secondary").Click();
+        cut.WaitForState(() => nav.Uri == denied, ChainTimeout);
+
+        var body = Assert.Single(server.Bodies);
+        Assert.Contains("\"clientId\":\"c1\"", body);
+        Assert.Contains($"\"redirectUri\":\"{Redirect}\"", body);
+        Assert.Contains("\"state\":\"s\"", body);
+    }
+
+    [Fact]
+    public async Task ConnectClient_Cancel_WhenTheServerRefuses_GoesHome()
+    {
+        var (server, nav, cut) = await RenderCancelAsync();
+        server.OnJson("POST api/auth/connect/cancel", "refused", System.Net.HttpStatusCode.BadRequest);
+
+        cut.Find("button.btn-secondary").Click();
+        cut.WaitForState(() => server.Count("POST api/auth/connect/cancel") > 0 && new Uri(nav.Uri).AbsolutePath == "/", ChainTimeout);
+
+        Assert.DoesNotContain("access_denied", nav.Uri);
+    }
 }

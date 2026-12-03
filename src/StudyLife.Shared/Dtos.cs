@@ -1225,6 +1225,20 @@ public class GenericConnectRequestDto
     public List<string>? Scopes { get; set; }
 }
 
+/// <summary>Body of POST /api/auth/connect/cancel - the user declined on the consent page. The
+/// answer is a <see cref="GenericConnectResponseDto"/> whose RedirectTo carries
+/// <c>error=access_denied</c> and the echoed state.</summary>
+public class GenericConnectCancelRequestDto
+{
+    [MaxLength(100)]
+    public string ClientId { get; set; } = "";
+    [MaxLength(2048)]
+    public string RedirectUri { get; set; } = "";
+    /// <summary>The client's state, echoed unchanged; same limit as <see cref="GenericConnectRequestDto.State"/>.</summary>
+    [MaxLength(GenericConnectRequestDto.MaxStateLength)]
+    public string State { get; set; } = "";
+}
+
 /// <summary>Response of POST /api/auth/connect.</summary>
 public class GenericConnectResponseDto
 {

@@ -407,6 +407,55 @@
         }
       }
     },
+    "/api/auth/connect/cancel": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericConnectCancelRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericConnectCancelRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericConnectCancelRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericConnectResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericConnectResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericConnectResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/assertion-exchange": {
       "post": {
         "tags": [
@@ -8958,6 +9007,28 @@
             "format": "int32"
           },
           "apiKey": {
+            "type": "string"
+          }
+        }
+      },
+      "GenericConnectCancelRequestDto": {
+        "required": [
+          "clientId",
+          "redirectUri",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "redirectUri": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 4096,
             "type": "string"
           }
         }
