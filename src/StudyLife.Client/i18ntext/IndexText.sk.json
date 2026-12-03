@@ -150,5 +150,14 @@
   "Quote9": "Tvoje budúce ja bude vďačné, že si to práve teraz nevzdal.",
   "Quote10": "Odbor potrebuje ľudí, ktorí premýšľajú do hĺbky. Buď jedným z nich.",
   "Quote11": "Nie si pozadu. Staviaš vo svojom vlastnom rozlíšení.",
-  "Quote12": "To, čo teraz robíš, nie je malé. Kumuluje sa to."
+  "Quote12": "To, čo teraz robíš, nie je malé. Kumuluje sa to.",
+  "StreakDayStudied": "študované",
+  "StreakDayNotStudied": "neštudované",
+  "StreakDayToday": "dnes",
+  "AchievementUnlocked": "odomknuté",
+  "AchievementLocked": "zamknuté",
+  "GoalUrgencyUrgent": "termín veľmi skoro alebo po termíne",
+  "GoalUrgencySoon": "termín čoskoro",
+  "TodaySessionDone": "hotovo",
+  "TodaySessionActive": "prebieha"
 }

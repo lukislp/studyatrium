@@ -62,5 +62,7 @@
   "AriaSessionDone": "Ολοκληρώθηκε",
   "PageTitle": "Ημερολόγιο",
   "AriaSessionRunning": "Σε εξέλιξη",
-  "AriaSessionNotCompleted": "Δεν ολοκληρώθηκε"
+  "AriaSessionNotCompleted": "Δεν ολοκληρώθηκε",
+  "ViewSwitchLabel": "Προβολή ημερολογίου",
+  "CourseFilterLabel": "Εμφάνιση μαθημάτων"
 }

@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "Slušanje putem prepoznavanja govora preglednika…",
   "CaptureSourceLinkLabel": "Pogledaj izvornik",
   "RelatedNotesLabel": "Povezane bilješke",
-  "ReadAloudStop": "Zaustavi čitanje naglas"
+  "ReadAloudStop": "Zaustavi čitanje naglas",
+  "FormatSwitchLabel": "Format bilješke"
 }

@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Nevybráno",
   "CourseStateActive": "Aktivní",
   "CourseStateCompleted": "Dokončeno",
-  "CourseTargetDateLabel": "Cílové datum"
+  "CourseTargetDateLabel": "Cílové datum",
+  "ProgramCourseColorOptionLabel": "Barva {0}"
 }

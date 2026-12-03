@@ -62,5 +62,7 @@
   "AriaSessionDone": "Befejezve",
   "PageTitle": "Naptár",
   "AriaSessionRunning": "Folyamatban",
-  "AriaSessionNotCompleted": "Nem teljesített"
+  "AriaSessionNotCompleted": "Nem teljesített",
+  "ViewSwitchLabel": "Naptárnézet",
+  "CourseFilterLabel": "Kurzusok megjelenítése"
 }

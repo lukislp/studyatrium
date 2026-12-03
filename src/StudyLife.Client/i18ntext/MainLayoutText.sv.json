@@ -40,5 +40,7 @@
   "DemoBadgeTitle": "Skrivskyddad demo — ändringar återställs vid omladdning",
   "NotFoundTitle": "Hittades inte",
   "NotFoundText": "Tyvärr finns det inget på den här adressen.",
-  "SearchResultCount": "Resultat: {0}"
+  "SearchResultCount": "Resultat: {0}",
+  "NavTimerRunning": "timern pågår",
+  "LanguageGroupLabel": "Språk"
 }

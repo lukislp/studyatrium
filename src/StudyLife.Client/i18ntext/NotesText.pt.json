@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "A ouvir através do reconhecimento de voz do navegador…",
   "CaptureSourceLinkLabel": "Ver original",
   "RelatedNotesLabel": "Notas relacionadas",
-  "ReadAloudStop": "Parar a leitura em voz alta"
+  "ReadAloudStop": "Parar a leitura em voz alta",
+  "FormatSwitchLabel": "Formato da nota"
 }

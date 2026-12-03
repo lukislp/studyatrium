@@ -1,0 +1,33 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+
+@* The one place a decorative glyph (an emoji, a flag, a symbol drawn as text) is built. It is hidden from
+   assistive technology (aria-hidden="true"), because a screen reader would otherwise read the glyph's
+   Unicode name ("white heavy check mark", "black circle") or, for a flag, the country's name, in the
+   middle of the real text next to it. Where the glyph carries a meaning that no other text states, give
+   it a Label: the Label becomes visually hidden text right after the glyph, which is read and
+   translated like any other text (an aria-label on a bare span is not announced reliably, so none
+   is used). The glyph's look comes from the caller's Class (.nav-icon, .lang-flag, ...). *@
+<span class="@Class" aria-hidden="true" @attributes="AdditionalAttributes">@Glyph@ChildContent</span>
+@if (!string.IsNullOrEmpty(Label))
+{
+    <span class="visually-hidden">@Label</span>
+}
+
+@code {
+    /// <summary>The glyph as text (emoji, symbol, flag). Alternatively pass it as child content.</summary>
+    [Parameter] public string? Glyph { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>CSS classes of the glyph span.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>What the glyph means, for screen readers. Leave empty for a purely decorative glyph.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>style, data-* ... pass-through to the glyph span.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+}

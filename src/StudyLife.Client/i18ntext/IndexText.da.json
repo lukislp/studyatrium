@@ -150,5 +150,14 @@
   "Quote9": "Dit fremtidige jeg vil være taknemmelig for, at du ikke gav op lige i dette øjeblik.",
   "Quote10": "Feltet har brug for mennesker, der tænker dybt. Vær en af dem.",
   "Quote11": "Du er ikke bagud. Du bygger i din egen opløsning.",
-  "Quote12": "Det, du gør lige nu, er ikke småting. Det akkumuleres."
+  "Quote12": "Det, du gør lige nu, er ikke småting. Det akkumuleres.",
+  "StreakDayStudied": "studeret",
+  "StreakDayNotStudied": "ikke studeret",
+  "StreakDayToday": "i dag",
+  "AchievementUnlocked": "låst op",
+  "AchievementLocked": "låst",
+  "GoalUrgencyUrgent": "forfalder meget snart eller overskredet",
+  "GoalUrgencySoon": "forfalder snart",
+  "TodaySessionDone": "færdig",
+  "TodaySessionActive": "i gang"
 }

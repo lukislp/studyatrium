@@ -6,10 +6,8 @@
     <button class="btn-nav" aria-label="@PrevWeekLabel" title="@PrevHint" @onclick="OnPrevWeek">‹</button>
     <h2 aria-live="polite" aria-atomic="true">@WeekLabel</h2>
     <button class="btn-nav" aria-label="@NextWeekLabel" title="@NextHint" @onclick="OnNextWeek">›</button>
-    <div class="cal-view-switch">
-        <button class="cal-view-opt @(ViewMode == "week" ? "active" : "")" @onclick='() => OnViewModeChanged.InvokeAsync("week")'>@WeekViewText</button>
-        <button class="cal-view-opt @(ViewMode == "day" ? "active" : "")" @onclick='() => OnViewModeChanged.InvokeAsync("day")'>@DayViewText</button>
-    </div>
+    <SegmentedControl TValue="string" Class="cal-view-switch" ButtonClass="cal-view-opt" AriaLabel="@ViewSwitchLabel"
+                      Options="ViewOptions" Value="@ViewMode" ValueChanged="OnViewModeChanged" />
     <button class="btn-today" title="@TodayHint" @onclick="OnToday">@TodayText</button>
     @* The keyboard-reachable way to create a session; clicking an empty spot in the grid still works for pointers. *@
     <button type="button" class="btn-today cal-new-session" @onclick="OnNewSession"><span aria-hidden="true">＋ </span>@NewSessionText</button>
@@ -22,6 +20,8 @@
     [Parameter] public string NewSessionText { get; set; } = "";
     [Parameter] public string WeekViewText { get; set; } = "";
     [Parameter] public string DayViewText { get; set; } = "";
+    /// <summary>The accessible name of the week/day switch.</summary>
+    [Parameter] public string ViewSwitchLabel { get; set; } = "";
     [Parameter] public string PrevWeekLabel { get; set; } = "";
     [Parameter] public string NextWeekLabel { get; set; } = "";
     [Parameter] public string PrevHint { get; set; } = "";
@@ -34,4 +34,10 @@
     [Parameter] public EventCallback OnNewSession { get; set; }
     [Parameter] public EventCallback<TouchEventArgs> OnHeaderTouchStart { get; set; }
     [Parameter] public EventCallback<TouchEventArgs> OnHeaderTouchEnd { get; set; }
+
+    private IReadOnlyList<SegmentOption<string>> ViewOptions =>
+    [
+        new("week", WeekViewText),
+        new("day", DayViewText),
+    ];
 }

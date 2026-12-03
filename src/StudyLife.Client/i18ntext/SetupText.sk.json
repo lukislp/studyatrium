@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Nevybrané",
   "CourseStateActive": "Aktívny",
   "CourseStateCompleted": "Dokončené",
-  "CourseTargetDateLabel": "Cieľový dátum"
+  "CourseTargetDateLabel": "Cieľový dátum",
+  "ProgramCourseColorOptionLabel": "Farba {0}"
 }

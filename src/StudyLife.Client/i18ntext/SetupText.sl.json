@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Ni izbrano",
   "CourseStateActive": "Aktiven",
   "CourseStateCompleted": "Dokončano",
-  "CourseTargetDateLabel": "Ciljni datum"
+  "CourseTargetDateLabel": "Ciljni datum",
+  "ProgramCourseColorOptionLabel": "Barva {0}"
 }

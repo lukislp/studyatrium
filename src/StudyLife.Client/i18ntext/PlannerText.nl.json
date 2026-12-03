@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "one=voor het laatst {0} dag geleden bestudeerd|other=voor het laatst {0} dagen geleden bestudeerd",
   "NeverStudied": "nog niet bestudeerd",
   "ExamInDays": "one=examen over {0} dag|other=examen over {0} dagen",
-  "ReviewTopicFallback": "Herhaling"
+  "ReviewTopicFallback": "Herhaling",
+  "TabsLabel": "Plannermodus",
+  "ViewSwitchLabel": "Voorstellen weergeven als"
 }

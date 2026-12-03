@@ -150,5 +150,14 @@
   "Quote9": "Ditt framtida jag kommer vara tacksamt att du inte gav upp just i detta ögonblick.",
   "Quote10": "Fältet behöver människor som tänker djupt. Var en av dem.",
   "Quote11": "Du ligger inte efter. Du bygger i din egen upplösning.",
-  "Quote12": "Det du gör just nu är inte litet. Det ackumuleras."
+  "Quote12": "Det du gör just nu är inte litet. Det ackumuleras.",
+  "StreakDayStudied": "studerat",
+  "StreakDayNotStudied": "inte studerat",
+  "StreakDayToday": "i dag",
+  "AchievementUnlocked": "upplåst",
+  "AchievementLocked": "låst",
+  "GoalUrgencyUrgent": "förfaller mycket snart eller försenad",
+  "GoalUrgencySoon": "förfaller snart",
+  "TodaySessionDone": "klar",
+  "TodaySessionActive": "pågår"
 }

@@ -8,7 +8,7 @@
         <div class="today-ring-block">
             <div class="today-ring @(Exceeded ? "today-ring-exceeded" : "")" style="background: conic-gradient(@(Exceeded ? "var(--warning)" : "var(--accent)") 0% @RingPercent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%, var(--bg3) @RingPercent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)% 100%)">
                 <div class="today-ring-hole">
-                    <div class="today-ring-val">@HoursLabel @if (Exceeded) { <span class="today-ring-badge" title="@ExceededHint">🏆</span> }</div>
+                    <div class="today-ring-val">@HoursLabel @if (Exceeded) { <span class="today-ring-badge" title="@ExceededHint"><Icon Glyph="🏆" Label="@ExceededHint" /></span> }</div>
                     <div class="today-ring-target">@TargetLabel</div>
                 </div>
             </div>
@@ -16,9 +16,12 @@
         <div class="streak-strip">
             @foreach (var d in StreakStrip)
             {
+                @* Studied = filled with a check mark, not studied = empty (shape, not only colour); today has a ring.
+                   The same in words for screen readers: "Mon, today, studied". *@
                 <div class="streak-day @(d.Studied ? "studied" : "") @(d.IsToday ? "is-today" : "")" title="@d.Label">
-                    <div class="streak-dot"></div>
-                    <div class="streak-label">@d.Label</div>
+                    <div class="streak-dot mark-dot @(d.Studied ? "is-on" : "")"></div>
+                    <div class="streak-label" aria-hidden="true">@d.Label</div>
+                    <span class="visually-hidden">@d.Label, @(d.IsToday ? TodayText + ", " : "")@(d.Studied ? StudiedText : NotStudiedText)</span>
                 </div>
             }
         </div>
@@ -37,4 +40,8 @@
     /// and number color to gold, as a visually distinct state versus "still studying".</summary>
     [Parameter] public bool Exceeded { get; set; }
     [Parameter] public string ExceededHint { get; set; } = "";
+    /// <summary>The state of a streak day for screen readers.</summary>
+    [Parameter] public string StudiedText { get; set; } = "";
+    [Parameter] public string NotStudiedText { get; set; } = "";
+    [Parameter] public string TodayText { get; set; } = "";
 }

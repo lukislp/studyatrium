@@ -31,7 +31,7 @@
         <p class="ss-desc">@T.LinkIntro</p>
         @if (_success)
         {
-            <p class="ss-desc" style="margin-top:1.25rem;">✅ @T.LinkSuccess</p>
+            <p class="ss-desc" style="margin-top:1.25rem;"><Icon Glyph="✅" /> @T.LinkSuccess</p>
             <a href="@("/login" + _app.LinkQuery)" class="btn-secondary" style="text-align:center; margin-top:0.75rem;">@T.PasskeysGoToLogin</a>
         }
         else

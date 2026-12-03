@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "Klausoma naudojant naršyklės kalbos atpažinimą…",
   "CaptureSourceLinkLabel": "Žiūrėti originalą",
   "RelatedNotesLabel": "Susiję užrašai",
-  "ReadAloudStop": "Sustabdyti skaitymą garsiai"
+  "ReadAloudStop": "Sustabdyti skaitymą garsiai",
+  "FormatSwitchLabel": "Užrašo formatas"
 }

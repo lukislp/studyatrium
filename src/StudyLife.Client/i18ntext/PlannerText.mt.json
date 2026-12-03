@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "few=l-aħħar studjat {0} jiem ilu|other=l-aħħar studjat {0} jum ilu",
   "NeverStudied": "għadu ma ġiex studjat",
   "ExamInDays": "few=eżami fi {0} jiem|other=eżami fi {0} jum",
-  "ReviewTopicFallback": "Reviżjoni"
+  "ReviewTopicFallback": "Reviżjoni",
+  "TabsLabel": "Modalità tal-ippjanar",
+  "ViewSwitchLabel": "Uri l-proposti bħala"
 }

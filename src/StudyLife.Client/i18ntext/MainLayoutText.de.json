@@ -40,5 +40,7 @@
   "DemoBadgeTitle": "Schreibgeschützte Demo — Änderungen werden beim Neuladen zurückgesetzt",
   "NotFoundTitle": "Nicht gefunden",
   "NotFoundText": "Hier gibt es leider nichts.",
-  "SearchResultCount": "Ergebnisse: {0}"
+  "SearchResultCount": "Ergebnisse: {0}",
+  "NavTimerRunning": "Timer läuft",
+  "LanguageGroupLabel": "Sprache"
 }

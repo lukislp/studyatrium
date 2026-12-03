@@ -150,5 +150,14 @@
   "Quote9": "Beidh do thú féin sa todhchaí buíoch nár éirigh tú as go díreach ag an nóiméad seo.",
   "Quote10": "Tá gá ag an réimse le daoine a smaoiníonn go domhain. Bí ar dhuine acu.",
   "Quote11": "Níl tú chun deiridh. Tá tú ag tógáil ag do réiteach féin.",
-  "Quote12": "Ní beag an rud atá á dhéanamh agat anois. Carnann sé."
+  "Quote12": "Ní beag an rud atá á dhéanamh agat anois. Carnann sé.",
+  "StreakDayStudied": "staidéar déanta",
+  "StreakDayNotStudied": "gan staidéar",
+  "StreakDayToday": "inniu",
+  "AchievementUnlocked": "díghlasáilte",
+  "AchievementLocked": "faoi ghlas",
+  "GoalUrgencyUrgent": "dlite go han-luath nó thar téarma",
+  "GoalUrgencySoon": "dlite go luath",
+  "TodaySessionDone": "déanta",
+  "TodaySessionActive": "ar siúl"
 }

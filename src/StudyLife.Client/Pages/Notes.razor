@@ -150,7 +150,7 @@ else
                             @(_selectedNote.Id == 0 ? T.NewNoteHeader : T.Edit)
                             @if (_selectedNote.SessionId.HasValue)
                             {
-                                <span class="note-linked-badge" title="@T.LinkedToSessionHint">🔗</span>
+                                <span class="note-linked-badge" title="@T.LinkedToSessionHint"><Icon Glyph="🔗" Label="@T.LinkedToSessionHint" /></span>
                             }
                         </span>
                         <div style="display:flex;gap:0.75rem;align-items:center">
@@ -205,7 +205,7 @@ else
                         <div class="note-capture-meta">
                             @if (WebLinkPolicy.IsWebLink(_selectedNote.SourceUrl))
                             {
-                                <a href="@_selectedNote.SourceUrl" target="_blank" rel="noopener noreferrer" class="note-source-link">🔗 @T.CaptureSourceLinkLabel</a>
+                                <a href="@_selectedNote.SourceUrl" target="_blank" rel="noopener noreferrer" class="note-source-link"><Icon Glyph="🔗" /> @T.CaptureSourceLinkLabel</a>
                             }
                             @if (!string.IsNullOrEmpty(_selectedNote.Tags))
                             {
@@ -237,10 +237,8 @@ else
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem">
                             <label for="note-content" style="font-size:0.75rem;color:var(--text2)">@T.ContentLabel</label>
                             <div style="display:flex;gap:0.5rem;align-items:center">
-                                <div class="notes-format-switch">
-                                    <button type="button" class="notes-format-opt @(!_editIsMarkdown ? "active" : "")" @onclick="() => SetFormat(false)">@T.FormatTextOption</button>
-                                    <button type="button" class="notes-format-opt @(_editIsMarkdown ? "active" : "")" @onclick="() => SetFormat(true)">@T.FormatMarkdownOption</button>
-                                </div>
+                                <SegmentedControl TValue="bool" Class="notes-format-switch" ButtonClass="notes-format-opt" AriaLabel="@T.FormatSwitchLabel"
+                                                  Options="FormatOptions" Value="_editIsMarkdown" ValueChanged="SetFormat" />
                                 @if (_editIsMarkdown)
                                 {
                                     <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:0.25rem 0.6rem;border-radius:6px" @onclick="() => _showMarkdownPreview = !_showMarkdownPreview">
@@ -253,7 +251,7 @@ else
                             @if (_selectedNote?.Id > 0)
                             {
                                 <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:0.25rem 0.6rem;border-radius:6px" disabled="@_ttsLoading" @onclick="PlayNoteAudio">
-                                    🔊 @(_ttsLoading ? T.ReadAloudLoading : T.ReadAloudButton)
+                                    <Icon Glyph="🔊" /> @(_ttsLoading ? T.ReadAloudLoading : T.ReadAloudButton)
                                 </button>
                             }
                             @if (!_isDemo)
@@ -261,15 +259,15 @@ else
                             <button type="button" id="note-dictate-btn" class="btn-secondary @(_dictationRecording ? "note-dictate-recording" : "")" style="font-size:0.75rem;padding:0.25rem 0.6rem;border-radius:6px" disabled="@_dictationProcessing" @onclick="ToggleDictation">
                                 @if (_dictationRecording)
                                 {
-                                    <text>⏹️ @T.DictateStopButton</text>
+                                    <text><Icon Glyph="⏹️" /> @T.DictateStopButton</text>
                                 }
                                 else if (_dictationProcessing)
                                 {
-                                    <text>🎙️ @T.DictateProcessing</text>
+                                    <text><Icon Glyph="🎙️" /> @T.DictateProcessing</text>
                                 }
                                 else
                                 {
-                                    <text>🎙️ @T.DictateButton</text>
+                                    <text><Icon Glyph="🎙️" /> @T.DictateButton</text>
                                 }
                             </button>
                             }
@@ -300,7 +298,7 @@ else
                         }
                         else if (_dictationRecording && _dictationUsingBrowserFallback)
                         {
-                            <div style="font-size:0.75rem;color:var(--text3);margin-top:0.5rem">🎙️ @T.DictateBrowserVoice</div>
+                            <div style="font-size:0.75rem;color:var(--text3);margin-top:0.5rem"><Icon Glyph="🎙️" /> @T.DictateBrowserVoice</div>
                         }
                         @if (_ttsAudioUrl != null)
                         {
@@ -309,10 +307,10 @@ else
                         else if (_ttsBrowserFallbackActive)
                         {
                             <div style="font-size:0.75rem;color:var(--text3);margin-top:0.5rem;display:flex;align-items:center;gap:0.5rem">
-                                <span role="status">🔊 @T.ReadAloudBrowserVoice</span>
+                                <span role="status"><Icon Glyph="🔊" /> @T.ReadAloudBrowserVoice</span>
                                 @* The browser voice has no player controls (unlike the server voice's <audio controls>),
                                    so reading aloud needs its own way to stop (WCAG 1.4.2). *@
-                                <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:0.25rem 0.6rem;border-radius:6px" @onclick="StopBrowserSpeechAsync">⏹️ @T.ReadAloudStop</button>
+                                <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:0.25rem 0.6rem;border-radius:6px" @onclick="StopBrowserSpeechAsync"><Icon Glyph="⏹️" /> @T.ReadAloudStop</button>
                             </div>
                         }
                         else if (_ttsUnavailable)
@@ -330,7 +328,7 @@ else
             {
                 <div class="setup-section" style="display:flex;align-items:center;justify-content:center;min-height:200px;color:var(--text3)">
                     <div style="text-align:center">
-                        <div style="font-size:2rem;color:var(--accent);opacity:0.3;margin-bottom:0.5rem">◪</div>
+                        <div style="font-size:2rem;color:var(--accent);opacity:0.3;margin-bottom:0.5rem" aria-hidden="true">◪</div>
                         <div style="font-size:0.875rem">@T.SelectNotePrompt</div>
                     </div>
                 </div>
@@ -935,6 +933,8 @@ else
     // shared SafeMarkdown pipeline.
     private static string ExtractPlainTextForSpeech(string? content, bool isMarkdown) =>
         isMarkdown ? SafeMarkdown.ToPlainText(content) : content ?? "";
+
+    private IReadOnlyList<SegmentOption<bool>> FormatOptions => [new(false, T.FormatTextOption), new(true, T.FormatMarkdownOption)];
 
     private void SetFormat(bool isMarkdown)
     {

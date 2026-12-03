@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "one=naposledy studováno před {0} dnem|other=naposledy studováno před {0} dny",
   "NeverStudied": "zatím nestudováno",
   "ExamInDays": "one=zkouška za {0} den|few=zkouška za {0} dny|other=zkouška za {0} dní",
-  "ReviewTopicFallback": "Opakování"
+  "ReviewTopicFallback": "Opakování",
+  "TabsLabel": "Režim plánovače",
+  "ViewSwitchLabel": "Zobrazit návrhy jako"
 }

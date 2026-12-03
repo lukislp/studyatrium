@@ -16,6 +16,7 @@
     var geo = Layout;
     var time = LocalDate.Time(Session.StartTime);
     var done = geo.State == SessionBlockState.Done;
+    var running = geo.State == SessionBlockState.Running;
     var label = string.IsNullOrEmpty(Session.Topic)
         ? $"{Session.CourseName} · {time}"
         : $"{Session.CourseName} · {Session.Topic} · {time}";
@@ -32,11 +33,11 @@
     RenderFragment content = @<text>
         @if (geo.Compact)
         {
-            <span class="cs-name">@if (done) {<span class="cs-done-mark" role="img" aria-label="@T.AriaSessionDone">✓</span>}@Session.CourseName · @time</span>
+            <span class="cs-name">@if (done) {<span class="cs-done-mark" role="img" aria-label="@T.AriaSessionDone">✓</span>} else if (running) {<Icon Class="cs-running-mark" Glyph="●" />}@Session.CourseName · @time</span>
         }
         else
         {
-            <span class="cs-name">@if (done) {<span class="cs-done-mark" role="img" aria-label="@T.AriaSessionDone">✓</span>}@Session.CourseName</span>
+            <span class="cs-name">@if (done) {<span class="cs-done-mark" role="img" aria-label="@T.AriaSessionDone">✓</span>} else if (running) {<Icon Class="cs-running-mark" Glyph="●" />}@Session.CourseName</span>
             @if (!string.IsNullOrEmpty(Session.Topic))
             {
                 <span class="cs-topic">@Session.Topic</span>

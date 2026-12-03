@@ -150,5 +150,14 @@
   "Quote9": "Tu yo futuro va a estar agradecido de que no abandonaras justo en este momento.",
   "Quote10": "El campo necesita gente que piense en profundidad. Sé una de ellas.",
   "Quote11": "No estás atrasado. Estás construyendo a tu propia resolución.",
-  "Quote12": "Lo que estás haciendo ahora mismo no es pequeño. Se acumula."
+  "Quote12": "Lo que estás haciendo ahora mismo no es pequeño. Se acumula.",
+  "StreakDayStudied": "estudiado",
+  "StreakDayNotStudied": "no estudiado",
+  "StreakDayToday": "hoy",
+  "AchievementUnlocked": "desbloqueado",
+  "AchievementLocked": "bloqueado",
+  "GoalUrgencyUrgent": "vence muy pronto o vencido",
+  "GoalUrgencySoon": "vence pronto",
+  "TodaySessionDone": "hecho",
+  "TodaySessionActive": "en curso"
 }

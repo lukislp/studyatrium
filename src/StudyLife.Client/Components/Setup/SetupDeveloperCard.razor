@@ -23,7 +23,7 @@
 
     @if (_hasKey)
     {
-        <p class="ss-desc" style="font-weight:600">✅ @T.Enabled</p>
+        <p class="ss-desc" style="font-weight:600"><Icon Glyph="✅" /> @T.Enabled</p>
         <div class="toggle-row" style="gap:0.75rem;flex-wrap:wrap">
             <button type="button" class="btn-secondary" @onclick="Reconnect" disabled="@_busy">
                 @(_reconnectSuccess ? $"✓ {T.DeveloperReconnectSuccess}" : (_reconnecting ? "…" : T.DeveloperReconnectButton))
@@ -46,7 +46,7 @@
 {
     <ModalDialog Open="true" Title="@T.DeveloperDisableConfirmTitle" OnClose="() => _confirmingDisable = false" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @T.DeveloperDisableConfirmWarning</p>
+            <p><Icon Glyph="⚠️" /> @T.DeveloperDisableConfirmWarning</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirmingDisable = false" disabled="@_busy">

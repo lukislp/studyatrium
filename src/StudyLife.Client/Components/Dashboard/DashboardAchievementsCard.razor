@@ -8,8 +8,9 @@
         @foreach (var a in Achievements)
         {
             <div class="achievement-badge @(a.Unlocked ? "unlocked" : "locked")" title="@a.Name: @((int)a.Progress)/@((int)a.Threshold)">
-                <span class="achievement-icon">@a.Icon</span>
+                <Icon Class="achievement-icon" Glyph="@a.Icon" />
                 <span class="achievement-name">@a.Name</span>
+                <span class="visually-hidden">, @(a.Unlocked ? UnlockedText : $"{LockedText} ({(int)a.Progress}/{(int)a.Threshold})")</span>
             </div>
         }
     </div>
@@ -24,5 +25,8 @@
     }
 
     [Parameter] public string HeaderText { get; set; } = "";
+    /// <summary>The state of a badge for screen readers (it is drawn in colour or grayscale only).</summary>
+    [Parameter] public string UnlockedText { get; set; } = "";
+    [Parameter] public string LockedText { get; set; } = "";
     [Parameter] public List<Achievement> Achievements { get; set; } = new();
 }

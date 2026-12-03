@@ -99,7 +99,7 @@
                             <span class="programme-completed-hint">@T.ProgramCompletedHint</span>
                         }
                         <button type="button" class="btn-danger btn-delete-programme" title="@T.DeleteProgramButton" @onclick="() => _confirmingDeleteProgram = true">
-                            🗑 @T.DeleteProgramButton
+                            <Icon Glyph="🗑" /> @T.DeleteProgramButton
                         </button>
                     </div>
                 }
@@ -109,7 +109,7 @@
                        programme exists to fall back to (server enforces the same rule). *@
                     <div class="programme-completed-row">
                         <button type="button" class="btn-danger btn-delete-programme" title="@T.DismissBuiltInProgramButton" @onclick="() => _confirmingDismissBuiltIn = true">
-                            🗑 @T.DismissBuiltInProgramButton
+                            <Icon Glyph="🗑" /> @T.DismissBuiltInProgramButton
                         </button>
                     </div>
                 }

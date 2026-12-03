@@ -69,5 +69,7 @@
   "UpNextMinutes": "one={0} minutės|few={0} minučių|other={0} minučių",
   "TimerAnnounceFocus": "Fokusas, ratas {0} iš {1}",
   "TimerAnnounceFiveMinutes": "Liko 5 minutės",
-  "TimerAnnounceOneMinute": "Liko 1 minutė"
+  "TimerAnnounceOneMinute": "Liko 1 minutė",
+  "ModeSwitcherLabel": "Laikmačio režimas",
+  "RoundOfTotal": "{0} ratas iš {1}"
 }

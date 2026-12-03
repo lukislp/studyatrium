@@ -10,7 +10,7 @@
         @foreach (var g in Goals)
         {
             <div class="exam-row @UrgencyClass(g)">
-                <div class="exam-name">@g.CourseName</div>
+                <div class="exam-name">@g.CourseName@if (UrgencyText(g) is { Length: > 0 } urgency) {<span class="visually-hidden">, @urgency</span>}</div>
                 <div class="exam-date">
                     @LocalDate.Short(g.TargetDate!.Value)
                     <span class="exam-days">
@@ -38,9 +38,15 @@
     [Parameter] public string OverdueByDaysFormat { get; set; } = "";
     [Parameter] public string EmptyText { get; set; } = "";
     [Parameter] public string SetAGoalText { get; set; } = "";
+    /// <summary>The urgency tier in words for screen readers (the row is also coloured and has a bar).</summary>
+    [Parameter] public string UrgentText { get; set; } = "";
+    [Parameter] public string SoonText { get; set; } = "";
 
     // Urgency tiers: overdue or due within 3 days -> "urgent" (red), due within 7 days -> "soon"
     // (amber), otherwise the existing neutral styling.
     private string UrgencyClass(UpcomingGoal g) =>
         DaysRemaining(g) <= 3 ? "urgent" : DaysRemaining(g) <= 7 ? "soon" : "";
+
+    private string UrgencyText(UpcomingGoal g) =>
+        UrgencyClass(g) switch { "urgent" => UrgentText, "soon" => SoonText, _ => "" };
 }

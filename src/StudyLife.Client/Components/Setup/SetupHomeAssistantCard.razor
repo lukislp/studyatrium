@@ -31,7 +31,7 @@
                 @(_copied ? $"✓ {T.Copied}" : T.Copy)
             </button>
         </div>
-        <p class="ss-desc" style="font-weight:600">⚠️ @T.HaKeyOnceHint</p>
+        <p class="ss-desc" style="font-weight:600"><Icon Glyph="⚠️" /> @T.HaKeyOnceHint</p>
     }
 
     @if (_hasKey)
@@ -58,7 +58,7 @@
 {
     <ModalDialog Open="true" Title="@T.HaKeyRegenerateConfirmTitle" OnClose="() => _confirmingRegenerate = false" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @T.HaKeyRegenerateConfirmWarning</p>
+            <p><Icon Glyph="⚠️" /> @T.HaKeyRegenerateConfirmWarning</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirmingRegenerate = false" disabled="@_busy">
@@ -75,7 +75,7 @@
 {
     <ModalDialog Open="true" Title="@T.HaKeyRevokeConfirmTitle" OnClose="() => _confirmingRevoke = false" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @T.HaKeyRevokeConfirmWarning</p>
+            <p><Icon Glyph="⚠️" /> @T.HaKeyRevokeConfirmWarning</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirmingRevoke = false" disabled="@_busy">

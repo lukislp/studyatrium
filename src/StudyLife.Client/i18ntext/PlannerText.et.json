@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "viimati õpitud {0} päeva tagasi",
   "NeverStudied": "veel õppimata",
   "ExamInDays": "eksam {0} päeva pärast",
-  "ReviewTopicFallback": "Kordamine"
+  "ReviewTopicFallback": "Kordamine",
+  "TabsLabel": "Planeerija režiim",
+  "ViewSwitchLabel": "Näita ettepanekuid kui"
 }

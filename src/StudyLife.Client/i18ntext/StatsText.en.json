@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} of {1} ECTS earned",
     "WeekdayRanking":  "Weekday ranking",
     "WeekdayRankingSubtitle":  "Which weekday brings in the most study hours",
-    "AriaCloseDetails":  "Close details"
+    "AriaCloseDetails":  "Close details",
+  "GoalWeekMet": "goal met",
+  "GoalWeekMissed": "goal missed"
 }

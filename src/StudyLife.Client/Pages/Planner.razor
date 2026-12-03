@@ -17,12 +17,9 @@
 <PageTitle>StudyAtrium — @T.PageTitle</PageTitle>
 
 <div class="setup-page planner-page">
-    <div class="planner-tabs">
-        <button class="planner-tab @(_activeTab == "exam" ? "active" : "")" @onclick='() => _activeTab = "exam"'>🎯 @T.TabExamPlanner</button>
-        <button class="planner-tab @(_activeTab == "week" ? "active" : "")" @onclick='() => _activeTab = "week"'>📅 @T.TabWeeklyPlan</button>
-    </div>
-
-    @if (_activeTab == "exam")
+    <Tabs Items="PlannerTabs" @bind-Selected="_activeTab" AriaLabel="@T.TabsLabel" IdPrefix="planner"
+          ListClass="planner-tabs" TabClass="planner-tab">
+    @if (context == "exam")
     {
         <div class="planner-section">
             <p class="planner-intro">@T.ExamPlannerIntro</p>
@@ -82,17 +79,15 @@
                     {
                         <FormMessage Text="@_examError" style="font-size:0.875rem" />
                     }
-                    <button class="btn-primary" @onclick="GenerateExamPlan">✦ @T.GenerateProposalButton</button>
+                    <button class="btn-primary" @onclick="GenerateExamPlan"><Icon Glyph="✦" /> @T.GenerateProposalButton</button>
                 </div>
 
                 @if (_examProposals.Count > 0)
                 {
                     <div class="planner-proposal dash-card">
                         <div class="card-label">@Plural.Format(T.ProposalHeading, _examProposals.Count, LocalNumber.Number(ExamProposalHours, "0.0"))</div>
-                        <div class="planner-view-toggle">
-                            <button type="button" class="planner-view-opt @(_examViewMode == "list" ? "active" : "")" @onclick='() => _examViewMode = "list"'>@T.ViewAsListButton</button>
-                            <button type="button" class="planner-view-opt @(_examViewMode == "calendar" ? "active" : "")" @onclick='() => _examViewMode = "calendar"'>@T.ViewAsCalendarButton</button>
-                        </div>
+                        <SegmentedControl TValue="string" Class="planner-view-toggle" ButtonClass="planner-view-opt" AriaLabel="@T.ViewSwitchLabel"
+                                          Options="ViewOptions" @bind-Value="_examViewMode" />
                         @if (_examViewMode == "calendar")
                         {
                             <div class="planner-cal-wrap">
@@ -170,7 +165,7 @@
                     }
                     else
                     {
-                        <button class="btn-primary" @onclick="GenerateWeekPlan">✦ @T.GenerateWeekPlanButton</button>
+                        <button class="btn-primary" @onclick="GenerateWeekPlan"><Icon Glyph="✦" /> @T.GenerateWeekPlanButton</button>
                     }
                 }
             </div>
@@ -182,7 +177,7 @@
                     @foreach (var h in _weekCourseHints)
                     {
                         <div class="course-pill" style="--c: @h.Color">
-                            <span class="cp-icon">@h.Icon</span>
+                            <Icon Class="cp-icon" Glyph="@h.Icon" />
                             <span class="cp-name">@h.Name</span>
                             <span class="pill-tag">@h.Hint</span>
                         </div>
@@ -194,10 +189,8 @@
             {
                 <div class="planner-proposal dash-card">
                     <div class="card-label">@Plural.Format(T.WeekPlanHeading, _weekProposals.Count, LocalNumber.Number(WeekProposalHours, "0.0"))</div>
-                    <div class="planner-view-toggle">
-                        <button type="button" class="planner-view-opt @(_weekViewMode == "list" ? "active" : "")" @onclick='() => _weekViewMode = "list"'>@T.ViewAsListButton</button>
-                        <button type="button" class="planner-view-opt @(_weekViewMode == "calendar" ? "active" : "")" @onclick='() => _weekViewMode = "calendar"'>@T.ViewAsCalendarButton</button>
-                    </div>
+                    <SegmentedControl TValue="string" Class="planner-view-toggle" ButtonClass="planner-view-opt" AriaLabel="@T.ViewSwitchLabel"
+                                      Options="ViewOptions" @bind-Value="_weekViewMode" />
                     @if (_weekViewMode == "calendar")
                     {
                         <div class="planner-cal-wrap">
@@ -239,11 +232,24 @@
             }
         </div>
     }
+    </Tabs>
 </div>
 }
 
 @code {
     private const int NeglectHistoryDays = 180;
+
+    private IReadOnlyList<SegmentOption<string>> ViewOptions =>
+    [
+        new("list", T.ViewAsListButton),
+        new("calendar", T.ViewAsCalendarButton),
+    ];
+
+    private IReadOnlyList<TabItem> PlannerTabs =>
+    [
+        new("exam", T.TabExamPlanner, "🎯"),
+        new("week", T.TabWeeklyPlan, "📅"),
+    ];
 
     // Weekly goal from settings (the same WeeklyGoal values as the dashboard quota,
     // reports, and Home Assistant) instead of the former fixed 25-30h. Falls back to the

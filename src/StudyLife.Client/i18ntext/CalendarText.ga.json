@@ -62,5 +62,7 @@
   "AriaSessionDone": "Críochnaithe",
   "PageTitle": "Féilire",
   "AriaSessionRunning": "Ar siúl",
-  "AriaSessionNotCompleted": "Gan chríochnú"
+  "AriaSessionNotCompleted": "Gan chríochnú",
+  "ViewSwitchLabel": "Radharc féilire",
+  "CourseFilterLabel": "Taispeáin cúrsaí"
 }

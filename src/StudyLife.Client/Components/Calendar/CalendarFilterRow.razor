@@ -9,20 +9,23 @@
            @oninput="e => SearchQueryChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
     @if (Courses.Count > 0)
     {
-        <div class="cal-filter-pills">
+        <div class="cal-filter-pills" role="group" aria-label="@PillsLabel">
             @foreach (var c in Courses)
             {
                 var course = c;
                 var hidden = HiddenCourseIds.Contains(course.Id);
                 var tag = Goals.FirstOrDefault(g => g.CourseId == course.Id)?.Tag;
-                <button class="course-pill cal-filter-pill @(hidden ? "dimmed" : "")" style="--c: @course.Color" @onclick="() => OnToggleCourseFilter.InvokeAsync(course.Id)">
-                    <span class="cp-icon">@course.Icon</span>
+                @* Pressed = the course is shown; the check mark (mark-on) and the outline of a hidden course
+                   say it without colour. *@
+                <ToggleButton Class="@("course-pill cal-filter-pill mark-on " + (hidden ? "dimmed" : ""))" Pressed="!hidden" style="@($"--c: {course.Color}")"
+                              OnClick="@(() => OnToggleCourseFilter.InvokeAsync(course.Id))">
+                    <Icon Class="cp-icon" Glyph="@course.Icon" />
                     <span class="cp-name">@course.Code</span>
                     @if (!string.IsNullOrWhiteSpace(tag))
                     {
                         <span class="pill-tag">@tag</span>
                     }
-                </button>
+                </ToggleButton>
             }
         </div>
     }
@@ -32,6 +35,8 @@
     [Parameter] public string SearchQuery { get; set; } = "";
     [Parameter] public EventCallback<string> SearchQueryChanged { get; set; }
     [Parameter] public string SearchPlaceholder { get; set; } = "";
+    /// <summary>The accessible name of the course filter (which courses the calendar shows).</summary>
+    [Parameter] public string PillsLabel { get; set; } = "";
     [Parameter] public List<CourseDto> Courses { get; set; } = new();
     [Parameter] public HashSet<int> HiddenCourseIds { get; set; } = new();
     [Parameter] public List<CourseGoalDto> Goals { get; set; } = new();

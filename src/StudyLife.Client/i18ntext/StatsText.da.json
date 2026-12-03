@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} af {1} ECTS optjent",
     "WeekdayRanking":  "Rangering af ugedage",
     "WeekdayRankingSubtitle":  "Hvilken ugedag giver flest studietimer",
-    "AriaCloseDetails":  "Luk detaljer"
+    "AriaCloseDetails":  "Luk detaljer",
+  "GoalWeekMet": "mål nået",
+  "GoalWeekMissed": "mål ikke nået"
 }

@@ -56,7 +56,7 @@
 {
     <ModalDialog Open="true" Title="@T.CourseResourcesConfirmTitle" OnClose="() => _confirmDelete = null" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @string.Format(T.CourseResourcesConfirmWarning ?? "", _confirmDelete.Title)</p>
+            <p><Icon Glyph="⚠️" /> @string.Format(T.CourseResourcesConfirmWarning ?? "", _confirmDelete.Title)</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirmDelete = null" disabled="@_deleting">

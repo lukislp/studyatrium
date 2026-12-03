@@ -62,5 +62,7 @@
   "AriaSessionDone": "Завершено",
   "PageTitle": "Календар",
   "AriaSessionRunning": "Триває",
-  "AriaSessionNotCompleted": "Не завершена"
+  "AriaSessionNotCompleted": "Не завершена",
+  "ViewSwitchLabel": "Вигляд календаря",
+  "CourseFilterLabel": "Показувати курси"
 }

@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "Naslouchání pomocí rozpoznávání řeči prohlížeče…",
   "CaptureSourceLinkLabel": "Zobrazit originál",
   "RelatedNotesLabel": "Související poznámky",
-  "ReadAloudStop": "Zastavit čtení nahlas"
+  "ReadAloudStop": "Zastavit čtení nahlas",
+  "FormatSwitchLabel": "Formát poznámky"
 }

@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Nepasirinkta",
   "CourseStateActive": "Aktyvus",
   "CourseStateCompleted": "Baigtas",
-  "CourseTargetDateLabel": "Tikslo data"
+  "CourseTargetDateLabel": "Tikslo data",
+  "ProgramCourseColorOptionLabel": "Spalva {0}"
 }

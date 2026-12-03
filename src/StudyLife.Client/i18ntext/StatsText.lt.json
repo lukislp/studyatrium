@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} iš {1} ECTS gauta",
     "WeekdayRanking":  "Savaitės dienų reitingas",
     "WeekdayRankingSubtitle":  "Kuri savaitės diena duoda daugiausia studijų valandų",
-    "AriaCloseDetails":  "Uždaryti išsamią informaciją"
+    "AriaCloseDetails":  "Uždaryti išsamią informaciją",
+  "GoalWeekMet": "tikslas pasiektas",
+  "GoalWeekMissed": "tikslas nepasiektas"
 }

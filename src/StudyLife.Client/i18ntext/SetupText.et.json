@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Valimata",
   "CourseStateActive": "Aktiivne",
   "CourseStateCompleted": "Lõpetatud",
-  "CourseTargetDateLabel": "Sihtkuupäev"
+  "CourseTargetDateLabel": "Sihtkuupäev",
+  "ProgramCourseColorOptionLabel": "Värv {0}"
 }

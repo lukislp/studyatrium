@@ -4,11 +4,8 @@
 *@
 <div class="setup-section">
     <div class="ss-label">@Label</div>
-    <div class="theme-switch">
-        <button class="theme-opt @(Theme == "system" ? "active" : "")" @onclick='() => OnThemeSelected.InvokeAsync("system")'>@SystemText</button>
-        <button class="theme-opt @(Theme == "light" ? "active" : "")" @onclick='() => OnThemeSelected.InvokeAsync("light")'>@LightText</button>
-        <button class="theme-opt @(Theme == "dark" ? "active" : "")" @onclick='() => OnThemeSelected.InvokeAsync("dark")'>@DarkText</button>
-    </div>
+    <SegmentedControl TValue="string" Class="theme-switch" ButtonClass="theme-opt" AriaLabel="@Label"
+                      Options="ThemeOptions" Value="@Theme" ValueChanged="OnThemeSelected" />
 </div>
 
 @code {
@@ -18,4 +15,11 @@
     [Parameter] public string LightText { get; set; } = "";
     [Parameter] public string DarkText { get; set; } = "";
     [Parameter] public EventCallback<string> OnThemeSelected { get; set; }
+
+    private IReadOnlyList<SegmentOption<string>> ThemeOptions =>
+    [
+        new("system", SystemText),
+        new("light", LightText),
+        new("dark", DarkText),
+    ];
 }

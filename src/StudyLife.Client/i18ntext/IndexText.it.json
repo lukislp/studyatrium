@@ -150,5 +150,14 @@
   "Quote9": "Il tuo io futuro sarà grato che tu non abbia mollato proprio in questo momento.",
   "Quote10": "Il settore ha bisogno di persone che pensano in profondità. Sii una di loro.",
   "Quote11": "Non sei indietro. Stai costruendo alla tua risoluzione.",
-  "Quote12": "Quello che stai facendo adesso non è poco. Si accumula."
+  "Quote12": "Quello che stai facendo adesso non è poco. Si accumula.",
+  "StreakDayStudied": "studiato",
+  "StreakDayNotStudied": "non studiato",
+  "StreakDayToday": "oggi",
+  "AchievementUnlocked": "sbloccato",
+  "AchievementLocked": "bloccato",
+  "GoalUrgencyUrgent": "scadenza molto vicina o scaduto",
+  "GoalUrgencySoon": "scadenza vicina",
+  "TodaySessionDone": "fatto",
+  "TodaySessionActive": "in corso"
 }

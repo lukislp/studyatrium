@@ -69,5 +69,7 @@
   "UpNextMinutes": "one={0} minute|other={0} minutes",
   "TimerAnnounceFocus": "Focus, round {0} of {1}",
   "TimerAnnounceFiveMinutes": "5 minutes left",
-  "TimerAnnounceOneMinute": "1 minute left"
+  "TimerAnnounceOneMinute": "1 minute left",
+  "ModeSwitcherLabel": "Timer mode",
+  "RoundOfTotal": "Round {0} of {1}"
 }

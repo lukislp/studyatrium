@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "utoljára {0} napja tanulva",
   "NeverStudied": "még nem tanult",
   "ExamInDays": "vizsga {0} nap múlva",
-  "ReviewTopicFallback": "Ismétlés"
+  "ReviewTopicFallback": "Ismétlés",
+  "TabsLabel": "Tervezőmód",
+  "ViewSwitchLabel": "Javaslatok megjelenítése mint"
 }

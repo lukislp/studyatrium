@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} minn {1} ECTS miksuba",
     "WeekdayRanking":  "Klassifika tal-jiem tal-ġimgħa",
     "WeekdayRankingSubtitle":  "Liema jum tal-ġimgħa jġib l-aktar sigħat ta' studju",
-    "AriaCloseDetails":  "Agħlaq id-dettalji"
+    "AriaCloseDetails":  "Agħlaq id-dettalji",
+  "GoalWeekMet": "għan miksub",
+  "GoalWeekMissed": "għan mhux miksub"
 }

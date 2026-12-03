@@ -40,5 +40,7 @@
   "DemoBadgeTitle": "Demo de solo lectura: los cambios se restablecen al recargar",
   "NotFoundTitle": "No encontrado",
   "NotFoundText": "Lo sentimos, no hay nada en esta dirección.",
-  "SearchResultCount": "Resultados: {0}"
+  "SearchResultCount": "Resultados: {0}",
+  "NavTimerRunning": "temporizador en marcha",
+  "LanguageGroupLabel": "Idioma"
 }

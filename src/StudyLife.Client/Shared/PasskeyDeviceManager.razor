@@ -124,7 +124,7 @@
             @if (_recoveryCodes != null)
             {
                 <div class="setup-section" style="margin-bottom:0.75rem;">
-                    <p class="ss-desc">⚠️ @T.RecoveryCodesOnceHint</p>
+                    <p class="ss-desc"><Icon Glyph="⚠️" /> @T.RecoveryCodesOnceHint</p>
                     <p style="font-family:monospace; text-align:center; line-height:1.8; letter-spacing:0.06em; margin:0.5rem 0;">
                         @foreach (var recoveryCode in _recoveryCodes)
                         {
@@ -170,7 +170,7 @@
 @* The confirmations and the step-up stack on top of the manager (all are ModalDialogs). *@
 <ModalDialog Open="_confirmRecovery" Title="@T.RecoveryCodesConfirmTitle" OnClose="() => _confirmRecovery = false" CloseOnBackdrop="true">
     <div class="modal-body">
-        <p>⚠️ @T.RecoveryCodesConfirmWarning</p>
+        <p><Icon Glyph="⚠️" /> @T.RecoveryCodesConfirmWarning</p>
     </div>
     <div class="modal-footer">
         <button type="button" class="btn-secondary" @onclick="() => _confirmRecovery = false" disabled="@_working">
@@ -186,7 +186,7 @@
 {
     <ModalDialog Open="true" Title="@T.PasskeysConfirmTitle" OnClose="() => _confirmDeleteDevice = null" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @string.Format(T.PasskeysConfirmWarning ?? "", LabelFor(confirmDevice))</p>
+            <p><Icon Glyph="⚠️" /> @string.Format(T.PasskeysConfirmWarning ?? "", LabelFor(confirmDevice))</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirmDeleteDevice = null" disabled="@_working">

@@ -69,5 +69,7 @@
   "UpNextMinutes": "one={0} minuut|other={0} minuten",
   "TimerAnnounceFocus": "Focus, ronde {0} van {1}",
   "TimerAnnounceFiveMinutes": "Nog 5 minuten",
-  "TimerAnnounceOneMinute": "Nog 1 minuut"
+  "TimerAnnounceOneMinute": "Nog 1 minuut",
+  "ModeSwitcherLabel": "Timermodus",
+  "RoundOfTotal": "Ronde {0} van {1}"
 }

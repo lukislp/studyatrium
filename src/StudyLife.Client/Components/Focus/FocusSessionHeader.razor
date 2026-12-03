@@ -5,11 +5,11 @@
 @using StudyLife.Client.Models
 
 <div class="focus-course" style="--c: @Session.CourseColor">
-    <span class="fc-icon">◉</span>
+    <Icon Class="fc-icon" Glyph="◉" />
     <span class="fc-name">@Session.CourseName</span>
     @if (!string.IsNullOrEmpty(Session.Topic))
     {
-        <span class="fc-sep">·</span>
+        <span class="fc-sep" aria-hidden="true">·</span>
         <span class="fc-topic">@Session.Topic</span>
     }
 </div>

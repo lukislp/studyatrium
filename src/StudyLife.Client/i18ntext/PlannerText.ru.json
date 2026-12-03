@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "последний раз изучалось {0} дн. назад",
   "NeverStudied": "ещё не изучалось",
   "ExamInDays": "экзамен через {0} дн.",
-  "ReviewTopicFallback": "Повторение"
+  "ReviewTopicFallback": "Повторение",
+  "TabsLabel": "Режим планировщика",
+  "ViewSwitchLabel": "Показывать предложения как"
 }

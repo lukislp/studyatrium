@@ -62,5 +62,7 @@
   "AriaSessionDone": "Tlestiet",
   "PageTitle": "Kalendarju",
   "AriaSessionRunning": "Għaddej",
-  "AriaSessionNotCompleted": "Mhux mitmma"
+  "AriaSessionNotCompleted": "Mhux mitmma",
+  "ViewSwitchLabel": "Veduta tal-kalendarju",
+  "CourseFilterLabel": "Uri l-kors"
 }

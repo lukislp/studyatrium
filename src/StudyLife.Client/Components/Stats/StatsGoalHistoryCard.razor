@@ -8,7 +8,11 @@
     <div class="goal-history-row">
         @foreach (var w in Weeks)
         {
-            <span class="goal-dot @(w.Met ? "met" : "missed")" title="@w.Tooltip"></span>
+            @* Met = filled with a check mark, missed = hollow (shape, not only colour); the week, its hours and
+               the result are also text for screen readers. *@
+            <span class="goal-dot mark-dot @(w.Met ? "met is-on" : "missed")" title="@w.Tooltip">
+                <span class="visually-hidden">@w.Tooltip, @(w.Met ? MetText : MissedText)</span>
+            </span>
         }
     </div>
     @if (Weeks.Count > 0)
@@ -27,5 +31,8 @@
 
     [Parameter] public string Label { get; set; } = "";
     [Parameter] public string SummaryFormat { get; set; } = "";
+    /// <summary>The result of a week for screen readers ("goal met" / "goal missed").</summary>
+    [Parameter] public string MetText { get; set; } = "";
+    [Parameter] public string MissedText { get; set; } = "";
     [Parameter] public List<WeekMarker> Weeks { get; set; } = new();
 }

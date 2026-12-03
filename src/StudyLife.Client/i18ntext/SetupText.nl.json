@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Niet geselecteerd",
   "CourseStateActive": "Actief",
   "CourseStateCompleted": "Voltooid",
-  "CourseTargetDateLabel": "Streefdatum"
+  "CourseTargetDateLabel": "Streefdatum",
+  "ProgramCourseColorOptionLabel": "Kleur {0}"
 }

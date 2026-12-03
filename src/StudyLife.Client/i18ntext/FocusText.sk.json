@@ -69,5 +69,7 @@
   "UpNextMinutes": "one={0} minútu|few={0} minúty|other={0} minút",
   "TimerAnnounceFocus": "Fokus, kolo {0} z {1}",
   "TimerAnnounceFiveMinutes": "Zostáva 5 minút",
-  "TimerAnnounceOneMinute": "Zostáva 1 minúta"
+  "TimerAnnounceOneMinute": "Zostáva 1 minúta",
+  "ModeSwitcherLabel": "Režim časovača",
+  "RoundOfTotal": "Kolo {0} z {1}"
 }

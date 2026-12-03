@@ -40,5 +40,7 @@
   "DemoBadgeTitle": "Demo samo za čitanje — promjene se poništavaju pri ponovnom učitavanju",
   "NotFoundTitle": "Nije pronađeno",
   "NotFoundText": "Žao nam je, na ovoj adresi nema ničega.",
-  "SearchResultCount": "Rezultata: {0}"
+  "SearchResultCount": "Rezultata: {0}",
+  "NavTimerRunning": "mjerač vremena radi",
+  "LanguageGroupLabel": "Jezik"
 }

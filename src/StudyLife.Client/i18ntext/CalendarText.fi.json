@@ -62,5 +62,7 @@
   "AriaSessionDone": "Suoritettu",
   "PageTitle": "Kalenteri",
   "AriaSessionRunning": "Käynnissä",
-  "AriaSessionNotCompleted": "Ei suoritettu"
+  "AriaSessionNotCompleted": "Ei suoritettu",
+  "ViewSwitchLabel": "Kalenterinäkymä",
+  "CourseFilterLabel": "Näytä kurssit"
 }

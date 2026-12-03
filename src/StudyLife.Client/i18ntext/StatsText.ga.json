@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} as {1} ECTS tuillte",
     "WeekdayRanking":  "Rangú laethanta na seachtaine",
     "WeekdayRankingSubtitle":  "Cén lá den tseachtain is mó a thugann uaireanta staidéir",
-    "AriaCloseDetails":  "Dún na sonraí"
+    "AriaCloseDetails":  "Dún na sonraí",
+  "GoalWeekMet": "sprioc bainte amach",
+  "GoalWeekMissed": "sprioc ar iarraidh"
 }

@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Ikke valgt",
   "CourseStateActive": "Aktiv",
   "CourseStateCompleted": "Gennemført",
-  "CourseTargetDateLabel": "Måldato"
+  "CourseTargetDateLabel": "Måldato",
+  "ProgramCourseColorOptionLabel": "Farve {0}"
 }

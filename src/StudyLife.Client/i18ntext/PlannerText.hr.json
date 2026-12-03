@@ -35,5 +35,7 @@
   "LastStudiedDaysAgo": "one=zadnje učeno prije {0} dan|other=zadnje učeno prije {0} dana",
   "NeverStudied": "još nije učeno",
   "ExamInDays": "one=ispit za {0} dan|other=ispit za {0} dana",
-  "ReviewTopicFallback": "Ponavljanje"
+  "ReviewTopicFallback": "Ponavljanje",
+  "TabsLabel": "Način planera",
+  "ViewSwitchLabel": "Prikaži prijedloge kao"
 }

@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "Poslušanje s prepoznavanjem govora brskalnika…",
   "CaptureSourceLinkLabel": "Poglej izvirnik",
   "RelatedNotesLabel": "Povezani zapiski",
-  "ReadAloudStop": "Ustavi glasno branje"
+  "ReadAloudStop": "Ustavi glasno branje",
+  "FormatSwitchLabel": "Oblika zapiska"
 }

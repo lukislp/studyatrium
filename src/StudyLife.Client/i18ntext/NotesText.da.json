@@ -54,5 +54,6 @@
   "DictateBrowserVoice": "Lytter via browserens talegenkendelse…",
   "CaptureSourceLinkLabel": "Se original",
   "RelatedNotesLabel": "Relaterede noter",
-  "ReadAloudStop": "Stop oplæsning"
+  "ReadAloudStop": "Stop oplæsning",
+  "FormatSwitchLabel": "Notatformat"
 }

@@ -40,5 +40,7 @@
   "DemoBadgeTitle": "Επίδειξη μόνο για ανάγνωση — οι αλλαγές επαναφέρονται με την επαναφόρτωση",
   "NotFoundTitle": "Δεν βρέθηκε",
   "NotFoundText": "Λυπούμαστε, δεν υπάρχει τίποτα σε αυτή τη διεύθυνση.",
-  "SearchResultCount": "Αποτελέσματα: {0}"
+  "SearchResultCount": "Αποτελέσματα: {0}",
+  "NavTimerRunning": "το χρονόμετρο λειτουργεί",
+  "LanguageGroupLabel": "Γλώσσα"
 }

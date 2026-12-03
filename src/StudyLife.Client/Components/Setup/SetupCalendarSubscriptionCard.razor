@@ -54,7 +54,7 @@
 {
     <ModalDialog Open="true" Title="@T.CalendarRegenerateConfirmTitle" OnClose="() => _confirming = false" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @T.CalendarRegenerateConfirmWarning</p>
+            <p><Icon Glyph="⚠️" /> @T.CalendarRegenerateConfirmWarning</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirming = false" disabled="@_busy">

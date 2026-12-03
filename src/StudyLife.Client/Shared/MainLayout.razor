@@ -34,7 +34,10 @@
         <!-- Offline sync badge: visible as long as writes from an offline period are
              still waiting to be replayed (AppStateService write queue, replay on the 30s poll). -->
         <div class="pending-sync-chip" title="@Plural.Format(T.PendingSyncTooltip, _pendingWrites)">
-            <span class="psc-icon">⟳</span>@_pendingWrites
+            <Icon Class="psc-icon" Glyph="⟳" /><span aria-hidden="true">@_pendingWrites</span>
+            @* The count as a sentence for screen readers ("3 changes waiting to sync"); the title is
+               only for the mouse. *@
+            <span class="visually-hidden">@Plural.Format(T.PendingSyncTooltip, _pendingWrites)</span>
         </div>
     }
 
@@ -63,7 +66,7 @@
     }
     <nav class="sidebar">
         <div class="brand">
-            <span class="brand-icon">✦</span>
+            <Icon Class="brand-icon" Glyph="✦" />
             <span class="brand-name">StudyAtrium</span>
             @if (_demoMode)
             {
@@ -77,35 +80,35 @@
         </div>
         <div class="nav-links">
             <NavLink href="/" Match="NavLinkMatch.All" class="nav-item">
-                <span class="nav-icon">◈</span>
+                <Icon Class="nav-icon" Glyph="◈" />
                 <span class="nav-label">@T.Dashboard</span>
             </NavLink>
             <NavLink href="/calendar" class="nav-item">
-                <span class="nav-icon">◫</span>
+                <Icon Class="nav-icon" Glyph="◫" />
                 <span class="nav-label">@T.Calendar</span>
             </NavLink>
             <NavLink href="/focus" class="nav-item nav-focus">
-                <span class="nav-icon">◉</span>
+                <Icon Class="nav-icon" Glyph="◉" />
                 <span class="nav-label">@T.Focus</span>
                 @if (_hasActive)
                 {
-                    <span class="nav-badge">●</span>
+                    <Icon Class="nav-badge" Glyph="●" Label="@T.NavTimerRunning" />
                 }
             </NavLink>
             <NavLink href="/notes" class="nav-item">
-                <span class="nav-icon">◪</span>
+                <Icon Class="nav-icon" Glyph="◪" />
                 <span class="nav-label">@T.Notes</span>
             </NavLink>
             <NavLink href="/planner" class="nav-item">
-                <span class="nav-icon">⌘</span>
+                <Icon Class="nav-icon" Glyph="⌘" />
                 <span class="nav-label">@T.Planner</span>
             </NavLink>
             <NavLink href="/auswertung" class="nav-item">
-                <span class="nav-icon">▦</span>
+                <Icon Class="nav-icon" Glyph="▦" />
                 <span class="nav-label">@T.Stats</span>
             </NavLink>
             <NavLink href="/setup" class="nav-item">
-                <span class="nav-icon">◧</span>
+                <Icon Class="nav-icon" Glyph="◧" />
                 <span class="nav-label">@T.Setup</span>
             </NavLink>
         </div>
@@ -121,7 +124,7 @@
     <div class="fab-dial">
         @if (_langPopupOpen)
         {
-            <div class="lang-popup fab-lang-popup" @onclick:stopPropagation="true">
+            <div class="lang-popup fab-lang-popup" id="fab-lang-popup" role="group" aria-label="@T.LanguageGroupLabel" @onclick:stopPropagation="true">
                 @* Native shells take the language from the system setting for the app (IClientPlatform.
                    LanguageFromSystem): a hint that leads there instead of a picker that would disagree with it. *@
                 @if (Platform.LanguageFromSystem)
@@ -133,23 +136,24 @@
                     @foreach (var lang in UiLanguage.All)
                     {
                         var l = lang;
-                        <button class="lang-option @(l.Code == _lang ? "active" : "")" @onclick="() => SetLanguageAsync(l.Code)">
-                            <span class="lang-flag">@l.Flag</span>
+                        <ToggleButton Class="@("lang-option " + (l.Code == _lang ? "active" : ""))" Pressed="l.Code == _lang"
+                                      OnClick="@(() => SetLanguageAsync(l.Code))">
+                            <Icon Class="lang-flag" Glyph="@l.Flag" />
                             @* Each language is named in itself: lang makes a screen reader pronounce it that way. *@
                             <span class="lang-name" lang="@l.Code">@l.Name</span>
-                        </button>
+                        </ToggleButton>
                     }
                 }
             </div>
         }
         else if (_fabOpen)
         {
-            <div class="fab-actions" @onclick:stopPropagation="true">
+            <div class="fab-actions" id="fab-actions" @onclick:stopPropagation="true">
                 <button class="fab-action" aria-label="@T.SearchLabel" title="@T.SearchLabel" @onclick="OpenSearchFromFabAsync">
-                    <span>⌕</span>
+                    <Icon Glyph="⌕" />
                 </button>
                 <button class="fab-action" aria-label="@CurrentLanguage.Name" title="@CurrentLanguage.Name" lang="@CurrentLanguage.Code" @onclick="OpenLangFromFab">
-                    <span class="lang-flag">@CurrentLanguage.Flag</span>
+                    <Icon Class="lang-flag" Glyph="@CurrentLanguage.Flag" />
                 </button>
                 @* Hidden on public demo instances: push subscription and passkey/device-link
                    management are all POSTs, which the demo write-block rejects with 403 - the
@@ -157,24 +161,28 @@
                 @if (!_demoMode)
                 {
                     <button class="fab-action" aria-label="@T.PushDevicesLabel" title="@T.PushDevicesLabel" @onclick="OpenDeviceManagerFromFabAsync">
-                        <span>🔔</span>
+                        <Icon Glyph="🔔" />
                     </button>
                     <button class="fab-action" aria-label="@T.PasskeysLabel" title="@T.PasskeysLabel" @onclick="OpenPasskeyManagerFromFabAsync">
-                        <span>🔑</span>
+                        <Icon Glyph="🔑" />
                     </button>
                     @* Only where the installation has the AI add-on at all (the server says so, and
                        reports false on demo instances). *@
                     @if (_aiAvailable)
                     {
                         <button class="fab-action" aria-label="@T.AgentChatLabel" title="@T.AgentChatLabel" @onclick="OpenAgentChatFromFabAsync">
-                            <span>💬</span>
+                            <Icon Glyph="💬" />
                         </button>
                     }
                 }
             </div>
         }
-        <button class="fab-main @(_fabOpen || _langPopupOpen ? "open" : "")" aria-label="@(_fabOpen || _langPopupOpen ? T.AriaCloseMenu : T.AriaOpenMenu)" @ref="_fabMain" @onclick="ToggleFab" @onclick:stopPropagation="true">
-            <span>@((_fabOpen || _langPopupOpen) ? "✕" : "⋯")</span>
+        @* A disclosure: aria-expanded says whether the menu (the actions, or the language list opened from
+           them) is open, aria-controls which element it is. *@
+        <button class="fab-main @(_fabOpen || _langPopupOpen ? "open" : "")" aria-label="@(_fabOpen || _langPopupOpen ? T.AriaCloseMenu : T.AriaOpenMenu)"
+                aria-expanded="@(_fabOpen || _langPopupOpen ? "true" : "false")" aria-controls="@(_langPopupOpen ? "fab-lang-popup" : "fab-actions")"
+                @ref="_fabMain" @onclick="ToggleFab" @onclick:stopPropagation="true">
+            <Icon Glyph="@((_fabOpen || _langPopupOpen) ? "✕" : "⋯")" />
         </button>
     </div>
 

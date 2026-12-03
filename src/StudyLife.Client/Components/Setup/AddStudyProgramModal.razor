@@ -83,7 +83,7 @@
                                 var c = course;
                                 <div class="apm-course-row" style="--c: @c.Color">
                                     <span class="apm-course-dot"></span>
-                                    <span class="apm-course-icon">@c.Icon</span>
+                                    <Icon Class="apm-course-icon" Glyph="@c.Icon" />
                                     <span class="apm-course-name">@c.Name</span>
                                     <span class="apm-course-meta">
                                         @(string.IsNullOrWhiteSpace(c.Code) ? "" : $"{c.Code} · ")@c.Ects ECTS
@@ -113,25 +113,24 @@
                             </div>
                             <div class="field apm-icon-field">
                                 <label>@T.ProgramCourseIconLabel</label>
-                                <div class="apm-icon-picker">
+                                <div class="apm-icon-picker" role="group" aria-label="@T.ProgramCourseIconLabel">
                                     @foreach (var icon in IconPalette)
                                     {
                                         var ic = icon;
-                                        <button type="button"
-                                                class="apm-icon-btn @(sem.Form.Icon == ic ? "selected" : "")"
-                                                title="@ic" @onclick="() => sem.Form.Icon = ic">@ic</button>
+                                        <ToggleButton Class="@("apm-icon-btn " + (sem.Form.Icon == ic ? "selected" : ""))" Pressed="sem.Form.Icon == ic"
+                                                      title="@ic" OnClick="@(() => sem.Form.Icon = ic)">@ic</ToggleButton>
                                     }
                                 </div>
                             </div>
                             <div class="field apm-color-field">
                                 <label>@T.ProgramCourseColorLabel</label>
-                                <div class="apm-color-swatches">
+                                <div class="apm-color-swatches" role="group" aria-label="@T.ProgramCourseColorLabel">
                                     @foreach (var color in ColorPalette)
                                     {
                                         var col = color;
-                                        <button type="button"
-                                                class="apm-swatch @(sem.Form.Color == col ? "selected" : "")"
-                                                style="background:@col" @onclick="() => sem.Form.Color = col"></button>
+                                        <ToggleButton Class="@("apm-swatch " + (sem.Form.Color == col ? "selected" : ""))" Pressed="sem.Form.Color == col"
+                                                      style="@($"background:{col}")" aria-label="@string.Format(T.ProgramCourseColorOptionLabel, Array.IndexOf(ColorPalette, col) + 1)"
+                                                      OnClick="@(() => sem.Form.Color = col)" />
                                     }
                                 </div>
                             </div>

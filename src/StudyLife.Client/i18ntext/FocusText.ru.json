@@ -69,5 +69,7 @@
   "UpNextMinutes": "one={0} минуту|few={0} минуты|other={0} минут",
   "TimerAnnounceFocus": "Фокус, раунд {0} из {1}",
   "TimerAnnounceFiveMinutes": "Осталось 5 минут",
-  "TimerAnnounceOneMinute": "Осталась 1 минута"
+  "TimerAnnounceOneMinute": "Осталась 1 минута",
+  "ModeSwitcherLabel": "Режим таймера",
+  "RoundOfTotal": "Раунд {0} из {1}"
 }

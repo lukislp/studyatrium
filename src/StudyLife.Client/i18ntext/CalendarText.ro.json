@@ -62,5 +62,7 @@
   "AriaSessionDone": "Finalizată",
   "PageTitle": "Calendar",
   "AriaSessionRunning": "În desfășurare",
-  "AriaSessionNotCompleted": "Neterminată"
+  "AriaSessionNotCompleted": "Neterminată",
+  "ViewSwitchLabel": "Vizualizare calendar",
+  "CourseFilterLabel": "Afișează cursurile"
 }

@@ -320,5 +320,6 @@
   "CourseStateNotSelected": "Nicht ausgewählt",
   "CourseStateActive": "Aktiv",
   "CourseStateCompleted": "Abgeschlossen",
-  "CourseTargetDateLabel": "Zieldatum"
+  "CourseTargetDateLabel": "Zieldatum",
+  "ProgramCourseColorOptionLabel": "Farbe {0}"
 }

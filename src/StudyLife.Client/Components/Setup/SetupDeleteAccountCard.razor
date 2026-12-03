@@ -101,11 +101,11 @@
                     </ul>
                     @if (_preview is { OwnedClientCount: > 0 })
                     {
-                        <p class="ss-desc">⚠️ @Plural.Format(T.OwnedAppsText, _preview.OwnedClientCount)</p>
+                        <p class="ss-desc"><Icon Glyph="⚠️" /> @Plural.Format(T.OwnedAppsText, _preview.OwnedClientCount)</p>
                     }
                     @if (_preview is { InstallationWillReset: true })
                     {
-                        <p class="ss-desc">⚠️ @T.LastUserText</p>
+                        <p class="ss-desc"><Icon Glyph="⚠️" /> @T.LastUserText</p>
                     }
                     <p class="ss-desc"><strong>@T.NotDeletedHeading</strong></p>
                     <ul class="ss-desc">
@@ -117,7 +117,7 @@
                 }
                 else
                 {
-                    <p class="ss-desc">⚠️ @string.Format(T.RemoveUserWarning ?? "", _target.DisplayName)</p>
+                    <p class="ss-desc"><Icon Glyph="⚠️" /> @string.Format(T.RemoveUserWarning ?? "", _target.DisplayName)</p>
                 }
                 <p class="ss-desc"><strong>@T.IrreversibleText</strong></p>
                 <label class="toggle-row" style="gap:0.5rem;align-items:flex-start">

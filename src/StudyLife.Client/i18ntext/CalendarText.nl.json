@@ -62,5 +62,7 @@
   "AriaSessionDone": "Voltooid",
   "PageTitle": "Kalender",
   "AriaSessionRunning": "Bezig",
-  "AriaSessionNotCompleted": "Niet voltooid"
+  "AriaSessionNotCompleted": "Niet voltooid",
+  "ViewSwitchLabel": "Kalenderweergave",
+  "CourseFilterLabel": "Vakken tonen"
 }

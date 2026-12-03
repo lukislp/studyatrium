@@ -105,5 +105,7 @@
     "CourseEctsRingFormat":  "{0} / {1} op ansaittu",
     "WeekdayRanking":  "Viikonpäivien ranking",
     "WeekdayRankingSubtitle":  "Mikä viikonpäivä tuo eniten opiskelutunteja",
-    "AriaCloseDetails":  "Sulje tiedot"
+    "AriaCloseDetails":  "Sulje tiedot",
+  "GoalWeekMet": "tavoite saavutettu",
+  "GoalWeekMissed": "tavoite ohitettu"
 }

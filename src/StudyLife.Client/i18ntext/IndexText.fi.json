@@ -150,5 +150,14 @@
   "Quote9": "Tuleva sinäsi on kiitollinen, ettet luovuttanut juuri tällä hetkellä.",
   "Quote10": "Ala tarvitsee ihmisiä, jotka ajattelevat syvällisesti. Ole yksi heistä.",
   "Quote11": "Et ole jäljessä. Rakennat omalla resoluutiollasi.",
-  "Quote12": "Se, mitä teet juuri nyt, ei ole pientä. Se kumuloituu."
+  "Quote12": "Se, mitä teet juuri nyt, ei ole pientä. Se kumuloituu.",
+  "StreakDayStudied": "opiskeltu",
+  "StreakDayNotStudied": "ei opiskeltu",
+  "StreakDayToday": "tänään",
+  "AchievementUnlocked": "avattu",
+  "AchievementLocked": "lukittu",
+  "GoalUrgencyUrgent": "erääntyy hyvin pian tai myöhässä",
+  "GoalUrgencySoon": "erääntyy pian",
+  "TodaySessionDone": "valmis",
+  "TodaySessionActive": "käynnissä"
 }
