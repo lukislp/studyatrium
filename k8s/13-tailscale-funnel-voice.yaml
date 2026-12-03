@@ -1,0 +1,160 @@
+# SPDX-FileCopyrightText: 2026 Lukas Körber
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Public path for the Alexa voice bridge (lukislp/voice-bridge, contract link.v1) through a
+# Tailscale Funnel. The bridge runs on AWS Lambda and calls this server directly over public HTTPS
+# on port 443, and it sends the user's phone browser to the same origin to sign in and approve the
+# built-in client studyatrium-alexa. The normal hostname (07d-httproutes.yaml) stays private; this
+# Ingress publishes ONLY the paths listed below, on its own Funnel hostname
+# (studyatrium-voice.<tailnet>.ts.net, from tls.hosts). Every other path, including "/", answers 404
+# from the Tailscale proxy before anything reaches the pods. docs/SCALING.md, "Public path for the
+# Alexa voice bridge (Tailscale Funnel)", has the reasons per path, the checks and the cut-over.
+#
+# It sits next to the old skill's funnel (studylife-alexa repo, k8s/05-tailscale-funnel.yaml),
+# which is untouched and goes away at the cut-over; this one stays.
+#
+# Same mechanism as the add-on funnels (studylife-mcp k8s/07-tailscale-funnel.yaml): the operator's
+# default proxy tag (tag:k8s) has no "funnel" capability in the tailnet policy, so this Ingress moves
+# its proxy to a dedicated tag. tag:studyatrium-voice-funnel must be in the tailnet policy
+# (tagOwners: tag:k8s-operator; nodeAttrs: funnel) BEFORE this file is applied, otherwise the
+# operator cannot create the proxy device.
+#
+# Bootstrap-only, NOT Flux-managed: kustomize-controller's least-privilege ClusterRole
+# (homelab-infra flux/01-reconciler-rbac.yaml) has no permission on networking.k8s.io (Ingress,
+# NetworkPolicy), so listing this file in k8s/flux/deploy/kustomization.yaml would make the whole
+# studylife-deploy Kustomization fail and stop image rollouts. Apply it by hand:
+#   kubectl apply -f k8s/13-tailscale-funnel-voice.yaml
+#
+# Backend: Service studylife-web port 80 (Kestrel's plain listener 8080). The proxy terminates TLS
+# and sends X-Forwarded-Proto: https and X-Forwarded-For; its pod lives on the pod network
+# 10.42.0.0/16, which ForwardedHeaders__KnownNetworks__0 (01-config-and-secret.yaml) trusts, so the
+# server sees https (no UseHttpsRedirection redirect - the bridge never follows one) and the real
+# client address for its rate limiter.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: studyatrium-voice-funnel
+  namespace: studylife-scale
+  annotations:
+    tailscale.com/funnel: "true"
+    tailscale.com/tags: "tag:studyatrium-voice-funnel"
+spec:
+  ingressClassName: tailscale
+  rules:
+    - http:
+        # Prefix on every path: the operator's matching is prefix-only whatever the pathType
+        # (docs.tailscale.com/kubernetes-operator/reference/limitations), and a path also covers
+        # what lies below it. A Funnel cannot restrict the HTTP method either - what a caller may
+        # do on these paths is decided by the server (session, API-key scopes of the client).
+        paths:
+          # ── Server to server: the bridge (link.v1 sections 3 to 7) ──
+          # Probe and time zone, unauthenticated (linking and every token refresh).
+          - path: /api/system/version
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # Client probe (bridge, no session) and consent info (connect page). Only the built-in
+          # client's own path, not /api/auth/oauth-clients as a whole.
+          - path: /api/auth/oauth-clients/studyatrium-alexa
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # Assertion + PKCE verifier -> API key.
+          - path: /api/auth/assertion-exchange
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # "Does this key still work?" at every token refresh.
+          - path: /api/auth/whoami
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # The skill's API calls (link.v1 section 7), all with the client's X-Api-Key.
+          - path: /api/courses
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          - path: /api/timerstate
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # GET /api/sessions and GET /api/sessions/history.
+          - path: /api/sessions
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          - path: /api/coursegoals
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # GET /api/studyprograms and GET /api/studyprograms/{id}.
+          - path: /api/studyprograms
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          - path: /api/metrics/summary
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # GET /api/notes, GET /api/notes/search, POST /api/notes.
+          - path: /api/notes
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # ── Browser: sign-in and consent at /connect/client/studyatrium-alexa ──
+          # The connect page and the sign-in page it sends a browser without a session to (both
+          # SPA routes, answered with index.html by MapFallbackToFile).
+          - path: /connect/client/studyatrium-alexa
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          - path: /login
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # Password sign-in: whether it is offered, and the sign-in itself. Passkeys cannot work on
+          # this origin (the RP ID is pinned to the normal domain, Fido2__ServerDomain), so the
+          # passkey endpoints and Pages/Login.razor.js are left out on purpose.
+          - path: /api/auth/methods
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          - path: /api/auth/password/login
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # The consent POST; answers the redirect to the bridge's callback.
+          - path: /api/auth/connect
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          # The WebAssembly app those two pages run in: runtime and assemblies, its configuration
+          # file (listed in the boot manifest; a 404 there fails the boot), the package assets under
+          # _content (the i18n text tables, Toolbelt's script), stylesheets, scripts and fonts.
+          - path: /_framework
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          - path: /appsettings.json
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          - path: /_content
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          - path: /css
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          - path: /js
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+          - path: /fonts
+            pathType: Prefix
+            backend: {service: {name: studylife-web, port: {number: 80}}}
+  tls:
+    - hosts:
+        - studyatrium-voice
+---
+# Lets this Funnel's proxy pod reach the web pods. The operator runs the proxy as a StatefulSet in
+# the "tailscale" namespace and labels its pod with the Ingress it serves, so the rule names exactly
+# that proxy - not the proxies of the add-on funnels in the same namespace. Port 8080 is the pod
+# port behind Service port 80 (NetworkPolicy matches pod ports). Same bootstrap-only reason as above.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-voice-funnel-to-web
+  namespace: studylife-scale
+spec:
+  podSelector: {matchLabels: {app: studylife-web}}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: tailscale}}
+          podSelector:
+            matchLabels:
+              tailscale.com/parent-resource: studyatrium-voice-funnel
+              tailscale.com/parent-resource-ns: studylife-scale
+      ports:
+        - {protocol: TCP, port: 8080}

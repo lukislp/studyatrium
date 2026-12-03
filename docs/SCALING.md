@@ -1161,6 +1161,77 @@ store. Fix: enable the **"Ignore TLS/SSL error for HTTPS websites"** option in t
 self-controlled CA, no need to set up trusting the CA globally in Uptime Kuma
 (`NODE_EXTRA_CA_CERTS`).
 
+## Public path for the Alexa voice bridge (Tailscale Funnel)
+
+The Alexa skill is answered by the voice bridge ([`lukislp/voice-bridge`](https://github.com/lukislp/voice-bridge),
+contract `link.v1`), which runs on AWS Lambda. It reaches this server only over public HTTPS on
+port 443, and it sends the user's phone browser to the same origin to sign in and approve the
+built-in client `studyatrium-alexa`. The normal hostname stays private, so
+`k8s/13-tailscale-funnel-voice.yaml` publishes a small set of paths on a Tailscale Funnel hostname
+of its own, `studyatrium-voice.<tailnet>.ts.net`. Every other path, `/` included, gets a 404 from
+the Tailscale proxy and never reaches the pods. This is the address a user types into the skill's
+linking page.
+
+| Path | Who | Why |
+| --- | --- | --- |
+| `/api/system/version` | bridge | Probe and time zone at linking and every token refresh, unauthenticated |
+| `/api/auth/oauth-clients/studyatrium-alexa` | bridge, browser | Client probe without a session; consent info on the connect page |
+| `/api/auth/assertion-exchange` | bridge | Assertion and PKCE verifier for the API key |
+| `/api/auth/whoami` | bridge | Is the key still valid (token refresh) |
+| `/api/courses`, `/api/timerstate`, `/api/sessions`, `/api/coursegoals`, `/api/studyprograms`, `/api/metrics/summary`, `/api/notes` | bridge | The skill's calls (`link.v1` section 7), all with the client's `X-Api-Key`; `/api/sessions` also covers `/history`, `/api/studyprograms` the `/{id}` detail, `/api/notes` the search and the one write |
+| `/connect/client/studyatrium-alexa` | browser | The connect page (SPA route) |
+| `/login` | browser | Where the connect page sends a browser without a session (SPA route) |
+| `/api/auth/methods`, `/api/auth/password/login` | browser | Password sign-in |
+| `/api/auth/connect` | browser | The consent POST; returns the redirect to the bridge's callback |
+| `/_framework`, `/appsettings.json`, `/_content`, `/css`, `/js`, `/fonts` | browser | The WebAssembly app those pages run in: runtime, configuration (a 404 fails the boot), i18n tables, styles, scripts, fonts |
+
+Prefixes rather than `/api` as a whole: the Funnel cannot restrict methods, so what a caller may do
+on a listed path is decided by the server (session, or the client's API-key scopes, which allow
+exactly the calls above). Deliberately left out: passkeys (the RP ID is pinned to the normal domain
+through `Fido2__ServerDomain`, so the browser refuses a ceremony on the `ts.net` origin - sign in
+with the password there; the passkey button shows "sign-in failed"), `/api/instance` (the footer
+then links the publisher's legal pages, its documented fallback), the service worker, the manifest
+and icons, registration and device linking.
+
+Host acceptance needs no configuration change: `AllowedHosts` is `*`, no code compares the host
+(only WebAuthn, which is pinned), the browser session is the `X-Session-Token` header from
+`localStorage`, not a cookie, and there is no CORS or antiforgery. The proxy terminates TLS and
+sends `X-Forwarded-Proto: https` from its pod on `10.42.0.0/16`, which
+`ForwardedHeaders__KnownNetworks__0` already trusts; that keeps `UseHttpsRedirection` quiet (the
+bridge never follows a redirect) and gives the rate limiter the real client address.
+
+The file also holds the NetworkPolicy `allow-voice-funnel-to-web`: only this Funnel's proxy pod
+(`tailscale.com/parent-resource: studyatrium-voice-funnel` in the `tailscale` namespace) may reach
+port 8080 of the web pods. Both objects are bootstrap-only, like the other NetworkPolicies:
+kustomize-controller's least-privilege ClusterRole has no rights on `networking.k8s.io`, so the
+file is not in `k8s/flux/deploy`.
+
+Applying it, in this order:
+
+1. Tailnet policy (admin console): add `tag:studyatrium-voice-funnel` with `tag:k8s-operator` as
+   its owner under `tagOwners`, and add it to the `nodeAttrs` entry that grants `funnel` to the
+   other funnel tags. The default proxy tag `tag:k8s` keeps no Funnel rights.
+2. `kubectl apply -f k8s/13-tailscale-funnel-voice.yaml`, then wait until
+   `kubectl get ingress studyatrium-voice-funnel -n studylife-scale` shows the `ts.net` address.
+
+Checks (from outside the tailnet, for example a phone on mobile data):
+
+```bash
+H=https://studyatrium-voice.<tailnet>.ts.net
+curl -si $H/api/system/version                               # 200 JSON, no redirect
+curl -si $H/api/auth/oauth-clients/studyatrium-alexa         # 200 (404 = Alexa__Enabled=false)
+curl -si $H/api/auth/whoami                                   # 401 without a key
+curl -si $H/ ; curl -si $H/api/settings                       # 404 from the proxy
+curl -si -X POST $H/api/auth/assertion-exchange -H 'Content-Type: application/json' \
+     -d '{"clientId":"studyatrium-alexa","assertion":"x","codeVerifier":"x"}'   # 401
+```
+
+Then link the skill once in the Alexa app with that address and sign in with the password.
+
+At the cut-over to the voice bridge this Funnel replaces the old skill's Funnel
+(`studylife-alexa` repository, `k8s/05-tailscale-funnel.yaml`); that one stays untouched until
+then, and its tag can leave the tailnet policy afterwards.
+
 ## Postgres Backups to Cloudflare R2
 
 CNPG supports WAL archiving + base backups against any S3-compatible endpoint via
