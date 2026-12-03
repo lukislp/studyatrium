@@ -203,7 +203,27 @@
     --focus-r: #E17055;
     --focus-b: #74B9FF;
     --radius: 12px;
-    --sidebar-w: 200px;
+    /* 13.333rem is 200px at the default 15px root; the vw cap keeps a large text size from letting the
+       sidebar eat the page on a tablet-wide window. */
+    --sidebar-w: min(13.333rem, 40vw);
+    /* Bottom tab bar (phones): the bar's height AND everything that sits above it or is sized to the
+       space left over (the FAB, the page's own height). In rem, so it grows with the text size; it
+       holds an icon and a label of up to two lines. */
+    --tabbar-h: 4.5rem;
+    /* The smallest text size of the app: captions, axis ticks, badges. A floor of 0.75rem (11.25px at
+       the default root) instead of a dozen literals between 0.5rem and 0.72rem. */
+    --fs-xs: 0.75rem;
+
+    /* === Text size (Larger Text, WCAG 1.4.4) ===
+       The root font size is a percentage of the browser's own default size (93.75% of 16px = the 15px the
+       app always used) times --text-scale, so the page follows the browser's font size setting and every
+       rem length in the app grows with it. --text-scale is 1 by default. An in-app override
+       (html[data-text-size], set by js/text-size.js from Setup > Appearance) picks one of the factors
+       below; without it --text-scale is --text-scale-system, which a native shell sets from the
+       device's Dynamic Type size (setSystemTextScale in js/text-size.js; a browser leaves it at 1).
+       The factors are the ones of TextSizes.ScaleFactor (Services/TextSize.cs); a test keeps them equal. */
+    --text-scale-system: 1;
+    --text-scale: var(--text-scale-system);
     --transition: 0.2s ease;
     /* MainPage.xaml no longer reserves native safe-area insets (SafeAreaEdges="None") - the
        WebView now gets the full physical screen, same as an installed PWA in standalone mode.
@@ -322,8 +342,16 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
-html { font-size: 15px; }
-body { font-family: var(--font); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+:root[data-text-size="s"] { --text-scale: 0.9; }
+:root[data-text-size="m"] { --text-scale: 1; }
+:root[data-text-size="l"] { --text-scale: 1.2; }
+:root[data-text-size="xl"] { --text-scale: 1.5; }
+:root[data-text-size="xxl"] { --text-scale: 2; }
+html { font-size: calc(93.75% * var(--text-scale)); }
+/* A fieldset is as wide as its content by default (min-width: min-content), so at a large text size it pushed the page
+   wider than the screen. */
+fieldset { min-width: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
 a { color: var(--accent-text); text-decoration: none; }
 a:hover { opacity: 0.8; }
 /* Links inside running text are underlined: colour alone must not be the only cue that something
@@ -461,7 +489,7 @@ button { font-family: var(--font); cursor: pointer; border: none; background: no
 .nav-item:hover { background: var(--bg3); color: var(--text); }
 .nav-item.active { background: var(--bg3); color: var(--text); }
 .nav-icon { font-size: 1rem; opacity: 0.7; }
-.nav-badge { margin-left: auto; color: var(--danger); font-size: 0.5rem; }
+.nav-badge { margin-left: auto; color: var(--danger); font-size: var(--fs-xs); }
 
 /* Offline-sync badge (MainLayout): visible as long as writes from an offline
    phase are still waiting to be replayed. Fixed instead of in the nav so it stays
@@ -628,7 +656,7 @@ button { font-family: var(--font); cursor: pointer; border: none; background: no
 .lang-option:hover { background: var(--bg3); color: var(--text); }
 .lang-option.active { background: var(--accent-fill); color: var(--on-accent); }
 .lang-option .lang-flag { font-size: 1rem; }
-.lang-option .lang-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lang-option .lang-name { min-width: 0; }
 
 /* === Global search overlay (Ctrl+K, GlobalSearch.razor) === */
 /* A ModalDialog (shared.css, dialog.sl-modal) whose panel is .modal.gs-box: the palette sits
@@ -662,7 +690,7 @@ dialog.sl-modal:has(> .gs-box) { margin-top: 12vh; }
 /* Own font-size below 16px triggers iOS Safari/WKWebView's auto-zoom-on-focus, see the
    .input/.select rule in shared.css for the full explanation. */
 @media (max-width: 768px) {
-    .gs-input { font-size: 16px; }
+    .gs-input { font-size: max(16px, 1rem); }
 }
 
 .gs-results {
@@ -672,7 +700,7 @@ dialog.sl-modal:has(> .gs-box) { margin-top: 12vh; }
 }
 
 .gs-group-header {
-    font-size: 0.68rem;
+    font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--text3);
@@ -695,14 +723,11 @@ dialog.sl-modal:has(> .gs-box) { margin-top: 12vh; }
 .gs-row:hover,
 .gs-row.highlighted { background: var(--bg3); color: var(--text); }
 .gs-row-icon { font-size: 0.95rem; opacity: 0.75; flex-shrink: 0; }
-.gs-row-title { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-row-title { font-size: 0.85rem; }
 .gs-row-detail {
     margin-left: auto;
-    font-size: 0.72rem;
+    font-size: var(--fs-xs);
     color: var(--text3);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     max-width: 45%;
     flex-shrink: 0;
 }

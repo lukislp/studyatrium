@@ -5,18 +5,18 @@
 @using StudyLife.Client.Services
 @using StudyLife.Shared
 
-<div class="cal-session on-tint cal-session-ghost @(Layout.Compact ? "cal-session-compact" : "")" title="@Proposal.CourseName · @LocalDate.Time(Proposal.Start)–@LocalDate.Time(Proposal.End)" style="top:@(Layout.Top)px;height:@(Layout.Height.ToString(System.Globalization.CultureInfo.InvariantCulture))px;--c:@Proposal.CourseColor"
+<div class="cal-session on-tint cal-session-ghost @(Layout.Compact ? "cal-session-compact" : "")" title="@Proposal.CourseName · @LocalDate.Time(Proposal.Start)–@LocalDate.Time(Proposal.End)" style="top:@(Layout.Top)px;min-height:@(Layout.Height.ToString(System.Globalization.CultureInfo.InvariantCulture))px;--c:@Proposal.CourseColor"
      @onclick:stopPropagation="true">
     @if (Layout.Compact)
     {
-        <div class="cs-name">@Proposal.CourseName · @LocalDate.Time(Proposal.Start)–@LocalDate.Time(Proposal.End)</div>
+        <div class="cs-name truncate">@Proposal.CourseName · @LocalDate.Time(Proposal.Start)–@LocalDate.Time(Proposal.End)</div>
     }
     else
     {
-        <div class="cs-name">@Proposal.CourseName</div>
+        <div class="cs-name truncate">@Proposal.CourseName</div>
         @if (!string.IsNullOrEmpty(Proposal.Topic))
         {
-            <div class="cs-topic">@Proposal.Topic</div>
+            <div class="cs-topic truncate">@Proposal.Topic</div>
         }
         <div class="cs-time">@LocalDate.Time(Proposal.Start)–@LocalDate.Time(Proposal.End)</div>
     }

@@ -12,7 +12,7 @@
             class="btn-plain note-row @(Active ? "note-row--active" : "")"
             aria-current="@(Active ? "true" : null)"
             @onclick="OnSelect">
-        <span class="note-row__title">@Title</span>
+        <span class="note-row__title truncate">@Title</span>
         <span class="note-row__meta">
             @if (!string.IsNullOrEmpty(CourseCode))
             {
@@ -24,7 +24,7 @@
                 <span class="note-linked-badge" role="img" aria-label="@LinkedHint" title="@LinkedHint">🔗</span>
             }
         </span>
-        <span class="note-row__preview">@Preview</span>
+        <span class="note-row__preview truncate">@Preview</span>
     </button>
 </div>
 

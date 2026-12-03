@@ -101,7 +101,7 @@ public class CalendarSessionBlockTests : ConsentBunitTest
         var cut = Arrange(15, false, Start.AddHours(-1));
 
         var block = cut.Find(".cal-session");
-        Assert.Contains("height:15px", block.GetAttribute("style"));
+        Assert.Contains("min-height:15px", block.GetAttribute("style"));
         Assert.Contains("cal-session-compact", block.ClassName);
         Assert.Empty(cut.FindAll(".cs-topic"));
         Assert.Contains("Math", cut.Find(".cs-name").TextContent);
@@ -114,7 +114,7 @@ public class CalendarSessionBlockTests : ConsentBunitTest
         var cut = Arrange(90, false, Start.AddHours(-1));
 
         var block = cut.Find(".cal-session");
-        Assert.Contains("height:90px", block.GetAttribute("style"));
+        Assert.Contains("min-height:90px", block.GetAttribute("style"));
         Assert.DoesNotContain("cal-session-compact", block.ClassName);
         Assert.Equal("Backprop", cut.Find(".cs-topic").TextContent);
     }

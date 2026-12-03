@@ -1,0 +1,54 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Services
+@inject IJSRuntime JS
+
+@* In-app text size: System (follow the device / browser, the default) or one of five fixed sizes.
+   Pattern chosen: a native <select>, NOT a SegmentedControl. Six segments never fit a 320-390 px
+   phone in a row, and at the larger sizes (the very case this control is for) even three would not;
+   a select needs no row, wraps its long translated option names by itself, keeps the platform picker
+   on iOS/Android and is one tab stop. The sample line below shows the size at once (the choice applies
+   live, the same way the theme does) and is real text, so it grows with the page.
+
+   The choice is per device, not per account (a phone and an iPad want different sizes), so it lives in
+   localStorage next to the early script that applies it before the first paint (js/text-size.js), not in
+   the synced settings. All the work is the two functions of TextSizeInterop. *@
+<div class="setup-section">
+    <SectionHeading Id="@HeadingId">@Label</SectionHeading>
+    <p id="@DescId" class="ss-desc">@Desc</p>
+    <select class="select text-size-select" aria-labelledby="@HeadingId" aria-describedby="@DescId"
+            value="@TextSizes.ToKey(_size)" @onchange="OnChanged">
+        @foreach (var size in TextSizes.All)
+        {
+            <option value="@TextSizes.ToKey(size)">@OptionLabel(size)</option>
+        }
+    </select>
+    <p class="text-size-preview">@Preview</p>
+</div>
+
+@code {
+    private const string HeadingId = "text-size-heading";
+    private const string DescId = "text-size-desc";
+
+    private TextSize _size = TextSize.System;
+
+    [Parameter] public string Label { get; set; } = "";
+
+    [Parameter] public string Desc { get; set; } = "";
+
+    /// <summary>The sample sentence under the select.</summary>
+    [Parameter] public string Preview { get; set; } = "";
+
+    /// <summary>The visible name of each option, in the UI language.</summary>
+    [Parameter] public Func<TextSize, string> OptionLabel { get; set; } = size => TextSizes.ToKey(size);
+
+    protected override async Task OnInitializedAsync() => _size = await TextSizeInterop.GetAsync(JS);
+
+    private async Task OnChanged(ChangeEventArgs e)
+    {
+        _size = TextSizes.FromKey(e.Value?.ToString());
+        await TextSizeInterop.SetAsync(JS, _size);
+    }
+}

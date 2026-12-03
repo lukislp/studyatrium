@@ -23,7 +23,7 @@
 }
 
 .ss-label {
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -51,7 +51,7 @@
 
 .semester-header {
     grid-column: 1 / -1;
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -63,7 +63,7 @@
 
 .course-group-header {
     grid-column: 1 / -1;
-    font-size: 0.65rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -114,7 +114,7 @@
 .cc-info, .cc-code, .cc-name { display: block; }
 .cc-resources-btn, .cc-topics .topic-pill.clickable, .cc-goal { position: relative; z-index: 1; }
 .cc-icon { font-size: 1.5rem; margin-top: 2px; width: 28px; text-align: center; }
-.cc-code { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text3); }
+.cc-code { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); }
 .cc-name { font-size: 0.875rem; font-weight: 500; margin-top: 2px; }
 .cc-check { margin-left: auto; color: var(--c); font-size: 0.875rem; flex-shrink: 0; }
 .cc-topics { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0.5rem; }
@@ -143,11 +143,11 @@
 /* Own font-size below 16px triggers iOS Safari/WKWebView's auto-zoom-on-focus, see the
    .input/.select rule in shared.css for the full explanation. */
 @media (max-width: 768px) {
-    .cc-goal-input { font-size: 16px; }
+    .cc-goal-input { font-size: max(16px, 1rem); }
 }
 .cc-grade-pill {
     flex-shrink: 0;
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 999px;
@@ -157,7 +157,7 @@
 .cc-completion-note { margin-top: 0.4rem; font-size: 0.75rem; font-style: italic; color: var(--text2); }
 .cc-tag-pill {
     flex-shrink: 0;
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 999px;
@@ -165,7 +165,7 @@
     color: var(--accent-tint-text);
 }
 .topic-pill {
-    font-size: 0.65rem;
+    font-size: var(--fs-xs);
     padding: 2px 6px;
     background: var(--bg2);
     border-radius: 4px;
@@ -174,7 +174,7 @@
 .topic-pill.clickable { cursor: pointer; transition: var(--transition); }
 .topic-pill.clickable:hover { filter: brightness(1.3); }
 .topic-pill.done { font-weight: 600; } /* surface and text: .on-tint, set next to .done in SetupCourseCard */
-.cc-topics-progress { font-size: 0.65rem; color: var(--text3); margin-left: auto; align-self: center; }
+.cc-topics-progress { font-size: var(--fs-xs); color: var(--text3); margin-left: auto; align-self: center; }
 
 /* Course resources button (opens CourseResourcesModal) - its own small icon button next to
    cc-check, deliberately with stopPropagation so a click doesn't cycle the course status. */
@@ -207,7 +207,7 @@
     border: 1px solid var(--border);
     border-radius: 10px;
 }
-.cr-row-link { color: var(--accent-text); font-size: 0.85rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-row-link { color: var(--accent-text); font-size: 0.85rem; font-weight: 500; }
 .cr-row-delete { flex-shrink: 0; padding: 0.3rem 0.5rem; }
 .cr-add-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .cr-add-form .input { flex: 1 1 160px; min-width: 0; }
@@ -216,6 +216,8 @@
 /* Toggle */
 .toggle-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.65rem; }
 .toggle-row:last-child { margin-bottom: 0; }
+/* The text next to a switch or radio may shrink and wrap (a flex item will not go below its longest word otherwise). */
+.toggle-row > span:not(.toggle) { min-width: 0; }
 .toggle { position: relative; display: inline-block; width: 40px; height: 22px; cursor: pointer; }
 /* The checkbox stays in the layout, visually hidden, so it keeps keyboard focus and a screen reader
    still finds the switch (display:none removed it from both). */
@@ -259,6 +261,11 @@
 }
 .theme-opt:hover { color: var(--text); border-color: var(--border2); }
 .theme-opt.active { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+
+/* Text size (SetupTextSizeCard): the select never needs more than the card; the sample line is plain
+   body-size text on purpose (1rem), so it shows what the choice does. */
+.text-size-select { width: 100%; max-width: 20rem; }
+.text-size-preview { margin-top: 0.75rem; padding: 0.6rem 0.75rem; font-size: 1rem; line-height: 1.5; background: var(--bg3); border-radius: 8px; color: var(--text); }
 
 /* Accent-color swatches (SetupAccentColorCard) - a larger variant of the .apm-swatch pattern */
 .accent-swatches { display: flex; gap: 0.6rem; flex-wrap: wrap; }
@@ -314,8 +321,8 @@
     background: var(--bg3);
 }
 .cm-emoji { font-size: 1rem; }
-.cm-name { font-size: 0.875rem; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cm-meta { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text3); flex-shrink: 0; }
+.cm-name { font-size: 0.875rem; font-weight: 500; min-width: 0; }
+.cm-meta { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); flex-shrink: 0; }
 .cm-delete {
     margin-left: auto;
     flex-shrink: 0;
@@ -393,7 +400,7 @@
     padding: 1rem 1.1rem;
 }
 .apm-section-title {
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -413,11 +420,11 @@
     border: 1px solid var(--border);
     border-radius: 8px;
 }
-.apm-group-name { font-size: 0.85rem; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apm-group-name { font-size: 0.85rem; font-weight: 500; min-width: 0; }
 .apm-group-quota {
     margin-left: auto;
     flex-shrink: 0;
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 999px;
@@ -446,7 +453,7 @@
     border-bottom: 1px solid var(--border);
 }
 .apm-semester-title {
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -466,20 +473,17 @@
 }
 .apm-course-dot { display: none; }
 .apm-course-icon { font-size: 0.95rem; flex-shrink: 0; }
-.apm-course-name { font-size: 0.82rem; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.apm-course-meta { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text3); flex-shrink: 0; margin-left: auto; }
+.apm-course-name { font-size: 0.82rem; font-weight: 500; min-width: 0; }
+.apm-course-meta { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); flex-shrink: 0; margin-left: auto; }
 .apm-course-group-pill {
     flex-shrink: 0;
-    font-size: 0.65rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     padding: 2px 7px;
     border-radius: 999px;
     background: color-mix(in srgb, var(--accent) 14%, transparent);
     color: var(--accent-text);
-    max-width: 140px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: 9.3rem;
 }
 
 /* Add-course form inside a semester card */

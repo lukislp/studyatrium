@@ -28,19 +28,19 @@
         _ => null,
     };
     var css = $"cal-session on-tint {geo.StateClass} {(geo.Compact ? "cal-session-compact" : "")}";
-    var style = $"top:{geo.Top}px;height:{geo.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)}px;--c:{Session.CourseColor}";
+    var style = $"top:{geo.Top}px;min-height:{geo.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)}px;--c:{Session.CourseColor}";
 
     RenderFragment content = @<text>
         @if (geo.Compact)
         {
-            <span class="cs-name">@if (done) {<span class="cs-done-mark" role="img" aria-label="@T.AriaSessionDone">✓</span>} else if (running) {<Icon Class="cs-running-mark" Glyph="●" />}@Session.CourseName · @time</span>
+            <span class="cs-name truncate">@if (done) {<span class="cs-done-mark" role="img" aria-label="@T.AriaSessionDone">✓</span>} else if (running) {<Icon Class="cs-running-mark" Glyph="●" />}@Session.CourseName · @time</span>
         }
         else
         {
-            <span class="cs-name">@if (done) {<span class="cs-done-mark" role="img" aria-label="@T.AriaSessionDone">✓</span>} else if (running) {<Icon Class="cs-running-mark" Glyph="●" />}@Session.CourseName</span>
+            <span class="cs-name truncate">@if (done) {<span class="cs-done-mark" role="img" aria-label="@T.AriaSessionDone">✓</span>} else if (running) {<Icon Class="cs-running-mark" Glyph="●" />}@Session.CourseName</span>
             @if (!string.IsNullOrEmpty(Session.Topic))
             {
-                <span class="cs-topic">@Session.Topic</span>
+                <span class="cs-topic truncate">@Session.Topic</span>
             }
             <span class="cs-time">@time</span>
         }

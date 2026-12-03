@@ -87,7 +87,7 @@
 .csr-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 .csr-icon { font-size: 1rem; }
 .csr-name { font-size: 0.875rem; font-weight: 500; }
-.csr-badge { margin-left: auto; font-size: 0.7rem; color: var(--success); }
+.csr-badge { margin-left: auto; font-size: var(--fs-xs); color: var(--success); }
 .csr-bar-track { position: relative; height: 6px; background: var(--bg3); border-radius: 3px; margin-bottom: 0.5rem; overflow: hidden; }
 .csr-bar-fill { height: 100%; border-radius: 3px; background: var(--c); transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
 .csr-meta { display: flex; gap: 1rem; font-size: 0.75rem; color: var(--text2); flex-wrap: wrap; }
@@ -109,7 +109,7 @@
     color: var(--text2);
     border-radius: 999px;
     padding: 0.25rem 0.65rem;
-    font-size: 0.72rem;
+    font-size: var(--fs-xs);
     cursor: pointer;
     transition: var(--transition);
 }
@@ -118,7 +118,7 @@
 .heatmap-chip-swatch { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .heatmap-wrap { overflow-x: auto; padding-bottom: 0.25rem; }
 .heatmap-months { display: flex; gap: 3px; margin-bottom: 0.25rem; margin-left: 1px; width: max-content; }
-.heatmap-month { width: 10px; flex-shrink: 0; font-size: 0.62rem; color: var(--text3); overflow: visible; white-space: nowrap; }
+.heatmap-month { width: 10px; flex-shrink: 0; font-size: var(--fs-xs); color: var(--text3); overflow: visible; white-space: nowrap; }
 .heatmap { display: flex; gap: 3px; width: max-content; }
 .heatmap-week { display: flex; flex-direction: column; gap: 3px; }
 .heatmap-day {
@@ -140,7 +140,7 @@
 button.heatmap-day { cursor: pointer; transition: var(--transition); }
 button.heatmap-day:hover { outline: 1px solid var(--border2); outline-offset: 1px; }
 button.heatmap-day.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
-.heatmap-legend { display: flex; align-items: center; gap: 4px; margin-top: 0.5rem; font-size: 0.68rem; color: var(--text3); }
+.heatmap-legend { display: flex; align-items: center; gap: 4px; margin-top: 0.5rem; font-size: var(--fs-xs); color: var(--text3); }
 
 .heatmap-detail {
     margin-top: 0.75rem;
@@ -162,7 +162,7 @@ button.heatmap-day.selected { outline: 2px solid var(--accent); outline-offset: 
 .heatmap-detail-courses { display: flex; flex-direction: column; gap: 0.3rem; }
 .heatmap-detail-course-row { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; }
 .heatmap-detail-swatch { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.heatmap-detail-course-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heatmap-detail-course-name { flex: 1; min-width: 0; }
 .heatmap-detail-course-hours { color: var(--text3); flex-shrink: 0; }
 
 /* Course-time donut chart */
@@ -179,12 +179,12 @@ button.heatmap-day.selected { outline: 2px solid var(--accent); outline-offset: 
     justify-content: center;
 }
 .donut-total { font-size: 1.1rem; font-weight: 500; font-family: var(--font-mono); }
-.donut-total-label { font-size: 0.65rem; color: var(--text3); }
+.donut-total-label { font-size: var(--fs-xs); color: var(--text3); }
 .donut-legend { display: flex; flex-direction: column; gap: 0.4rem; flex: 1 1 200px; min-width: 180px; }
 .donut-legend-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; }
 .donut-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
 .donut-legend-name { flex: 1; color: var(--text); }
-.donut-legend-val { color: var(--text3); font-family: var(--font-mono); font-size: 0.72rem; }
+.donut-legend-val { color: var(--text3); font-family: var(--font-mono); font-size: var(--fs-xs); }
 
 /* Course drilldown in the donut: legend rows are buttons, clicking opens a detail panel
    (same .heatmap-detail panel look as for the two heatmaps) with a monthly mini chart
@@ -202,16 +202,16 @@ button.donut-legend-row {
 }
 button.donut-legend-row:hover .donut-legend-name,
 button.donut-legend-row.selected .donut-legend-name { color: var(--accent-text); }
-.donut-click-hint { margin-top: 0.6rem; font-size: 0.72rem; color: var(--text3); }
+.donut-click-hint { margin-top: 0.6rem; font-size: var(--fs-xs); color: var(--text3); }
 .donut-detail { width: 100%; }
 .donut-detail-chart { height: 60px; margin: 0.5rem 0 0.75rem; }
-.donut-detail-sessions-label { font-size: 0.7rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.35rem; }
+.donut-detail-sessions-label { font-size: var(--fs-xs); color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.35rem; }
 .donut-detail-sessions { display: flex; flex-direction: column; gap: 0.3rem; }
 .donut-detail-session-row { display: flex; align-items: baseline; gap: 0.6rem; font-size: 0.75rem; }
 .donut-detail-session-date { font-family: var(--font-mono); color: var(--text2); flex-shrink: 0; }
 .donut-detail-session-duration { font-family: var(--font-mono); color: var(--text3); flex-shrink: 0; }
-.donut-detail-session-topic { color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.donut-detail-more { margin-top: 0.4rem; font-size: 0.72rem; color: var(--text3); }
+.donut-detail-session-topic { color: var(--text3); min-width: 0; }
+.donut-detail-more { margin-top: 0.4rem; font-size: var(--fs-xs); color: var(--text3); }
 
 /* Time-of-day heatmap (weekday x hour) - reuses the level-0..4 accent color scale from
    .heatmap-day above so the two heatmaps read as the same visual language, just with its
@@ -221,8 +221,8 @@ button.donut-legend-row.selected .donut-legend-name { color: var(--accent-text);
 .time-heatmap { display: flex; flex-direction: column; gap: 3px; width: max-content; }
 .time-heatmap-row { display: flex; align-items: center; gap: 3px; }
 .time-heatmap-hours-row { margin-bottom: 0.15rem; }
-.time-heatmap-weekday-label { width: 26px; flex-shrink: 0; font-size: 0.62rem; color: var(--text3); font-family: var(--font-mono); }
-.time-heatmap-hour { width: 14px; flex-shrink: 0; font-size: 0.6rem; color: var(--text3); text-align: center; font-family: var(--font-mono); }
+.time-heatmap-weekday-label { width: 26px; flex-shrink: 0; font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
+.time-heatmap-hour { width: 14px; flex-shrink: 0; font-size: var(--fs-xs); color: var(--text3); text-align: center; font-family: var(--font-mono); }
 .time-heatmap-cell {
     width: 14px;
     height: 14px;
@@ -253,20 +253,20 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
 .mini-bar-track { position: relative; flex: 1 1 auto; width: 100%; max-width: 22px; display: flex; align-items: flex-end; background: var(--bg3); border-radius: 3px; overflow: visible; }
 .mini-bar-fill { width: 100%; background: var(--accent); border-radius: 3px; min-height: 2px; transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
 .mini-bar-fill.peak { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, white), var(--accent)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
-.mini-bar-peak-star { position: absolute; top: -1.05rem; left: 50%; transform: translateX(-50%); font-size: 0.68rem; color: var(--accent-text); line-height: 1; }
-.mini-bar-label { font-size: 0.62rem; color: var(--text3); font-family: var(--font-mono); }
+.mini-bar-peak-star { position: absolute; top: -1.05rem; left: 50%; transform: translateX(-50%); font-size: var(--fs-xs); color: var(--accent-text); line-height: 1; }
+.mini-bar-label { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 /* Grade trend per semester (reuses .mini-bar-* chart, inverted grade scale) */
 .grade-chart { height: 100px; }
-.mini-bar-value { font-size: 0.62rem; color: var(--text2); font-family: var(--font-mono); }
+.mini-bar-value { font-size: var(--fs-xs); color: var(--text2); font-family: var(--font-mono); }
 
 /* Hours-vs-grade scatter plot ("Does studying more pay off?", inverted grade scale like .grade-chart) */
 .scatter-wrap { display: flex; gap: 0.5rem; }
-.scatter-y-axis { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 1.2rem; font-size: 0.62rem; color: var(--text3); font-family: var(--font-mono); }
+.scatter-y-axis { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 1.2rem; font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 .scatter-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
 .scatter-plot { position: relative; height: 180px; background: var(--bg3); border-radius: 6px; }
 .scatter-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, 50%); }
-.scatter-x-axis { display: flex; justify-content: space-between; font-size: 0.62rem; color: var(--text3); font-family: var(--font-mono); }
+.scatter-x-axis { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 /* Stacked monthly-per-course chart */
 .stacked-chart { display: flex; align-items: flex-end; gap: 1rem; }
@@ -282,7 +282,7 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
     overflow: hidden;
 }
 .stacked-seg { width: 100%; }
-.stacked-label { font-size: 0.65rem; color: var(--text3); font-family: var(--font-mono); }
+.stacked-label { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 /* ECTS cumulative timeline (step chart, reuses mini-bar-* look via its own track/fill pair
    so columns can be pinned to a fixed width and scroll horizontally instead of squeezing
@@ -299,14 +299,14 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
 .timeline-col { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; height: 100%; flex: 1 0 54px; max-width: 120px; }
 .timeline-track { position: relative; flex: 1 1 auto; width: 100%; max-width: 22px; display: flex; align-items: flex-end; background: var(--bg3); border-radius: 3px; }
 .timeline-fill { width: 100%; background: var(--accent); border-radius: 3px; min-height: 2px; transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-.timeline-label { font-size: 0.6rem; color: var(--text3); font-family: var(--font-mono); }
+.timeline-label { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 /* ECTS actual-vs-target (monthly columns up to the desired completion date): actual as .timeline-fill,
    target as a thin cross marker in the track (same marker idea as .balance-target-marker,
    just horizontal on a vertical column). Scrolls horizontally in a .chart-scroll like the timeline. */
 .ectsplan-col { width: 44px; }
 .ectsplan-target-marker { position: absolute; left: -2px; right: -2px; height: 2px; background: var(--text); border-radius: 1px; }
-.ectsplan-legend { display: flex; gap: 1rem; font-size: 0.72rem; color: var(--text2); margin-bottom: 0.5rem; }
+.ectsplan-legend { display: flex; gap: 1rem; font-size: var(--fs-xs); color: var(--text2); margin-bottom: 0.5rem; }
 .ectsplan-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
 .ectsplan-legend-fill { width: 10px; height: 10px; border-radius: 2px; background: var(--accent); }
 .ectsplan-legend-marker { width: 10px; height: 2px; background: var(--text); border-radius: 1px; }
@@ -346,7 +346,7 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
 .grouped-bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; }
 .grouped-bar-track { width: 8px; height: 100%; display: flex; align-items: flex-end; background: var(--bg3); border-radius: 2px; overflow: hidden; }
 .grouped-bar-fill { width: 100%; border-radius: 2px; min-height: 2px; transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-.grouped-label { font-size: 0.6rem; color: var(--text3); font-family: var(--font-mono); }
+.grouped-label { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 /* Course balance: ECTS-weighted target time-share vs. actual time-share per active course.
    A single track shows the actual share as a filled bar with the target share overlaid as a
@@ -363,7 +363,7 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
 .balance-track { position: relative; height: 8px; background: var(--bg3); border-radius: 4px; margin-bottom: 0.4rem; overflow: visible; }
 .balance-actual-fill { height: 100%; border-radius: 4px; background: var(--c); transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
 .balance-target-marker { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); border-radius: 1px; }
-.balance-meta { display: flex; gap: 1rem; font-size: 0.72rem; color: var(--text2); font-family: var(--font-mono); }
+.balance-meta { display: flex; gap: 1rem; font-size: var(--fs-xs); color: var(--text2); font-family: var(--font-mono); }
 
 /* Individual grades over time (StatsGradeTimelineCard) - reuses the .timeline-* scroll columns
    from the ECTS timeline plus .mini-bar-value from the semester grade chart; only the height is
@@ -374,17 +374,17 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
    just as a sorted horizontal ranking list - rank 1 on top instead of Mon-Sun order. */
 .ranking-list { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.6rem; }
 .ranking-row { display: flex; align-items: center; gap: 0.6rem; }
-.ranking-pos { width: 1.2rem; flex-shrink: 0; text-align: right; font-size: 0.72rem; color: var(--text3); font-family: var(--font-mono); }
+.ranking-pos { width: 1.2rem; flex-shrink: 0; text-align: right; font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 .ranking-pos.top { color: var(--accent-text); }
 .ranking-label { width: 2.2rem; flex-shrink: 0; font-size: 0.75rem; color: var(--text2); font-family: var(--font-mono); }
 .ranking-track { flex: 1 1 auto; height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
 .ranking-fill { height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--accent) 65%, var(--bg3)); min-width: 2px; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
 .ranking-fill.peak { background: var(--accent); }
-.ranking-hours { width: 4.6rem; flex-shrink: 0; text-align: right; font-size: 0.72rem; color: var(--text3); font-family: var(--font-mono); }
+.ranking-hours { width: 4.6rem; flex-shrink: 0; text-align: right; font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 /* Semester comparison: current semester (accent) directly above the average of earlier semesters
    (gray) per metric - two thin bars share one scale per metric. */
-.semcomp-legend { display: flex; gap: 1rem; font-size: 0.72rem; color: var(--text2); margin-bottom: 0.75rem; }
+.semcomp-legend { display: flex; gap: 1rem; font-size: var(--fs-xs); color: var(--text2); margin-bottom: 0.75rem; }
 .semcomp-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
 .semcomp-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
 .semcomp-swatch.current, .semcomp-fill.current { background: var(--accent); }
@@ -396,7 +396,7 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
 .semcomp-row:last-child { margin-bottom: 0; }
 .semcomp-track { flex: 1 1 auto; height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
 .semcomp-fill { height: 100%; border-radius: 4px; min-width: 2px; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-.semcomp-val { width: 4.6rem; flex-shrink: 0; text-align: right; font-size: 0.72rem; color: var(--text3); font-family: var(--font-mono); }
+.semcomp-val { width: 4.6rem; flex-shrink: 0; text-align: right; font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 /* Course list: right-hand header group (badge/grade/ECTS ring) + mini sparkline in the meta row.
    The ring is a miniature of the dashboard's daily ring (conic-gradient, hole with value) in the course color;
@@ -413,7 +413,7 @@ button.time-heatmap-cell.selected { outline: 2px solid var(--accent); outline-of
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.58rem;
+    font-size: var(--fs-xs);
     font-family: var(--font-mono);
     color: var(--text2);
 }

@@ -123,9 +123,6 @@
 .progress-share-course-name {
     font-size: 0.875rem;
     margin-bottom: 0.3rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .progress-share-course-track {

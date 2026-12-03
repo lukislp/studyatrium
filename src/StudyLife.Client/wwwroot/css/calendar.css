@@ -32,8 +32,8 @@
 .cal-filter-pill.dimmed .cp-name { color: var(--disabled-text); }
 
 .btn-nav {
-    width: 32px;
-    height: 32px;
+    width: 2.15rem;
+    height: 2.15rem;
     border-radius: 8px;
     background: var(--bg2);
     border: 1px solid var(--border);
@@ -79,7 +79,7 @@
     background: var(--bg3);
 }
 .template-info { flex: 1; min-width: 0; }
-.template-title { font-size: 0.875rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.template-title { font-size: 0.875rem; font-weight: 500; }
 .template-meta { font-size: 0.78rem; color: var(--text2); }
 .template-actions { display: flex; align-items: center; gap: 0.4rem; flex: 0 0 auto; }
 .template-actions span { font-size: 0.78rem; color: var(--text2); }
@@ -97,9 +97,9 @@
     background: var(--bg3);
 }
 .import-review-info { flex: 1; min-width: 0; }
-.import-review-title { font-size: 0.875rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-review-title { font-size: 0.875rem; font-weight: 500; }
 .import-review-time { font-size: 0.78rem; color: var(--text2); }
-.import-review-warning { font-size: 0.72rem; color: var(--warning); margin-top: 0.15rem; }
+.import-review-warning { font-size: var(--fs-xs); color: var(--warning); margin-top: 0.15rem; }
 .import-review-row .select { width: 200px; flex: 0 0 200px; }
 
 .cal-grid {
@@ -231,7 +231,7 @@
 .hour-label {
     position: absolute;
     right: 8px;
-    font-size: 0.65rem;
+    font-size: var(--fs-xs);
     font-family: var(--font-mono);
     color: var(--text3);
     transform: translateY(-50%);
@@ -270,7 +270,7 @@
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
 }
-.day-name { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); }
+.day-name { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); }
 .day-num { font-size: 0.875rem; font-weight: 500; color: var(--text); margin-top: 2px; }
 .today-dot {
     background: var(--accent-fill);
@@ -308,18 +308,21 @@
     padding: 3px 6px;
     cursor: pointer;
     transition: var(--transition);
-    overflow: hidden;
+    /* The block does not clip its content and has no fixed size (the inline style sets a minimum, the
+       session's length): at a larger text size it grows to hold its text instead of cutting the title off.
+       Long names and topics are cut by .truncate (two lines) on the text itself. */
 }
 .cal-session:hover { filter: brightness(1.1); }
 /* The block's own overflow clips nothing of an inset ring, and an outside ring would be cut at the
    column edge by the scrolling grid. */
 .cal-session:focus-visible { outline-offset: -2px; z-index: 1; }
 /* The text lines are spans (a button holds phrasing content only) that stack like the divs they replaced. */
-.cs-name, .cs-topic, .cs-time { display: block; }
-.cs-name { font-size: 0.7rem; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-time { display: block; }
+/* .cs-name and .cs-topic are .truncate (shared.css), which makes them block-level boxes. */
+.cs-name { font-size: var(--fs-xs); font-weight: 500; color: var(--text); }
 /* Topic and time take the colour of .on-tint (--text, shared.css); size, weight and the mono face keep the hierarchy. */
-.cs-topic { font-size: 0.65rem; }
-.cs-time { font-size: 0.6rem; font-family: var(--font-mono); }
+.cs-topic { font-size: var(--fs-xs); }
+.cs-time { font-size: var(--fs-xs); font-family: var(--font-mono); }
 
 
 .warning-banner {
@@ -355,4 +358,4 @@
 
 /* Blocks shorter than SessionBlockLayout.CompactBelowMinutes: one "name · time" line. */
 .cal-session-compact { padding: 0 6px; border-radius: 4px; display: flex; align-items: center; }
-.cal-session-compact .cs-name { line-height: 1.1; min-width: 0; }
+.cal-session-compact .cs-name { line-height: 1.15; min-width: 0; }
