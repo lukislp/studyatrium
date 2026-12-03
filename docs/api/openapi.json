@@ -8979,7 +8979,7 @@
             "type": "string"
           },
           "state": {
-            "maxLength": 1000,
+            "maxLength": 4096,
             "type": "string"
           },
           "codeChallenge": {

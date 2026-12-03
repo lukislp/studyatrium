@@ -253,6 +253,29 @@ public class AlexaBuiltInClientTests : IClassFixture<CustomWebApplicationFactory
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Connect_EchoesTheBridgesLongState_Unchanged()
+    {
+        // The bridge seals Amazon's state (about 1,100 characters) into the state it sends here.
+        var state = new string('A', GenericConnectRequestDto.MaxStateLength - 1) + "_";
+
+        var response = await _factory.CreateClient().PostAsJsonAsync("/api/auth/connect", ConnectRequest(CallbackUri, state));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var redirectTo = (await response.Content.ReadFromJsonAsync<GenericConnectResponseDto>())!.RedirectTo;
+        Assert.Equal(state, System.Web.HttpUtility.ParseQueryString(new Uri(redirectTo).Query)["state"]);
+    }
+
+    [Fact]
+    public async Task Connect_RefusesAStateOverTheLimit()
+    {
+        var state = new string('A', GenericConnectRequestDto.MaxStateLength + 1);
+
+        var response = await _factory.CreateClient().PostAsJsonAsync("/api/auth/connect", ConnectRequest(CallbackUri, state));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     // ── One key per link ──────────────────────────────────────────────────────────────────────
 
     [Fact]

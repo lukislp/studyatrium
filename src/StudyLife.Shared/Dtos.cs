@@ -1199,8 +1199,13 @@ public class GenericConnectRequestDto
     public string ClientId { get; set; } = "";
     [MaxLength(2048)]
     public string RedirectUri { get; set; } = "";
-    [MaxLength(1000)]
+    /// <summary>The client's state, echoed unchanged in the redirect. Up to
+    /// <see cref="MaxStateLength"/> characters: the Alexa voice bridge seals Amazon's own state
+    /// (about 1,100 characters) into the value it sends here (voice-bridge contract link.v1).</summary>
+    [MaxLength(MaxStateLength)]
     public string State { get; set; } = "";
+    /// <summary>Longest accepted <see cref="State"/>.</summary>
+    public const int MaxStateLength = 4096;
     /// <summary>PKCE (RFC 7636): base64url(SHA-256(code_verifier)) the client generated before
     /// sending the user to the consent page, passed through the page's code_challenge query
     /// parameter. The matching code_verifier is then required at assertion-exchange, so an
