@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Dijagram s {0} vrijednosti. Najviša: {1}, {2}. Najniža: {3}, {4}. Tablica u nastavku navodi svaku vrijednost.",
+  "ColumnItem": "Stavka",
+  "ColumnValue": "Vrijednost",
+  "ColumnDate": "Datum",
+  "ColumnWeek": "Tjedan",
+  "ColumnMonth": "Mjesec",
+  "ColumnWeekday": "Dan u tjednu",
+  "ColumnTimeOfDay": "Doba dana",
+  "ColumnCourse": "Kolegij",
+  "ColumnCourses": "Kolegiji",
+  "ColumnHours": "Sati",
+  "ColumnSessions": "Sesije",
+  "ColumnGrade": "Ocjena",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Bilješke",
+  "ColumnActual": "Ostvareno",
+  "ColumnTarget": "Cilj",
+  "PickDay": "Prikaži pojedinosti o danu",
+  "PickSlot": "Prikaži pojedinosti o vremenskom razdoblju",
+  "PickHour": "Sat"
+}

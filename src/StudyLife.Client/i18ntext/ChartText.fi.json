@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Kaavio, jossa on {0} arvoa. Korkein: {1}, {2}. Matalin: {3}, {4}. Alla oleva taulukko luettelee jokaisen arvon.",
+  "ColumnItem": "Kohde",
+  "ColumnValue": "Arvo",
+  "ColumnDate": "Päivämäärä",
+  "ColumnWeek": "Viikko",
+  "ColumnMonth": "Kuukausi",
+  "ColumnWeekday": "Viikonpäivä",
+  "ColumnTimeOfDay": "Vuorokaudenaika",
+  "ColumnCourse": "Kurssi",
+  "ColumnCourses": "Kurssit",
+  "ColumnHours": "Tunnit",
+  "ColumnSessions": "Istunnot",
+  "ColumnGrade": "Arvosana",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Muistiinpanot",
+  "ColumnActual": "Toteutunut",
+  "ColumnTarget": "Tavoite",
+  "PickDay": "Näytä päivän tiedot",
+  "PickSlot": "Näytä aikavälin tiedot",
+  "PickHour": "Tunti"
+}

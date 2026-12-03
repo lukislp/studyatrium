@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Diagramm {0} väärtusega. Kõrgeim: {1}, {2}. Madalaim: {3}, {4}. Allolev tabel loetleb iga väärtuse.",
+  "ColumnItem": "Üksus",
+  "ColumnValue": "Väärtus",
+  "ColumnDate": "Kuupäev",
+  "ColumnWeek": "Nädal",
+  "ColumnMonth": "Kuu",
+  "ColumnWeekday": "Nädalapäev",
+  "ColumnTimeOfDay": "Kellaaeg",
+  "ColumnCourse": "Kursus",
+  "ColumnCourses": "Kursused",
+  "ColumnHours": "Tunnid",
+  "ColumnSessions": "Sessioonid",
+  "ColumnGrade": "Hinne",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Märkmed",
+  "ColumnActual": "Tegelik",
+  "ColumnTarget": "Eesmärk",
+  "PickDay": "Näita päeva üksikasju",
+  "PickSlot": "Näita ajavahemiku üksikasju",
+  "PickHour": "Tund"
+}

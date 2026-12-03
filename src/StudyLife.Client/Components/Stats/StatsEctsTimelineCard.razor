@@ -6,19 +6,21 @@
     <SectionHeading>@Label</SectionHeading>
     @if (Points.Count >= 2)
     {
-        <div class="chart-scroll">
-            <div class="timeline-chart chart-plot">
-                @foreach (var p in Points)
-                {
-                    <div class="timeline-col" title="@($"{p.DateLabel}: {string.Format(TooltipFormat, p.CumulativeEcts)}")">
-                        <div class="timeline-track">
-                            <div class="timeline-fill" style="height: @p.Percent%"></div>
+        <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.FromPoints(ChartColumn.Date, ChartColumn.Ects, ChartPoints)">
+            <div class="chart-scroll">
+                <div class="timeline-chart chart-plot">
+                    @foreach (var p in Points)
+                    {
+                        <div class="timeline-col" title="@($"{p.DateLabel}: {string.Format(TooltipFormat, p.CumulativeEcts)}")">
+                            <div class="timeline-track">
+                                <div class="timeline-fill" style="height: @p.Percent%"></div>
+                            </div>
+                            <div class="timeline-label chart-axis-label">@p.DateLabel</div>
                         </div>
-                        <div class="timeline-label chart-axis-label">@p.DateLabel</div>
-                    </div>
-                }
+                    }
+                </div>
             </div>
-        </div>
+        </ChartFigure>
     }
     else
     {
@@ -36,4 +38,7 @@
     [Parameter] public string TooltipFormat { get; set; } = "";
     [Parameter] public string EmptyText { get; set; } = "";
     [Parameter] public List<TimelinePoint> Points { get; set; } = new();
+
+    private IReadOnlyList<ChartPoint> ChartPoints =>
+        Points.Select(p => new ChartPoint(p.DateLabel, p.CumulativeEcts.ToString(), p.CumulativeEcts)).ToList();
 }

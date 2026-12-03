@@ -5,27 +5,29 @@
 @using StudyLife.Shared
 <div class="setup-section">
     <SectionHeading>@Label</SectionHeading>
-    <div class="scatter-wrap">
-        <div class="scatter-y-axis">
-            <span>@LocalNumber.Grade(1m, "0.0")</span>
-            <span>@LocalNumber.Grade(5m, "0.0")</span>
-        </div>
-        <div class="scatter-main">
-            <div class="scatter-plot">
-                @foreach (var p in Points)
-                {
-                    @* Inverted scale like the grade trend: 1.0 (best grade) sits on top, 5.0 at the bottom. *@
-                    <div class="scatter-dot"
-                         style="left: @(p.XPercentLabel)%; bottom: @(p.YPercentLabel)%; background: @p.Color"
-                         title="@($"{p.Icon} {p.Name}: {p.HoursLabel} · {string.Format(GradeFormat, p.GradeLabel)}")"></div>
-                }
+    <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.Of([ChartColumn.Course, ChartColumn.Hours, ChartColumn.Grade], Points.Select(p => ChartRow.Of(p.Name, p.HoursLabel, p.GradeLabel)))">
+        <div class="scatter-wrap">
+            <div class="scatter-y-axis">
+                <span>@LocalNumber.Grade(1m, "0.0")</span>
+                <span>@LocalNumber.Grade(5m, "0.0")</span>
             </div>
-            <div class="scatter-x-axis">
-                <span>0h</span>
-                <span>@MaxHoursLabel</span>
+            <div class="scatter-main">
+                <div class="scatter-plot">
+                    @foreach (var p in Points)
+                    {
+                        @* Inverted scale like the grade trend: 1.0 (best grade) sits on top, 5.0 at the bottom. *@
+                        <div class="scatter-dot"
+                             style="left: @(p.XPercentLabel)%; bottom: @(p.YPercentLabel)%; background: @p.Color"
+                             title="@($"{p.Icon} {p.Name}: {p.HoursLabel} · {string.Format(GradeFormat, p.GradeLabel)}")"></div>
+                    }
+                </div>
+                <div class="scatter-x-axis">
+                    <span>0h</span>
+                    <span>@MaxHoursLabel</span>
+                </div>
             </div>
         </div>
-    </div>
+    </ChartFigure>
 </div>
 
 @code {
@@ -42,4 +44,6 @@
     [Parameter] public string GradeFormat { get; set; } = "";
     [Parameter] public string MaxHoursLabel { get; set; } = "";
     [Parameter] public List<ScatterPoint> Points { get; set; } = new();
+
+    private IReadOnlyList<ChartPoint> ChartPoints => Points.Select(p => new ChartPoint(p.Name, p.HoursLabel, p.Hours)).ToList();
 }

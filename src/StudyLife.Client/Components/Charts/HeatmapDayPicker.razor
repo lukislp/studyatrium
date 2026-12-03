@@ -1,0 +1,47 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using System.Globalization
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The keyboard and voice equivalent of clicking a day cell in the study heatmap (WCAG 2.1.1, 2.5.8): a native
+   date field, so the day is typed or picked with the browser's own (and the system's) date control, and the
+   card then shows the same detail panel the click shows. The cells themselves are no controls for assistive
+   technology (aria-hidden, no tab stop). Only days that exist in the heatmap are offered (Min..Max). *@
+<label class="heatmap-picker">
+    <span class="heatmap-picker-label">@T.PickDay</span>
+    <input type="date" class="input heatmap-picker-input"
+           min="@Iso(Min)" max="@Iso(Max)" value="@Iso(Value)" @onchange="OnChanged" />
+</label>
+
+@code {
+    /// <summary>The ISO 8601 form of a date input's value; a localised order would be a bug here.</summary>
+    internal const string IsoFormat = "yyyy-MM-dd";
+
+    private I18nText.ChartText T = new();
+
+    /// <summary>The first day the heatmap shows.</summary>
+    [Parameter] public DateTime Min { get; set; }
+
+    /// <summary>The last day the heatmap shows (today).</summary>
+    [Parameter] public DateTime Max { get; set; }
+
+    /// <summary>The day whose details are open, if any.</summary>
+    [Parameter] public DateTime? Value { get; set; }
+
+    /// <summary>Raised with the picked day, or null when the field is cleared or holds no valid date.</summary>
+    [Parameter] public EventCallback<DateTime?> ValueChanged { get; set; }
+
+    internal static string Iso(DateTime? date) => date?.ToString(IsoFormat, CultureInfo.InvariantCulture) ?? "";
+
+    /// <summary>Reads the value of a date input back (the browser sends an empty string while the field is
+    /// incomplete).</summary>
+    internal static DateTime? ParseIso(string? text) =>
+        DateTime.TryParseExact(text, IsoFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+
+    private Task OnChanged(ChangeEventArgs e) => ValueChanged.InvokeAsync(ParseIso(e.Value?.ToString()));
+
+    protected override async Task OnInitializedAsync() =>
+        T = await I18nText.GetTextTableAsync<I18nText.ChartText>(this);
+}

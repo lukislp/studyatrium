@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Wykres z {0} wartościami. Najwyższa: {1}, {2}. Najniższa: {3}, {4}. Poniższa tabela zawiera każdą wartość.",
+  "ColumnItem": "Pozycja",
+  "ColumnValue": "Wartość",
+  "ColumnDate": "Data",
+  "ColumnWeek": "Tydzień",
+  "ColumnMonth": "Miesiąc",
+  "ColumnWeekday": "Dzień tygodnia",
+  "ColumnTimeOfDay": "Pora dnia",
+  "ColumnCourse": "Kurs",
+  "ColumnCourses": "Kursy",
+  "ColumnHours": "Godziny",
+  "ColumnSessions": "Sesje",
+  "ColumnGrade": "Ocena",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Notatki",
+  "ColumnActual": "Rzeczywiste",
+  "ColumnTarget": "Cel",
+  "PickDay": "Pokaż szczegóły dnia",
+  "PickSlot": "Pokaż szczegóły przedziału czasu",
+  "PickHour": "Godzina"
+}

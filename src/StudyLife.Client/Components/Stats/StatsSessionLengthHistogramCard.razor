@@ -6,18 +6,20 @@
     <SectionHeading>@Label</SectionHeading>
     @if (Buckets.Any(b => b.Count > 0))
     {
-        <div class="mini-bar-chart chart-plot session-length-chart">
-            @foreach (var b in Buckets)
-            {
-                <div class="mini-bar-col" title="@(b.Count == 1 ? b.Label : $"{b.Label}: {Plural.Format(CountFormat, b.Count)}")">
-                    <div class="mini-bar-value">@b.Count</div>
-                    <div class="mini-bar-track">
-                        <div class="mini-bar-fill" style="height: @b.Percent%"></div>
+        <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.FromPoints(ChartColumn.Item, ChartColumn.Sessions, ChartPoints)">
+            <div class="mini-bar-chart chart-plot session-length-chart">
+                @foreach (var b in Buckets)
+                {
+                    <div class="mini-bar-col" title="@(b.Count == 1 ? b.Label : $"{b.Label}: {Plural.Format(CountFormat, b.Count)}")">
+                        <div class="mini-bar-value">@b.Count</div>
+                        <div class="mini-bar-track">
+                            <div class="mini-bar-fill" style="height: @b.Percent%"></div>
+                        </div>
+                        <div class="mini-bar-label chart-axis-label">@b.Label</div>
                     </div>
-                    <div class="mini-bar-label chart-axis-label">@b.Label</div>
-                </div>
-            }
-        </div>
+                }
+            </div>
+        </ChartFigure>
     }
     else
     {
@@ -32,4 +34,6 @@
     [Parameter] public string CountFormat { get; set; } = "";
     [Parameter] public string EmptyText { get; set; } = "";
     [Parameter] public List<LengthBucket> Buckets { get; set; } = new();
+
+    private IReadOnlyList<ChartPoint> ChartPoints => Buckets.Select(b => new ChartPoint(b.Label, b.Count.ToString(), b.Count)).ToList();
 }
