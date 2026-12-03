@@ -217,8 +217,9 @@ public class StudyLifeAuthenticationHandler : AuthenticationHandler<StudyLifeAut
             {
                 // A key of a BUILT-IN client the operator has switched off (Alexa__Enabled=false) is
                 // refused like an unknown key: "off" means off (voice-bridge ADR 0001, decision Q12).
-                // The row stays, so switching the client back on revives the links, and the user can
-                // still list and revoke it.
+                // The row stays and the user can still list and revoke it. Switching the client back on
+                // revives only the links the bridge did not refresh meanwhile: its refresh calls whoami,
+                // gets this 401 and ends the link with invalid_grant (voice-bridge ADR section 6 step 8).
                 if (_builtInClients.IsRefused(clientKey.ClientId))
                     return AuthenticateResult.Fail("Invalid API key.");
 

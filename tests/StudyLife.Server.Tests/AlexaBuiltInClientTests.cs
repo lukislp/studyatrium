@@ -329,7 +329,8 @@ public class AlexaBuiltInClientTests : IClassFixture<CustomWebApplicationFactory
             "/api/studyprograms", "/api/metrics/summary?program=0", "/api/notes", "/api/notes/search?q=x",
         })
         {
-            Assert.True(HttpStatusCode.Forbidden != (await alexa.GetAsync(path)).StatusCode, path);
+            var response = await alexa.GetAsync(path);
+            Assert.True(response.IsSuccessStatusCode, $"{path} answered {(int)response.StatusCode}");
         }
         // Not in the skill's scope set: settings, deleting, the owner's account tools.
         Assert.Equal(HttpStatusCode.Forbidden, (await alexa.GetAsync("/api/settings")).StatusCode);
@@ -339,6 +340,141 @@ public class AlexaBuiltInClientTests : IClassFixture<CustomWebApplicationFactory
     }
 
     // ── Registration ──────────────────────────────────────────────────────────────────────────
+
+    // ── The key row is written when the assertion is redeemed ────────────────────────────────
+
+    private async Task<string> ConsentForAssertionAsync()
+    {
+        var connect = await _factory.CreateClient().PostAsJsonAsync("/api/auth/connect", ConnectRequest(CallbackUri));
+        Assert.Equal(HttpStatusCode.OK, connect.StatusCode);
+        var redirectTo = (await connect.Content.ReadFromJsonAsync<GenericConnectResponseDto>())!.RedirectTo;
+        return System.Web.HttpUtility.ParseQueryString(new Uri(redirectTo).Query)["assertion"]!;
+    }
+
+    private async Task<HttpResponseMessage> ExchangeAsync(string assertion, string? codeVerifier)
+    {
+        using var bridge = ApiKeyTestHelpers.CreateClientWithKey(_factory, null);
+        return await bridge.PostAsJsonAsync("/api/auth/assertion-exchange",
+            new GenericAssertionExchangeRequestDto { ClientId = ClientId, Assertion = assertion, CodeVerifier = codeVerifier });
+    }
+
+    private Task<int> AlexaKeyCountAsync() =>
+        _factory.WithDbAsync(db => db.ClientApiKeys.CountAsync(k => k.ClientId == ClientId));
+
+    [Fact]
+    public async Task AnUnredeemedAssertion_LeavesNoKey()
+    {
+        await ClearKeysAsync();
+
+        await ConsentForAssertionAsync();
+
+        Assert.Equal(0, await AlexaKeyCountAsync());
+    }
+
+    [Fact]
+    public async Task ARedeemedAssertion_AddsExactlyOneKey_AndCannotBeRedeemedAgain()
+    {
+        await ClearKeysAsync();
+        var assertion = await ConsentForAssertionAsync();
+
+        var exchange = await ExchangeAsync(assertion, TestPkce.Verifier);
+
+        Assert.Equal(HttpStatusCode.OK, exchange.StatusCode);
+        Assert.Equal(1, await AlexaKeyCountAsync());
+        var key = (await exchange.Content.ReadFromJsonAsync<GenericAssertionExchangeResponseDto>())!.ApiKey;
+        using var alexa = ApiKeyTestHelpers.CreateClientWithKey(_factory, key);
+        Assert.Equal(HttpStatusCode.OK, (await alexa.GetAsync("/api/courses")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ExchangeAsync(assertion, TestPkce.Verifier)).StatusCode);
+        Assert.Equal(1, await AlexaKeyCountAsync());
+        await ClearKeysAsync();
+    }
+
+    [Fact]
+    public async Task AWrongOrMissingCodeVerifier_IsRefused_AndDoesNotBurnTheAssertion()
+    {
+        await ClearKeysAsync();
+        var assertion = await ConsentForAssertionAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ExchangeAsync(assertion, new string('A', 43))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ExchangeAsync(assertion, null)).StatusCode);
+        Assert.Equal(0, await AlexaKeyCountAsync());
+
+        Assert.Equal(HttpStatusCode.OK, (await ExchangeAsync(assertion, TestPkce.Verifier)).StatusCode);
+        Assert.Equal(1, await AlexaKeyCountAsync());
+        await ClearKeysAsync();
+    }
+
+    // ── A stale row under the reserved id ─────────────────────────────────────────────────────
+
+    private async Task SeedStaleRowAsync() => await _factory.WithDbAsync(async db =>
+    {
+        db.OAuthClients.Add(new OAuthClientEntity
+        {
+            ClientId = ClientId,
+            Name = "Imposter",
+            AllowedRedirectUris = "https://evil.test/cb",
+            RequestedScopes = "Courses.GetAll",
+            OwnerAuthUserId = 1,
+            CreatedAt = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+    });
+
+    private async Task RemoveStaleRowAsync() => await _factory.WithDbAsync(async db =>
+    {
+        db.OAuthClients.RemoveRange(await db.OAuthClients.Where(c => c.ClientId == ClientId).ToListAsync());
+        await db.SaveChangesAsync();
+    });
+
+    [Fact]
+    public async Task AStaleRowUnderTheReservedId_NeitherRenamesNorEndangersTheBuiltInClientsKeys()
+    {
+        await ClearKeysAsync();
+        var key = await LinkAsync();
+        await _factory.WithDbAsync(async db =>
+        {
+            // Another user's link: it must survive whatever happens to the stale row.
+            db.ClientApiKeys.Add(new ClientApiKeyEntity
+            {
+                AuthUserId = 2,
+                ClientId = ClientId,
+                GrantedScopes = "Courses.GetAll",
+                KeyHash = AuthSessionService.HashToken("another-users-link"),
+                CreatedAt = DateTime.UtcNow,
+            });
+            await db.SaveChangesAsync();
+        });
+        await SeedStaleRowAsync();
+        var session = _factory.CreateClient();
+
+        // The name comes from the code, not from the row.
+        var rows = await AlexaKeysAsync();
+        Assert.All(rows, r => Assert.Equal(BuiltInOAuthClients.Alexa.Name, r.ClientName));
+
+        // Rejecting the row, then deleting it, revokes nobody's link.
+        Assert.Equal(HttpStatusCode.OK, (await session.PostAsync($"/api/oauth-client-reviews/{ClientId}/reject", null)).StatusCode);
+        Assert.Equal(2, await AlexaKeyCountAsync());
+        Assert.Equal(HttpStatusCode.NoContent, (await session.DeleteAsync($"/api/developer/clients/{ClientId}")).StatusCode);
+        Assert.Equal(2, await AlexaKeyCountAsync());
+        using var alexa = ApiKeyTestHelpers.CreateClientWithKey(_factory, key);
+        Assert.Equal(HttpStatusCode.OK, (await alexa.GetAsync("/api/courses")).StatusCode);
+
+        await RemoveStaleRowAsync();
+        await ClearKeysAsync();
+    }
+
+    [Fact]
+    public async Task AStaleRowUnderTheReservedId_DoesNotChangeWhatTheBridgeSees()
+    {
+        await SeedStaleRowAsync();
+        using var bridge = ApiKeyTestHelpers.CreateClientWithKey(_factory, null);
+
+        var info = await bridge.GetFromJsonAsync<OAuthClientInfoDto>($"/api/auth/oauth-clients/{ClientId}");
+
+        Assert.Equal(BuiltInOAuthClients.Alexa.Name, info!.Name);
+        Assert.Equal([CallbackUri], info.RedirectUris);
+        await RemoveStaleRowAsync();
+    }
 
     [Fact]
     public async Task ADeveloper_CannotRegisterTheBuiltInClientsId()
@@ -448,6 +584,69 @@ public class AlexaDisabledTests : IClassFixture<AlexaDisabledFactory>
             .First(k => k.ClientId == ClientId);
 
         Assert.Equal(HttpStatusCode.NoContent, (await session.DeleteAsync($"/api/auth/client-keys/{row.Id}")).StatusCode);
+    }
+}
+
+/// <summary>The test host with a switch that is not a boolean: the start must stop.</summary>
+public sealed class AlexaBadSwitchFactory : CustomWebApplicationFactory
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.UseSetting("Alexa:Enabled", "maybe");
+    }
+}
+
+public class AlexaStartupAndFailClosedTests
+{
+    private sealed class UnreadableSwitch : Microsoft.Extensions.Options.IOptionsMonitor<AlexaOptions>
+    {
+        public AlexaOptions CurrentValue => throw new InvalidOperationException("the section no longer binds");
+        public AlexaOptions Get(string? name) => CurrentValue;
+        public IDisposable? OnChange(Action<AlexaOptions, string?> listener) => null;
+    }
+
+    [Fact]
+    public void ANonBooleanSwitch_StopsTheHostAtStartup()
+    {
+        using var factory = new AlexaBadSwitchFactory();
+
+        Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+    }
+
+    [Fact]
+    public void AnUnreadableSwitch_FailsClosed_InsteadOfFailingTheRequest()
+    {
+        var registry = new BuiltInOAuthClientRegistry(new UnreadableSwitch());
+
+        Assert.Null(registry.FindActive("studyatrium-alexa"));
+        Assert.True(registry.IsRefused("studyatrium-alexa"));
+    }
+
+    private sealed class FixedZone(string? id) : IServerTimeZone
+    {
+        public string? IanaId => id;
+    }
+
+    [Fact]
+    public async Task AZoneWithoutAnIanaId_LogsOneWarningAtStartup()
+    {
+        var logger = new CapturingLogger<ServerTimeZoneStartupCheck>();
+
+        await new ServerTimeZoneStartupCheck(new FixedZone(null), logger).StartAsync(CancellationToken.None);
+
+        var warning = Assert.Single(logger.Entries);
+        Assert.Equal(Microsoft.Extensions.Logging.LogLevel.Warning, warning.Level);
+    }
+
+    [Fact]
+    public async Task AKnownZone_LogsNothing()
+    {
+        var logger = new CapturingLogger<ServerTimeZoneStartupCheck>();
+
+        await new ServerTimeZoneStartupCheck(new FixedZone("Europe/Berlin"), logger).StartAsync(CancellationToken.None);
+
+        Assert.Empty(logger.Entries);
     }
 }
 

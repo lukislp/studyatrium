@@ -396,7 +396,7 @@ Name the relay and these recipients in your own privacy policy; the [template](d
 
 Every server ships the OAuth client of the StudyAtrium Alexa skill (`studyatrium-alexa`), switched on by default, so a user can link the skill to their own server: the skill asks for the server's address, the user signs in on the server and approves the skill's access (read courses, timer state, session history, course goals, study programs, metrics summary and notes; create notes), and the server issues one API key for that link. Linking a second Amazon account adds a key and never revokes the first; each key is listed in the connected apps list with its creation date and can be revoked there on its own. Nothing is registered by hand.
 
-An operator who does not want it sets `Alexa__Enabled=false`: the client disappears, no new link is possible and every key already issued to it is refused (users see a link prompt in the skill). Switching it on again revives the existing links. `GET /api/system/capabilities` reports `alexa` and `GET /api/system/version` reports the server's `timeZone`, which the skill uses to compute "today" and "this week".
+An operator who does not want it sets `Alexa__Enabled=false`: the client disappears, no new link is possible and every key already issued to it is refused (users see a link prompt in the skill). Switching it on again revives only the links the skill did not try to refresh while it was off; the others end and the user links again. `GET /api/system/capabilities` reports `alexa` and `GET /api/system/version` reports the server's `timeZone`, which the skill uses to compute "today" and "this week".
 
 ### Your own certificate authority and internal addresses
 

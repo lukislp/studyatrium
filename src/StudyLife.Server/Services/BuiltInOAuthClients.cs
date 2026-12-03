@@ -113,5 +113,12 @@ public sealed class BuiltInOAuthClientRegistry : IBuiltInOAuthClientRegistry
     public bool IsRefused(string clientId) =>
         BuiltInOAuthClients.Find(clientId) is { } client && !IsOn(client);
 
-    private bool IsOn(BuiltInOAuthClient client) => _switches.TryGetValue(client.ClientId, out var on) && on();
+    // Fail closed: if the switch cannot be read (a configuration reload that no longer binds), the client
+    // counts as off - it is refused, never a 500 on every request that carries one of its keys.
+    private bool IsOn(BuiltInOAuthClient client)
+    {
+        if (!_switches.TryGetValue(client.ClientId, out var on)) return false;
+        try { return on(); }
+        catch (Exception ex) when (ex is InvalidOperationException or OptionsValidationException) { return false; }
+    }
 }

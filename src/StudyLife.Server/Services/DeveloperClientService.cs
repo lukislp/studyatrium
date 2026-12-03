@@ -112,7 +112,10 @@ public class DeveloperClientService(StudyLifeDb db, ICurrentUserAccessor current
         // snapshot lives on the key row, see ClientApiKeyEntity.GrantedScopes) - a deleted
         // registration must take its issued keys with it, otherwise they become unrevocable
         // orphans (2026-09 audit S5).
-        await db.ClientApiKeys.Where(k => k.ClientId == clientId).ExecuteDeleteAsync();
+        // Except under a reserved id: a stale row registered before a built-in client shipped must not
+        // revoke that client's keys (they belong to the server, not to the row).
+        if (!BuiltInOAuthClients.IsReserved(clientId))
+            await db.ClientApiKeys.Where(k => k.ClientId == clientId).ExecuteDeleteAsync();
         await db.SaveChangesAsync();
         return ServiceResult.Success();
     }

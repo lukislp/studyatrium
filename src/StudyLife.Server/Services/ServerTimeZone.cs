@@ -14,6 +14,23 @@ public interface IServerTimeZone
     string? IanaId { get; }
 }
 
+/// <summary>Logs one warning at startup when the server cannot name its zone in IANA terms: clients
+/// (the Alexa skill among them) then fall back to their own default zone for "today".</summary>
+public sealed class ServerTimeZoneStartupCheck(IServerTimeZone zone, ILogger<ServerTimeZoneStartupCheck> logger) : IHostedService
+{
+    internal const string Warning =
+        "The server's time zone has no IANA id, so GET /api/system/version reports no timeZone and clients " +
+        "(the Alexa skill) assume their default zone. Set TZ to an IANA zone such as Europe/Berlin.";
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        if (zone.IanaId is null) logger.LogWarning("{ServerTimeZoneWarning}", Warning);
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
 /// <summary>The zone the process runs in (<see cref="TimeZoneInfo.Local"/>), mapped to an IANA id.</summary>
 public sealed class LocalServerTimeZone : IServerTimeZone
 {
