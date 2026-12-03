@@ -7,7 +7,7 @@
 @if (CurrentMode != null)
 {
     <div class="mode-badge">
-        <span class="mb-emoji">@CurrentMode.Emoji</span>
+        <Icon Class="mb-emoji" Glyph="@CurrentMode.Emoji" />
         <span class="mb-name">@CurrentMode.Name</span>
     </div>
 }
@@ -15,14 +15,17 @@
 <div class="timer-display @(IsBreak ? "is-break" : "is-focus")">
     <div class="timer-phase">@(IsBreak ? PhaseBreakLabel : PhaseFocusLabel)</div>
     <div class="timer-clock">@FormattedTime</div>
-    <div class="timer-round">
+    @* The dots are decoration (they differ in shape, not only in colour: ring, filled, long pill); the
+       round is said in words, once, for screen readers and as the dots' tooltip. *@
+    <div class="timer-round" title="@RoundText">
         @if (CurrentMode != null)
         {
             @for (int i = 1; i <= CurrentMode.Rounds; i++)
             {
                 var round = i;
-                <span class="round-dot @(round == CurrentRound ? "active" : round < CurrentRound ? "done" : "")"></span>
+                <span class="round-dot @(round == CurrentRound ? "active" : round < CurrentRound ? "done" : "")" aria-hidden="true"></span>
             }
+            <span class="visually-hidden">@RoundText</span>
         }
     </div>
 </div>
@@ -32,6 +35,11 @@
     [Parameter] public bool IsBreak { get; set; }
     [Parameter] public string FormattedTime { get; set; } = "";
     [Parameter] public int CurrentRound { get; set; }
+    /// <summary>Format of the round sentence, "Round {0} of {1}".</summary>
+    [Parameter] public string RoundFormat { get; set; } = "";
+
+    private string RoundText => string.IsNullOrEmpty(RoundFormat) || CurrentMode is null
+        ? "" : string.Format(RoundFormat, CurrentRound, CurrentMode.Rounds);
     [Parameter] public string PhaseBreakLabel { get; set; } = "";
     [Parameter] public string PhaseFocusLabel { get; set; } = "";
 }

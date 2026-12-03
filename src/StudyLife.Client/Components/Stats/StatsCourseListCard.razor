@@ -14,7 +14,7 @@
     {
         <div class="course-stat-row" style="--c: @row.Course.Color">
             <div class="csr-head">
-                <span class="csr-icon">@row.Course.Icon</span>
+                <Icon Class="csr-icon" Glyph="@row.Course.Icon" />
                 <span class="csr-name">@row.Course.Name</span>
                 @* Right-hand group in its own wrapper (instead of margin-left:auto on .csr-badge as
                    in the sibling cards), so the ECTS ring still sits on the right even without a badge/grade. *@

@@ -23,7 +23,7 @@
         <h1>@T.Stats</h1>
         <p>@T.Subtitle</p>
         <div class="stats-header-actions">
-            <a class="wrapped-trigger-btn" href="/wrapped">🎉 @T.WrappedButton</a>
+            <a class="wrapped-trigger-btn" href="/wrapped"><Icon Glyph="🎉" /> @T.WrappedButton</a>
             <ReportExportLink />
         </div>
     </div>
@@ -105,7 +105,7 @@
                 NoSessionText="@T.NoSession" LessText="@T.Less" MoreText="@T.More" SessionCountFormat="@T.SessionCountFormat"
                 AllCoursesText="@T.HeatmapFilterAll" CloseDetailsLabel="@T.AriaCloseDetails" />
 
-            <StatsGoalHistoryCard Label="@T.GoalHistory" Weeks="@_goalHistoryWeeks" SummaryFormat="@T.GoalHistorySummaryFormat" />
+            <StatsGoalHistoryCard Label="@T.GoalHistory" Weeks="@_goalHistoryWeeks" SummaryFormat="@T.GoalHistorySummaryFormat" MetText="@T.GoalWeekMet" MissedText="@T.GoalWeekMissed" />
 
             <StatsInactivityTrendCard Label="@T.InactivityTrend" Weeks="@_inactivityWeeks" Subtitle="@T.InactivityTrendSubtitle" />
 

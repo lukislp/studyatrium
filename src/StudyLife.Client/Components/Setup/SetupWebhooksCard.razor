@@ -41,7 +41,7 @@
                 @(_copied ? $"✓ {T.Copied}" : T.Copy)
             </button>
         </div>
-        <p class="ss-desc" style="font-weight:600">⚠️ @T.WebhooksKeyOnceHint</p>
+        <p class="ss-desc" style="font-weight:600"><Icon Glyph="⚠️" /> @T.WebhooksKeyOnceHint</p>
     }
 
     <div class="field-row" style="flex-wrap:wrap">
@@ -56,7 +56,7 @@
 {
     <ModalDialog Open="true" Title="@T.WebhooksKeyRevokeConfirmTitle" OnClose="() => _confirmingRevokeId = null" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @T.WebhooksKeyRevokeConfirmWarning</p>
+            <p><Icon Glyph="⚠️" /> @T.WebhooksKeyRevokeConfirmWarning</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirmingRevokeId = null" disabled="@_busy">

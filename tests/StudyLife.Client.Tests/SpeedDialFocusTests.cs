@@ -63,6 +63,40 @@ public class SpeedDialFocusTests : ConsentBunitTest
         }
     }
 
+    // Accessibility PR 6: the main button is a disclosure and the language list is a group of pressed buttons.
+    [Fact]
+    public async Task TheMainButtonExposesWhetherTheMenuIsOpen_AndTheLanguageListWhichOneIsChosen()
+    {
+        try
+        {
+            var cut = await RenderLayoutAsync();
+            var main = cut.WaitForElement("button.fab-main");
+            Assert.Equal("false", main.GetAttribute("aria-expanded"));
+
+            main.Click();
+            cut.WaitForElement("button.fab-action");
+            main = cut.Find("button.fab-main");
+            Assert.Equal("true", main.GetAttribute("aria-expanded"));
+            Assert.Equal("fab-actions", main.GetAttribute("aria-controls"));
+            Assert.NotEmpty(cut.FindAll("#fab-actions"));
+
+            cut.FindAll("button.fab-action")[1].Click(); // the language entry opens the list
+            cut.WaitForElement(".fab-lang-popup");
+            main = cut.Find("button.fab-main");
+            Assert.Equal("true", main.GetAttribute("aria-expanded"));
+            Assert.Equal("fab-lang-popup", main.GetAttribute("aria-controls"));
+            Assert.Equal("group", cut.Find(".fab-lang-popup").GetAttribute("role"));
+            var pressed = cut.FindAll("button.lang-option").Where(b => b.GetAttribute("aria-pressed") == "true").ToList();
+            Assert.Single(pressed);
+            Assert.True(pressed[0].ClassList.Contains("active"));
+            Assert.All(cut.FindAll(".lang-flag"), f => Assert.Equal("true", f.GetAttribute("aria-hidden")));
+        }
+        finally
+        {
+            LocalDate.Language = _language;
+        }
+    }
+
     private async Task AssertMainButtonIsTheOpenerAsync(int action)
     {
         var cut = await RenderLayoutAsync();

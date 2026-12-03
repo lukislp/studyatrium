@@ -273,12 +273,14 @@
 .exam-days { color: var(--text3); font-family: var(--font-sans, inherit); }
 
 /* Urgency color-coding: amber for due-soon (<=7 days), red for due-very-soon/overdue (<=3 days
-   or already past). Left accent bar makes the tier scannable at a glance, not just the days text. */
+   or already past). Left accent bar makes the tier scannable at a glance, not just the days text;
+   the urgent tier has the thicker bar and a bold name, so the tiers also differ without colour,
+   and each row says its tier in visually hidden text (DashboardUpcomingGoalsCard). */
 .exam-row.soon { border-left: 2px solid var(--warning); padding-left: 0.6rem; }
 .exam-row.soon .exam-name { color: var(--warning); }
 .exam-row.soon .exam-days { color: var(--warning); }
-.exam-row.urgent { border-left: 2px solid var(--danger); padding-left: 0.6rem; }
-.exam-row.urgent .exam-name { color: var(--danger); }
+.exam-row.urgent { border-left: 4px solid var(--danger); padding-left: 0.6rem; }
+.exam-row.urgent .exam-name { color: var(--danger); font-weight: 700; }
 .exam-row.urgent .exam-days { color: var(--danger); font-weight: 500; }
 
 .trend-chart { display: flex; align-items: flex-end; gap: 0.75rem; height: 100px; }

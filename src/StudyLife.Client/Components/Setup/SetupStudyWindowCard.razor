@@ -31,12 +31,12 @@
     </div>
     <div class="field">
         <label>@DaysLabel</label>
-        <div class="weekday-picker">
+        <div class="weekday-picker" role="group" aria-label="@DaysLabel">
             @foreach (var day in StudyDayDisplayOrder)
             {
                 var d = day;
-                <button type="button" class="weekday-chip @(SelectedDays.Contains(d) ? "selected" : "")"
-                        @onclick="() => OnDayToggle.InvokeAsync(d)">@StudyDayShortLabel(d)</button>
+                <ToggleButton Class="@("weekday-chip " + (SelectedDays.Contains(d) ? "selected" : ""))" Pressed="SelectedDays.Contains(d)"
+                              OnClick="@(() => OnDayToggle.InvokeAsync(d))">@StudyDayShortLabel(d)</ToggleButton>
             }
         </div>
     </div>

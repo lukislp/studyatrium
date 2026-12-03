@@ -65,7 +65,7 @@
 {
     <ModalDialog Open="true" Title="@T.PushDevicesConfirmTitle" OnClose="() => _confirmDeleteDevice = null" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @string.Format(T.PushDevicesConfirmWarning ?? "", FriendlyLabel(confirmDevice.UserAgent))</p>
+            <p><Icon Glyph="⚠️" /> @string.Format(T.PushDevicesConfirmWarning ?? "", FriendlyLabel(confirmDevice.UserAgent))</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirmDeleteDevice = null" disabled="@_deleting">

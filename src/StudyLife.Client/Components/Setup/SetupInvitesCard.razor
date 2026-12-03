@@ -35,7 +35,7 @@
                 @(_copied ? $"✓ {T.Copied}" : T.Copy)
             </button>
         </div>
-        <p class="ss-desc" style="font-weight:600">⚠️ @T.InvitesOnceHint</p>
+        <p class="ss-desc" style="font-weight:600"><Icon Glyph="⚠️" /> @T.InvitesOnceHint</p>
     }
 
     <button type="button" class="btn-secondary" @onclick="Generate" disabled="@_busy">

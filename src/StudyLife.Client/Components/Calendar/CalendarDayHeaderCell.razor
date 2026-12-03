@@ -3,7 +3,7 @@
   SPDX-License-Identifier: AGPL-3.0-only
 *@
 @inject TimeProvider Clock
-<div class="cal-day-header-cell @(IsToday ? "today" : "") @(IsPast ? "past" : "")">
+<div class="cal-day-header-cell @(IsToday ? "today" : "") @(IsPast ? "past" : "")" aria-current="@(IsToday ? "date" : null)">
     <div class="day-name">@LocalDate.Weekday(Date, true)</div>
     <div class="day-num @(IsToday ? "today-dot" : "")">@Date.Day</div>
 </div>

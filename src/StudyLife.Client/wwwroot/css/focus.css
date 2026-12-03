@@ -94,14 +94,18 @@
     margin-top: 1rem;
 }
 
+/* The three states differ in shape as well as colour (WCAG 1.4.1): a round that is still to come is
+   a hollow ring, a finished one a filled dot, the current one a longer filled pill. The state is
+   also spoken (FocusTimerDisplay: "Round 2 of 4"). */
 .round-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--border2);
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--text3);
     transition: var(--transition);
 }
-.round-dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.round-dot.active { width: 20px; border-radius: 4px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 .round-dot.done { background: var(--text3); }
 
 /* Groups the timer buttons and the ambient-sound toggle into one row instead of two stacked

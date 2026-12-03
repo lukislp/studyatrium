@@ -4,21 +4,23 @@
 *@
 @using StudyLife.Client.Models
 
-<div class="mode-switcher">
+<div class="mode-switcher" role="group" aria-label="@Label">
     @foreach (var mode in Modes)
     {
         var m = mode;
-        <button class="mode-opt @(CurrentModeId == m.Id ? "active" : "")"
-                @onclick="() => OnSelectMode.InvokeAsync(m)" style="--mg1: @m.GradientFrom; --mg2: @m.GradientTo">
-            <span class="mo-emoji">@m.Emoji</span>
+        <ToggleButton Class="@("mode-opt " + (CurrentModeId == m.Id ? "active" : ""))" Pressed="CurrentModeId == m.Id"
+                      OnClick="@(() => OnSelectMode.InvokeAsync(m))" style="@($"--mg1: {m.GradientFrom}; --mg2: {m.GradientTo}")">
+            <Icon Class="mo-emoji" Glyph="@m.Emoji" />
             <span class="mo-name">@m.Name</span>
             <span class="mo-time">@m.FocusMinutes'</span>
-        </button>
+        </ToggleButton>
     }
 </div>
 
 @code {
     [Parameter] public List<TimerMode> Modes { get; set; } = new();
     [Parameter] public int? CurrentModeId { get; set; }
+    /// <summary>The accessible name of the group (what is being chosen).</summary>
+    [Parameter] public string Label { get; set; } = "";
     [Parameter] public EventCallback<TimerMode> OnSelectMode { get; set; }
 }

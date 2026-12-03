@@ -7,7 +7,7 @@
     @if (Course != null)
     {
         <div class="next-course" style="--c: @Course.Color">
-            <div class="nc-icon">@Course.Icon</div>
+            <div class="nc-icon" aria-hidden="true">@Course.Icon</div>
             <div class="nc-info">
                 <div class="nc-name">@Course.Name</div>
                 <div class="nc-time">@Hint</div>

@@ -17,7 +17,7 @@
 
 <div class="wrapped-page">
     <div class="wrapped-page-header">
-        <a class="wrapped-back-link" href="/auswertung">← @T.BackLink</a>
+        <a class="wrapped-back-link" href="/auswertung"><Icon Glyph="←" /> @T.BackLink</a>
         <h1>@T.HeaderTitle</h1>
         <p class="wrapped-period">@string.Format(T.PeriodFormat, LocalDate.Short(_periodStart), LocalDate.Short(_periodEnd))</p>
     </div>
@@ -53,7 +53,7 @@
             {
                 <div class="wrapped-slide" style="background: linear-gradient(135deg, @(_topCourse.Color), #1a1a2e)">
                     <div class="wrapped-slide-label">@T.TopCourseLabel</div>
-                    <div class="wrapped-slide-icon">@_topCourse.Icon</div>
+                    <div class="wrapped-slide-icon" aria-hidden="true">@_topCourse.Icon</div>
                     <div class="wrapped-slide-value">@_topCourse.Name</div>
                     <div class="wrapped-slide-sub">@FormatHours(_topCourse.Hours)</div>
                 </div>

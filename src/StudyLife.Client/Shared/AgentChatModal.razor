@@ -49,12 +49,9 @@
         }
         else
         {
-            <div class="acm-tabs">
-                <button type="button" class="acm-tab @(_mode == Mode.Chat ? "active" : "")" @onclick="() => _mode = Mode.Chat">@T.TabChat</button>
-                <button type="button" class="acm-tab @(_mode == Mode.Agent ? "active" : "")" @onclick="() => _mode = Mode.Agent">@T.TabAgent</button>
-            </div>
-
-            @if (_mode == Mode.Chat)
+            <Tabs Items="ModeTabs" Selected="@ModeId" SelectedChanged="SetMode" AriaLabel="@T.TabsLabel" IdPrefix="acm"
+                  ListClass="acm-tabs" TabClass="acm-tab" PanelClass="acm-panel">
+            @if (context == "chat")
             {
                 <div class="acm-messages" id="acm-messages" aria-busy="@(_chatStreaming ? "true" : "false")">
                     @if (_chatMessages.Count == 0)
@@ -131,6 +128,7 @@
                     </button>
                 </div>
             }
+            </Tabs>
         }
     </div>
 </ModalDialog>
@@ -159,6 +157,10 @@
     private bool _activating;
     private string? _activateError;
     private Mode _mode = Mode.Chat;
+
+    private IReadOnlyList<TabItem> ModeTabs => [new("chat", T.TabChat), new("agent", T.TabAgent)];
+    private string ModeId => _mode == Mode.Agent ? "agent" : "chat";
+    private void SetMode(string id) => _mode = id == "agent" ? Mode.Agent : Mode.Chat;
 
     private readonly List<AiChatMessageDto> _chatMessages = new();
     private string _chatInput = "";

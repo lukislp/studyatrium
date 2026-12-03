@@ -51,7 +51,7 @@
     @if (_hasKey)
     {
         <p class="ss-desc" style="font-weight:600">
-            ✅ @T.Enabled — @string.Format(T.AiKeyActiveSince ?? "", _createdAt is { } created ? LocalDate.DateAndTime(created.ToLocalTime()) : "")
+            <Icon Glyph="✅" /> @T.Enabled — @string.Format(T.AiKeyActiveSince ?? "", _createdAt is { } created ? LocalDate.DateAndTime(created.ToLocalTime()) : "")
         </p>
         <div class="toggle-row" style="gap:0.75rem;flex-wrap:wrap">
             <button type="button" class="btn-secondary" @onclick="Reconnect" disabled="@_busy">
@@ -76,7 +76,7 @@
 {
     <ModalDialog Open="true" Title="@TC.WithdrawButton" OnClose="() => _confirmingWithdraw = false" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @TC.WithdrawConfirmWarning</p>
+            <p><Icon Glyph="⚠️" /> @TC.WithdrawConfirmWarning</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirmingWithdraw = false" disabled="@_busy">
@@ -93,7 +93,7 @@
 {
     <ModalDialog Open="true" Title="@T.AiKeyDisableConfirmTitle" OnClose="() => _confirmingDisable = false" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @T.AiKeyDisableConfirmWarning</p>
+            <p><Icon Glyph="⚠️" /> @T.AiKeyDisableConfirmWarning</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirmingDisable = false" disabled="@_busy">

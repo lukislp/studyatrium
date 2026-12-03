@@ -77,7 +77,7 @@
                     @foreach (var c in _data.ActiveCourses)
                     {
                         <div class="progress-share-course" style="--course-color:@c.Color">
-                            <span class="progress-share-course-icon">@c.Icon</span>
+                            <Icon Class="progress-share-course-icon" Glyph="@c.Icon" />
                             <div class="progress-share-course-info">
                                 <div class="progress-share-course-name">@c.Name</div>
                                 <div class="progress-share-course-track">

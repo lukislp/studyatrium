@@ -18,7 +18,7 @@
                         @LocalDate.Time(s.StartTime) – @LocalDate.Time(s.EndTime)
                         @if (s.RecurrenceGroupId != null)
                         {
-                            <span class="sr-recurring" title="@RecurringHint">🔁</span>
+                            <span class="sr-recurring" title="@RecurringHint"><Icon Glyph="🔁" Label="@RecurringHint" /></span>
                         }
                     </div>
                     <div class="sr-name">@s.CourseName</div>
@@ -27,7 +27,7 @@
                         <div class="sr-topic">@s.Topic</div>
                     }
                 </div>
-                <div class="sr-status">@(IsDone(s) ? "✓" : IsActive(s) ? "▶" : "")</div>
+                <div class="sr-status">@if (IsDone(s)) {<Icon Glyph="✓" Label="@DoneText" />} else if (IsActive(s)) {<Icon Glyph="▶" Label="@ActiveText" />}</div>
             </div>
         }
     }
@@ -43,6 +43,9 @@
     [Parameter] public string RecurringHint { get; set; } = "";
     [Parameter] public string EmptyText { get; set; } = "";
     [Parameter] public string AddLinkText { get; set; } = "";
+    /// <summary>The state of a row in words for screen readers (the row shows a glyph and a colour).</summary>
+    [Parameter] public string DoneText { get; set; } = "";
+    [Parameter] public string ActiveText { get; set; } = "";
 
     private bool IsActive(StudySession s) => s.StartTime <= Clock.LocalNow() && s.EndTime >= Clock.LocalNow();
 

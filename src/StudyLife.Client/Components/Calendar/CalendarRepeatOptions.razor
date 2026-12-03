@@ -35,7 +35,7 @@
                     @foreach (var day in WeekdayOrder)
                     {
                         var d = day;
-                        <button type="button" class="weekday-chip @(RepeatWeekdays.Contains(d) ? "selected" : "")" @onclick="() => OnToggleWeekday.InvokeAsync(d)">@WeekdayShortLabel(d)</button>
+                        <ToggleButton Class="@("weekday-chip " + (RepeatWeekdays.Contains(d) ? "selected" : ""))" Pressed="RepeatWeekdays.Contains(d)" OnClick="@(() => OnToggleWeekday.InvokeAsync(d))">@WeekdayShortLabel(d)</ToggleButton>
                     }
                 </div>
             </div>

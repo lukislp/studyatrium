@@ -28,21 +28,21 @@
     @if (_showInactivityNudge)
     {
         <div class="quota-hint dash-inactivity-banner">
-            ⏳ @Plural.Format(T.InactivityNudgeText, _daysSinceLastSession) <a href="/calendar">@T.PlanNowLink</a>
+            <Icon Glyph="⏳" /> @Plural.Format(T.InactivityNudgeText, _daysSinceLastSession) <a href="/calendar">@T.PlanNowLink</a>
         </div>
     }
 
     @if (_showAnomalyHint)
     {
         <div class="quota-hint dash-anomaly-banner">
-            📉 @string.Format(T.AnomalyHintText ?? "", _anomalyPercentVsBaseline) <a href="/calendar">@T.PlanNowLink</a>
+            <Icon Glyph="📉" /> @string.Format(T.AnomalyHintText ?? "", _anomalyPercentVsBaseline) <a href="/calendar">@T.PlanNowLink</a>
         </div>
     }
 
     @if (_showBackupStalenessHint)
     {
         <div class="quota-hint dash-backup-banner">
-            💾 @(_backupNeverDownloaded ? (T.BackupNeverDownloadedText ?? "") : string.Format(T.BackupStaleText ?? "", _daysSinceLastBackup)) <a href="/setup">@T.BackupDownloadLink</a>
+            <Icon Glyph="💾" /> @(_backupNeverDownloaded ? (T.BackupNeverDownloadedText ?? "") : string.Format(T.BackupStaleText ?? "", _daysSinceLastBackup)) <a href="/setup">@T.BackupDownloadLink</a>
         </div>
     }
 
@@ -54,7 +54,7 @@
         }
         else
         {
-            <DashboardTodaySessionsCard Label="@T.TodaySessionsLabel" Sessions="@_todaySessions" RecurringHint="@T.RecurringSessionHint" EmptyText="@T.NoSessionsPlannedToday" AddLinkText="@T.AddOneLink" />
+            <DashboardTodaySessionsCard Label="@T.TodaySessionsLabel" Sessions="@_todaySessions" RecurringHint="@T.RecurringSessionHint" EmptyText="@T.NoSessionsPlannedToday" AddLinkText="@T.AddOneLink" DoneText="@T.TodaySessionDone" ActiveText="@T.TodaySessionActive" />
 
             <DashboardNextSessionCard ActiveSession="@_activeSession" UpcomingSession="@_upcomingSession" NowLabel="@T.NowLabel" UpNextLabel="@T.UpNextLabel" UntilTimeFormat="@T.UntilTime" StartsAtFormat="@T.StartsAt" EnterFocusText="@T.EnterFocus" AllClearForNowText="@T.AllClearForNow" PlanASessionText="@T.PlanASession" />
         }
@@ -86,11 +86,11 @@
                             @_streak
                             @if (_streak > 0 && _streak >= _longestStreak)
                             {
-                                <span class="streak-flame streak-flame-record" title="@T.StreakNewRecord">🔥</span>
+                                <span class="streak-flame streak-flame-record" title="@T.StreakNewRecord"><Icon Glyph="🔥" Label="@T.StreakNewRecord" /></span>
                             }
                             else if (_longestStreak > 0 && _streak > 0 && _streak >= _longestStreak - 2)
                             {
-                                <span class="streak-flame streak-flame-close" title="@T.StreakAlmostRecord">🔥</span>
+                                <span class="streak-flame streak-flame-close" title="@T.StreakAlmostRecord"><Icon Glyph="🔥" Label="@T.StreakAlmostRecord" /></span>
                             }
                         </div>
                         <div class="stat-key">@T.DayStreakUnit</div>
@@ -112,7 +112,7 @@
                 @foreach (var c in _courses)
                 {
                     <div class="course-pill" style="--c: @c.Color">
-                        <span class="cp-icon">@c.Icon</span>
+                        <Icon Class="cp-icon" Glyph="@c.Icon" />
                         <span class="cp-name">@c.Code</span>
                         @if (_courseTags.TryGetValue(c.Id, out var tag) && !string.IsNullOrWhiteSpace(tag))
                         {
@@ -154,7 +154,7 @@
         }
         else
         {
-            <DashboardUpcomingGoalsCard Label="@T.UpcomingCourseGoals" Goals="@_upcomingGoals" InDaysFormat="@T.InDays" OverdueByDaysFormat="@T.OverdueByDays" EmptyText="@T.NoOpenCourseGoals" SetAGoalText="@T.SetAGoal" />
+            <DashboardUpcomingGoalsCard Label="@T.UpcomingCourseGoals" Goals="@_upcomingGoals" InDaysFormat="@T.InDays" OverdueByDaysFormat="@T.OverdueByDays" EmptyText="@T.NoOpenCourseGoals" SetAGoalText="@T.SetAGoal" UrgentText="@T.GoalUrgencyUrgent" SoonText="@T.GoalUrgencySoon" />
 
             <!-- EctsEarned/EctsTotal/AverageGrade are ready as soon as the goals group (phase 3)
                  completes; ForecastText additionally guards phase 5 (achievements/heavy history) -
@@ -188,7 +188,7 @@
         {
             <DashboardCourseDonutCard Label="@T.CourseFocus30Days" Slices="@_miniDonutSlices" Gradient="@_miniDonutGradient" TotalHours="@_miniDonutTotalHours" EmptyText="@T.NoCompletedSessions30Days" StatsLinkHint="@T.CourseFocusOpenStatsHint" />
 
-            <DashboardTodayRingCard Label="@T.TodayRingLabel" RingPercent="@_todayRingPercent" HoursLabel="@_todayHoursLabel" TargetLabel="@(string.Format(T.OfTarget ?? "", LocalNumber.Localize(_dailyTargetLabel)))" StreakStrip="@_streakStrip" Exceeded="_todayRingExceeded" ExceededHint="@T.TodayRingExceededHint" />
+            <DashboardTodayRingCard Label="@T.TodayRingLabel" RingPercent="@_todayRingPercent" HoursLabel="@_todayHoursLabel" TargetLabel="@(string.Format(T.OfTarget ?? "", LocalNumber.Localize(_dailyTargetLabel)))" StreakStrip="@_streakStrip" Exceeded="_todayRingExceeded" ExceededHint="@T.TodayRingExceededHint" StudiedText="@T.StreakDayStudied" NotStudiedText="@T.StreakDayNotStudied" TodayText="@T.StreakDayToday" />
 
             <DashboardRecentSessionsCard Label="@T.RecentlyCompleted" Sessions="@_recentSessions" EmptyText="@T.NoCompletedSessionsYet" />
 
@@ -213,7 +213,7 @@
         }
         else
         {
-            <DashboardAchievementsCard HeaderText="@(string.Format(T.AchievementsUnlockedCount ?? "", _achievementsUnlocked, _achievements.Count))" Achievements="@_achievements" />
+            <DashboardAchievementsCard HeaderText="@(string.Format(T.AchievementsUnlockedCount ?? "", _achievementsUnlocked, _achievements.Count))" Achievements="@_achievements" UnlockedText="@T.AchievementUnlocked" LockedText="@T.AchievementLocked" />
         }
 
         @if (_goalsLoading)

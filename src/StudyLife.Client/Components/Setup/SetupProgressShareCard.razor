@@ -64,7 +64,7 @@
 {
     <ModalDialog Open="true" Title="@T.ProgressShareRegenerateConfirmTitle" OnClose="() => _confirming = false" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @T.ProgressShareRegenerateConfirmWarning</p>
+            <p><Icon Glyph="⚠️" /> @T.ProgressShareRegenerateConfirmWarning</p>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-secondary" @onclick="() => _confirming = false" disabled="@_regenerating">

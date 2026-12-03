@@ -11,15 +11,15 @@
     <!-- Session Reminder Minutes -->
     <div class="field" style="margin-bottom:0.75rem">
         <label>@SessionReminderMinutesLabel</label>
-        <div class="weekday-picker">
+        <div class="weekday-picker" role="group" aria-label="@SessionReminderMinutesLabel">
             @foreach (var value in SessionReminderPresets)
             {
                 var v = value;
                 var isSelected = ParsedSessionMinutes.Contains(v);
-                <button type="button" class="weekday-chip @(isSelected ? "selected" : "")"
-                        @onclick="() => OnSessionMinuteToggle(v)">
+                <ToggleButton Class="@("weekday-chip " + (isSelected ? "selected" : ""))" Pressed="isSelected"
+                              OnClick="@(() => OnSessionMinuteToggle(v))">
                     @GetSessionMinuteLabel(v)
-                </button>
+                </ToggleButton>
             }
         </div>
         @if (UnrecognizedSessionValues.Count > 0)
@@ -31,15 +31,15 @@
     <!-- Course Goal Reminder Days -->
     <div class="field" style="margin-bottom:0.75rem">
         <label>@CourseGoalReminderDaysLabel</label>
-        <div class="weekday-picker">
+        <div class="weekday-picker" role="group" aria-label="@CourseGoalReminderDaysLabel">
             @foreach (var value in CourseGoalPresets)
             {
                 var v = value;
                 var isSelected = ParsedCourseGoalDays.Contains(v);
-                <button type="button" class="weekday-chip @(isSelected ? "selected" : "")"
-                        @onclick="() => OnCourseGoalDayToggle(v)">
+                <ToggleButton Class="@("weekday-chip " + (isSelected ? "selected" : ""))" Pressed="isSelected"
+                              OnClick="@(() => OnCourseGoalDayToggle(v))">
                     @GetCourseGoalDayLabel(v)
-                </button>
+                </ToggleButton>
             }
         </div>
         @if (UnrecognizedCourseGoalValues.Count > 0)

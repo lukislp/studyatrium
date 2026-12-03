@@ -16,7 +16,7 @@
             {
                 var m = mode;
                 <div class="custom-mode-row">
-                    <span class="cm-emoji">@m.Emoji</span>
+                    <Icon Class="cm-emoji" Glyph="@m.Emoji" />
                     <span class="cm-name">@m.Name</span>
                     <span class="cm-meta">@m.FocusMinutes' / @m.BreakMinutes' × @m.Rounds</span>
                     <button type="button" class="cm-delete" aria-label="@DeleteLabel" @onclick="() => OnDelete.InvokeAsync(m.Id)">✕</button>

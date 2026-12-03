@@ -21,7 +21,7 @@
     <CalendarHeader WeekLabel="@_weekLabel"
                     TodayText="@T.Today"
                     NewSessionText="@T.NewSession"
-                    ViewMode="@_viewMode"
+                    ViewMode="@_viewMode" ViewSwitchLabel="@T.ViewSwitchLabel"
                     WeekViewText="@T.WeekViewLabel"
                     DayViewText="@T.DayViewLabel"
                     PrevWeekLabel="@T.AriaPreviousWeek"
@@ -38,14 +38,14 @@
                     OnHeaderTouchEnd="OnHeaderTouchEnd" />
 
     <div class="cal-import-row no-print">
-        <button type="button" class="btn-secondary" @onclick="OpenImportModal">📥 @T.ImportIcsButton</button>
-        <button type="button" class="btn-secondary" @onclick="OpenTemplatesModal">📑 @T.TemplatesButton</button>
-        <a class="btn-secondary" href="/weekplan">🖨️ @T.WeekPlanLinkButton</a>
+        <button type="button" class="btn-secondary" @onclick="OpenImportModal"><Icon Glyph="📥" /> @T.ImportIcsButton</button>
+        <button type="button" class="btn-secondary" @onclick="OpenTemplatesModal"><Icon Glyph="📑" /> @T.TemplatesButton</button>
+        <a class="btn-secondary" href="/weekplan"><Icon Glyph="🖨️" /> @T.WeekPlanLinkButton</a>
     </div>
 
     <CalendarFilterRow SearchQuery="@_searchQuery"
                         SearchQueryChanged="@(v => _searchQuery = v)"
-                        SearchPlaceholder="@T.SearchSessionsPlaceholder"
+                        SearchPlaceholder="@T.SearchSessionsPlaceholder" PillsLabel="@T.CourseFilterLabel"
                         Courses="_courses"
                         HiddenCourseIds="_hiddenCourseIds"
                         Goals="_goals"
@@ -164,7 +164,7 @@
             <div class="field field-save-template">
                 @if (!_showSaveAsTemplateForm)
                 {
-                    <button type="button" class="btn-secondary btn-sm" @onclick="ToggleSaveAsTemplateForm">💾 @T.SaveAsTemplateButton</button>
+                    <button type="button" class="btn-secondary btn-sm" @onclick="ToggleSaveAsTemplateForm"><Icon Glyph="💾" /> @T.SaveAsTemplateButton</button>
                 }
                 else
                 {
@@ -250,7 +250,7 @@
                                 <div class="import-review-time">@($"{LocalDate.Weekday(c.Event.StartTime, true)}, {LocalDate.DateAndTime(c.Event.StartTime)}") – @LocalDate.Time(c.Event.EndTime)</div>
                                 @if (c.Event.HasUnexpandedRecurrence)
                                 {
-                                    <div class="import-review-warning">⚠️ @T.ImportRecurrenceWarning</div>
+                                    <div class="import-review-warning"><Icon Glyph="⚠️" /> @T.ImportRecurrenceWarning</div>
                                 }
                             </div>
                             <select class="select" aria-label="@T.Course" @bind="c.CourseId" disabled="@(!c.Selected)">

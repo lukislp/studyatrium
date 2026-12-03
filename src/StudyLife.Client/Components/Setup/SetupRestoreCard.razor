@@ -24,7 +24,7 @@
 
     @if (_pending)
     {
-        <p class="ss-desc" style="color:var(--warning);font-weight:600">⚠️ @T.RestorePendingBanner</p>
+        <p class="ss-desc" style="color:var(--warning);font-weight:600"><Icon Glyph="⚠️" /> @T.RestorePendingBanner</p>
         @if (_staged)
         {
             <p class="ss-desc">@T.RestoreStagedMessage</p>
@@ -62,7 +62,7 @@
 {
     <ModalDialog Open="true" Title="@T.RestoreConfirmTitle" OnClose="CloseConfirmModal" CloseOnBackdrop="true">
         <div class="modal-body">
-            <p>⚠️ @string.Format(T.RestoreConfirmWarning ?? "", _selectedFile.Name)</p>
+            <p><Icon Glyph="⚠️" /> @string.Format(T.RestoreConfirmWarning ?? "", _selectedFile.Name)</p>
             @* Reactive second step: the password field only appears after the server has
                reported this upload as encrypted via encrypted:true - most restores are
                unencrypted and never need to see it. *@
