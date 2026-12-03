@@ -12,7 +12,7 @@
    blocks that stand in for one section. The blocks render at once, before the text table is
    loaded: the placeholder must paint on the very first frame. *@
 <div class="sl-skeleton-region" aria-busy="true">
-    @if (!string.IsNullOrEmpty(T.Loading))
+    @if (Announce && !string.IsNullOrEmpty(T.Loading))
     {
         <span class="visually-hidden" role="status">@T.Loading</span>
     }
@@ -24,6 +24,10 @@
 
     /// <summary>The skeleton block(s) that stand in for the section.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Speak "Loading..." for this region. A page with several regions at once (Stats) lets
+    /// only its largest one announce; the others stay aria-busy but silent.</summary>
+    [Parameter] public bool Announce { get; set; } = true;
 
     protected override async Task OnInitializedAsync() =>
         T = await I18nText.GetTextTableAsync<I18nText.SharedText>(this);

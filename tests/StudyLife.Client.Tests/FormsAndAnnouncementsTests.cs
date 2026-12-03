@@ -417,4 +417,17 @@ public class SkeletonRegionTests : ConsentBunitTest
         Assert.Contains("visually-hidden", status.ClassList);
         Assert.All(cut.FindAll(".sl-skeleton"), block => Assert.Equal("true", block.GetAttribute("aria-hidden")));
     }
+
+    [Fact]
+    public void ARegionWithAnnounceOff_IsBusyButHasNoStatusText()
+    {
+        Services.AddI18nText();
+
+        var cut = Render<SkeletonRegion>(p => p
+            .Add(c => c.Announce, false)
+            .AddChildContent("<div class=\"sl-skeleton\" aria-hidden=\"true\"></div>"));
+
+        Assert.Equal("true", cut.Find(".sl-skeleton-region").GetAttribute("aria-busy"));
+        Assert.Empty(cut.FindAll("[role=status]"));
+    }
 }
