@@ -10,8 +10,8 @@
 # from the Tailscale proxy before anything reaches the pods. docs/SCALING.md, "Public path for the
 # Alexa voice bridge (Tailscale Funnel)", has the reasons per path, the checks and the cut-over.
 #
-# It sits next to the old skill's funnel (studylife-alexa repo, k8s/05-tailscale-funnel.yaml),
-# which is untouched and goes away at the cut-over; this one stays.
+# It replaced the old skill's funnel (studylife-alexa repo), which was removed at the cut-over on
+# 2026-12-03.
 #
 # Same mechanism as the add-on funnels (studylife-mcp k8s/07-tailscale-funnel.yaml): the operator's
 # default proxy tag (tag:k8s) has no "funnel" capability in the tailnet policy, so this Ingress moves
