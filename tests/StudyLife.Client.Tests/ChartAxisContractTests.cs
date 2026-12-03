@@ -109,9 +109,9 @@ public class ChartAxisContractTests
     }
 
     [Fact]
-    public void The_ects_plan_chart_scrolls_in_the_shared_wrapper_with_padded_edges()
+    public async Task The_ects_plan_chart_scrolls_in_the_shared_wrapper_with_padded_edges()
     {
-        using var ctx = new BunitContext();
+        await using var ctx = new BunitContext().AddChartText();
 
         var cut = ctx.Render<StatsEctsPlanCard>(p => p
             .Add(c => c.Points,
@@ -125,10 +125,10 @@ public class ChartAxisContractTests
     }
 
     [Fact]
-    public void The_weekly_trend_charts_scroll_in_the_shared_wrapper()
+    public async Task The_weekly_trend_charts_scroll_in_the_shared_wrapper()
     {
         var monday = new DateTime(2026, 9, 28);
-        using var ctx = new BunitContext();
+        await using var ctx = new BunitContext().AddChartText();
 
         var productivity = ctx.Render<StatsProductivityScoreCard>(p => p
             .Add(c => c.Weeks, [new StatsProductivityScoreCard.WeekPoint(monday, "28.09.", 80)]));

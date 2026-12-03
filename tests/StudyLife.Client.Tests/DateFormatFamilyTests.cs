@@ -26,10 +26,10 @@ public class DateFormatFamilyTests : IDisposable
     [Theory]
     [InlineData("en", "28/09")]
     [InlineData("de", "28.09")]
-    public void The_dashboard_trend_axis_formats_the_raw_week_start(string language, string expected)
+    public async Task The_dashboard_trend_axis_formats_the_raw_week_start(string language, string expected)
     {
         LocalDate.Language = language;
-        using var ctx = new BunitContext();
+        await using var ctx = new BunitContext().AddChartText();
 
         var cut = ctx.Render<DashboardTrendChart>(p => p
             .Add(c => c.Weeks, [new DashboardTrendChart.WeekTrend(Monday, "28.09", 4, 50, false)]));
@@ -38,10 +38,10 @@ public class DateFormatFamilyTests : IDisposable
     }
 
     [Fact]
-    public void The_dashboard_trend_axis_keeps_the_server_label_without_a_raw_date()
+    public async Task The_dashboard_trend_axis_keeps_the_server_label_without_a_raw_date()
     {
         LocalDate.Language = "en";
-        using var ctx = new BunitContext();
+        await using var ctx = new BunitContext().AddChartText();
 
         var cut = ctx.Render<DashboardTrendChart>(p => p
             .Add(c => c.Weeks, [new DashboardTrendChart.WeekTrend(null, "28.09", 4, 50, false)]));
@@ -52,10 +52,10 @@ public class DateFormatFamilyTests : IDisposable
     [Theory]
     [InlineData("en", "05/26")]
     [InlineData("de", "05.26")]
-    public void The_ects_plan_axis_uses_the_month_year_of_the_ui_language(string language, string expected)
+    public async Task The_ects_plan_axis_uses_the_month_year_of_the_ui_language(string language, string expected)
     {
         LocalDate.Language = language;
-        using var ctx = new BunitContext();
+        await using var ctx = new BunitContext().AddChartText();
 
         var cut = ctx.Render<StatsEctsPlanCard>(p => p
             .Add(c => c.Points, [new StatsEctsPlanCard.PlanPoint(new DateTime(2026, 5, 1), "05.26", 5, 20, 10, 40)]));
@@ -66,10 +66,10 @@ public class DateFormatFamilyTests : IDisposable
     [Theory]
     [InlineData("en", "28/09")]
     [InlineData("de", "28.09.")]
-    public void The_weekly_stats_axes_use_day_month_of_the_ui_language(string language, string expected)
+    public async Task The_weekly_stats_axes_use_day_month_of_the_ui_language(string language, string expected)
     {
         LocalDate.Language = language;
-        using var ctx = new BunitContext();
+        await using var ctx = new BunitContext().AddChartText();
 
         var productivity = ctx.Render<StatsProductivityScoreCard>(p => p
             .Add(c => c.Weeks, [new StatsProductivityScoreCard.WeekPoint(Monday, "28.09.", 80)]));

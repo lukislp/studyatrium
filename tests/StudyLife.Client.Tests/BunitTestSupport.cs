@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Toolbelt.Blazor.Extensions.DependencyInjection;
 using I18nTextService = Toolbelt.Blazor.I18nText.I18nText;
 
 namespace StudyLife.Client.Tests;
@@ -52,6 +53,16 @@ internal static class BunitTestSupport
         Task.WaitAll(TextTableTypes
             .Select(t => (Task)GetTextTable.MakeGenericMethod(t).Invoke(service, [owner])!)
             .ToArray());
+    }
+
+    /// <summary>Registers what a chart card needs: its ChartFigure injects the I18nText loader (the text table of the
+    /// summary and the column titles). Without a browser the table stays empty, so the figure shows the keys.
+    /// The loader is disposed asynchronously, so a test that uses this context is `await using` and async.</summary>
+    internal static BunitContext AddChartText(this BunitContext ctx)
+    {
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddI18nText();
+        return ctx;
     }
 
     /// <summary>Renders a component after the texts are loaded, so it never re-renders on its own just to

@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Graphique de {0} valeurs. Plus haute : {1}, {2}. Plus basse : {3}, {4}. Le tableau ci-dessous énumère chaque valeur.",
+  "ColumnItem": "Élément",
+  "ColumnValue": "Valeur",
+  "ColumnDate": "Date",
+  "ColumnWeek": "Semaine",
+  "ColumnMonth": "Mois",
+  "ColumnWeekday": "Jour de la semaine",
+  "ColumnTimeOfDay": "Moment de la journée",
+  "ColumnCourse": "Cours",
+  "ColumnCourses": "Cours",
+  "ColumnHours": "Heures",
+  "ColumnSessions": "Sessions",
+  "ColumnGrade": "Note",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Notes",
+  "ColumnActual": "Réel",
+  "ColumnTarget": "Objectif",
+  "PickDay": "Afficher les détails d’un jour",
+  "PickSlot": "Afficher les détails d’un créneau horaire",
+  "PickHour": "Heure"
+}

@@ -8,54 +8,62 @@
     @if (DistinctCourses.Count > 0)
     {
         <div class="heatmap-filter-chips">
-            <button type="button" class="heatmap-chip @(_filterCourse == null ? "active" : "")" @onclick="() => _filterCourse = null">@AllCoursesText</button>
+            <ToggleButton Class="@("heatmap-chip mark-on " + (_filterCourse == null ? "active" : ""))" Pressed="_filterCourse == null" OnClick="@(() => _filterCourse = null)">@AllCoursesText</ToggleButton>
             @foreach (var course in DistinctCourses)
             {
-                <button type="button" class="heatmap-chip @(_filterCourse == course.Name ? "active" : "")"
-                        style="--chip-c: @course.Color" @onclick="() => ToggleFilter(course.Name)">
+                <ToggleButton Class="@("heatmap-chip mark-on " + (_filterCourse == course.Name ? "active" : ""))" Pressed="_filterCourse == course.Name"
+                        style="@($"--chip-c: {course.Color}")" OnClick="@(() => ToggleFilter(course.Name))">
                     <span class="heatmap-chip-swatch" style="background:@course.Color"></span>@course.Name
-                </button>
+                    </ToggleButton>
             }
         </div>
     }
-    <div class="heatmap-wrap" id="heatmap-scroll">
-        <div class="heatmap-months">
-            @foreach (var label in MonthLabels)
-            {
-                <span class="heatmap-month">@label</span>
-            }
-        </div>
-        <div class="heatmap">
-            @foreach (var week in Weeks)
-            {
-                <div class="heatmap-week">
-                    @foreach (var day in week)
-                    {
-                        @if (day.Level < 0)
+    <ChartFigure Title="@Label" Points="@DayPoints" Table="@DayTable">
+        <div class="heatmap-wrap" id="heatmap-scroll">
+            <div class="heatmap-months">
+                @foreach (var label in MonthLabels)
+                {
+                    <span class="heatmap-month">@label</span>
+                }
+            </div>
+            <div class="heatmap">
+                @foreach (var week in Weeks)
+                {
+                    <div class="heatmap-week">
+                        @foreach (var day in week)
                         {
-                            <div class="heatmap-day future"></div>
+                            @if (day.Level < 0)
+                            {
+                                <div class="heatmap-day future"></div>
+                            }
+                            else
+                            {
+                                <div class="heatmap-day pickable level-@EffectiveLevel(day) @(_selectedDay == day ? "selected" : "")"
+                                        title="@LocalDate.Short(day.Date): @HoursLabelFor(EffectiveHours(day))"
+                                        @onclick="() => ToggleDay(day)"></div>
+                            }
                         }
-                        else
-                        {
-                            <button type="button" class="heatmap-day level-@EffectiveLevel(day) @(_selectedDay == day ? "selected" : "")"
-                                    title="@LocalDate.Short(day.Date): @HoursLabelFor(EffectiveHours(day))"
-                                    @onclick="() => ToggleDay(day)"></button>
-                        }
-                    }
-                </div>
-            }
+                    </div>
+                }
+            </div>
+            <div class="heatmap-legend">
+                <span>@LessText</span>
+                <div class="heatmap-day level-0"></div>
+                <div class="heatmap-day level-1"></div>
+                <div class="heatmap-day level-2"></div>
+                <div class="heatmap-day level-3"></div>
+                <div class="heatmap-day level-4"></div>
+                <span>@MoreText</span>
+            </div>
         </div>
-        <div class="heatmap-legend">
-            <span>@LessText</span>
-            <div class="heatmap-day level-0"></div>
-            <div class="heatmap-day level-1"></div>
-            <div class="heatmap-day level-2"></div>
-            <div class="heatmap-day level-3"></div>
-            <div class="heatmap-day level-4"></div>
-            <span>@MoreText</span>
-        </div>
-    </div>
+    </ChartFigure>
 
+    @if (FirstDay is { } firstDay && LastDay is { } lastDay)
+    {
+        <HeatmapDayPicker Min="@firstDay" Max="@lastDay" Value="@_selectedDay?.Date" ValueChanged="PickDate" />
+    }
+
+    <div aria-live="polite">
     @if (_selectedDay != null)
     {
         <!-- Deliberately OUTSIDE .heatmap-wrap (the horizontally scrollable grid that
@@ -65,7 +73,7 @@
         <div class="heatmap-detail">
             <div class="heatmap-detail-head">
                 <span class="heatmap-detail-date">@($"{LocalDate.Weekday(_selectedDay.Date, false)}, {LocalDate.Short(_selectedDay.Date)}")</span>
-                <button type="button" class="heatmap-detail-close" aria-label="@CloseDetailsLabel" @onclick="() => _selectedDay = null">✕</button>
+                <button type="button" class="heatmap-detail-close hit-area" aria-label="@CloseDetailsLabel" @onclick="() => _selectedDay = null">✕</button>
             </div>
             @if (_selectedDay.Courses.Count == 0)
             {
@@ -87,6 +95,7 @@
             }
         </div>
     }
+    </div>
 </div>
 
 @code {
@@ -131,6 +140,35 @@
             .ToList();
 
     private void ToggleDay(HeatDay day) => _selectedDay = _selectedDay == day ? null : day;
+
+    // The day picker (keyboard and voice) opens the same detail panel a click on the cell opens.
+    private void PickDate(DateTime? date) => _selectedDay = date is { } d ? FindDay(Weeks, d) : null;
+
+    /// <summary>The cell of a calendar day, or null for a day outside the heatmap or still in the future.</summary>
+    internal static HeatDay? FindDay(List<List<HeatDay>> weeks, DateTime date)
+    {
+        foreach (var week in weeks)
+        {
+            foreach (var day in week)
+            {
+                if (day.Level >= 0 && day.Date.Date == date.Date) return day;
+            }
+        }
+        return null;
+    }
+
+    private DateTime? FirstDay => Weeks.Count > 0 ? Weeks[0].FirstOrDefault(d => d.Level >= 0)?.Date : null;
+
+    private DateTime? LastDay => Weeks.SelectMany(w => w).LastOrDefault(d => d.Level >= 0)?.Date;
+
+    // The text alternative of the grid (the cells are only drawn): the days with study time, as the filter shows them.
+    private IEnumerable<HeatDay> StudyDays => Weeks.SelectMany(w => w).Where(d => d.Level >= 0 && EffectiveHours(d) > 0);
+
+    private IReadOnlyList<ChartPoint> DayPoints =>
+        StudyDays.Select(d => new ChartPoint(LocalDate.Short(d.Date), HoursLabelFor(EffectiveHours(d)), EffectiveHours(d))).ToList();
+
+    private ChartTable DayTable => ChartTable.Of([ChartColumn.Date, ChartColumn.Hours, ChartColumn.Sessions],
+        StudyDays.Select(d => ChartRow.Of(LocalDate.Short(d.Date), HoursLabelFor(EffectiveHours(d)), d.SessionCount.ToString())));
 
     private void ToggleFilter(string courseName) => _filterCourse = _filterCourse == courseName ? null : courseName;
 

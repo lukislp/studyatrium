@@ -447,8 +447,7 @@ html.sl-modal-open .main-content { overflow: hidden; }
    - .mark-dot (+ .is-on): a check mark inside a round dot that is on (streak day, met goal).
    The check is decoration (the empty alternative text keeps a screen reader from reading it; the
    state itself is spoken through the ARIA attribute or visually hidden text). */
-.mark-on:is([aria-pressed="true"], [aria-selected="true"], .is-on)::before,
-.heatmap-chip.active::before {
+.mark-on:is([aria-pressed="true"], [aria-selected="true"], .is-on)::before {
     content: "✓";
     content: "✓" / "";
     display: inline-block;
@@ -465,6 +464,39 @@ html.sl-modal-open .main-content { overflow: hidden; }
     font-weight: 700;
     line-height: 1;
 }
+
+/* Pointer target of at least --target-min (24px, WCAG 2.5.8) for a control that is drawn smaller: an invisible
+   pseudo-element centred on the control grows its hit area without changing its size or the layout around
+   it (the click still lands on the control itself, the pseudo-element is its child). Add the class next to
+   the control's own class. Neighbouring small targets need a gap of at least --target-min between their
+   centres, so their areas do not overlap. */
+.hit-area { position: relative; }
+.hit-area::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--target-min));
+    height: max(100%, var(--target-min));
+    transform: translate(-50%, -50%);
+}
+
+/* A chart with a text alternative (Components/Charts/ChartFigure.razor): the drawing is aria-hidden and
+   display:contents keeps it a direct layout child of the card, so the figure changes no spacing. */
+.chart-figure { margin: 0; min-width: 0; }
+.chart-figure-visual { display: contents; }
+
+/* A texture for the 2nd to 6th series of a chart (ChartPatterns.ClassFor), so two series that have the same
+   lightness in grayscale still differ (WCAG 1.4.1). Drawn by a pseudo-element on top of the series colour,
+   because the colour itself is set inline (a user course colour) and an inline background shorthand would
+   remove a background-image of the class. Dark and light strokes together show on any colour. */
+[class*="series-pat-"] { position: relative; overflow: hidden; }
+[class*="series-pat-"]::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.series-pat-1::after { background-image: repeating-linear-gradient(45deg, var(--pattern-dark) 0 2px, var(--pattern-light) 2px 4px); }
+.series-pat-2::after { background-image: repeating-linear-gradient(90deg, var(--pattern-dark) 0 2px, var(--pattern-light) 2px 4px); }
+.series-pat-3::after { background-image: repeating-linear-gradient(0deg, var(--pattern-dark) 0 2px, var(--pattern-light) 2px 4px); }
+.series-pat-4::after { background-image: radial-gradient(circle, var(--pattern-dark) 0 1px, transparent 1.5px), radial-gradient(circle, var(--pattern-light) 0 1px, transparent 1.5px); background-size: 4px 4px, 4px 4px; background-position: 0 0, 2px 2px; }
+.series-pat-5::after { background-image: repeating-linear-gradient(45deg, var(--pattern-dark) 0 1.5px, transparent 1.5px 4px), repeating-linear-gradient(-45deg, var(--pattern-light) 0 1.5px, transparent 1.5px 4px); }
 
 /* "Skip to main content" (Shared/SkipLink.razor): off-screen until it takes keyboard focus. */
 .skip-link {

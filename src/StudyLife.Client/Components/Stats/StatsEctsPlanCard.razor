@@ -10,27 +10,29 @@
     }
     else
     {
-        <div class="ectsplan-legend">
-            <span class="ectsplan-legend-item"><span class="ectsplan-legend-fill"></span>@ActualLabel</span>
-            <span class="ectsplan-legend-item"><span class="ectsplan-legend-marker"></span>@TargetLabel</span>
-        </div>
-        <div class="chart-scroll">
-            <div class="timeline-chart chart-plot ectsplan-chart">
-                @foreach (var p in Points)
-                {
-                    <div class="timeline-col ectsplan-col" title="@ColumnTitle(p)">
-                        <div class="timeline-track">
-                            @if (p.ActualPercent.HasValue)
-                            {
-                                <div class="timeline-fill" style="height: @p.ActualPercent.Value%"></div>
-                            }
-                            <div class="ectsplan-target-marker" style="bottom: @p.TargetPercent%"></div>
-                        </div>
-                        <div class="timeline-label chart-axis-label">@p.Label</div>
-                    </div>
-                }
+        <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.Of([ChartColumn.Month, ChartColumn.Actual, ChartColumn.Target], Points.Select(p => ChartRow.Of(p.Label, p.ActualEcts?.ToString() ?? "–", p.TargetEcts.ToString())))">
+            <div class="ectsplan-legend">
+                <span class="ectsplan-legend-item"><span class="ectsplan-legend-fill"></span>@ActualLabel</span>
+                <span class="ectsplan-legend-item"><span class="ectsplan-legend-marker"></span>@TargetLabel</span>
             </div>
-        </div>
+            <div class="chart-scroll">
+                <div class="timeline-chart chart-plot ectsplan-chart">
+                    @foreach (var p in Points)
+                    {
+                        <div class="timeline-col ectsplan-col" title="@ColumnTitle(p)">
+                            <div class="timeline-track">
+                                @if (p.ActualPercent.HasValue)
+                                {
+                                    <div class="timeline-fill" style="height: @p.ActualPercent.Value%"></div>
+                                }
+                                <div class="ectsplan-target-marker" style="bottom: @p.TargetPercent%"></div>
+                            </div>
+                            <div class="timeline-label chart-axis-label">@p.Label</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </ChartFigure>
     }
 </div>
 
@@ -48,6 +50,10 @@
     [Parameter] public string TooltipFormat { get; set; } = "";
     [Parameter] public string EmptyText { get; set; } = "";
     [Parameter] public List<PlanPoint> Points { get; set; } = new();
+
+    // The summary follows the actual ECTS; months after today have only a target and no value to rank.
+    private IReadOnlyList<ChartPoint> ChartPoints =>
+        Points.Where(p => p.ActualEcts.HasValue).Select(p => new ChartPoint(p.Label, p.ActualEcts!.Value.ToString(), p.ActualEcts.Value)).ToList();
 
     // ?? "" guard like every string.Format over i18n values (i18n text is still null/empty during pre-init render).
     private string ColumnTitle(PlanPoint p) =>

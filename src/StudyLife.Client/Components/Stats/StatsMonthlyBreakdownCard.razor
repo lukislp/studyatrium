@@ -2,6 +2,7 @@
   SPDX-FileCopyrightText: 2026 Lukas Körber
   SPDX-License-Identifier: AGPL-3.0-only
 *@
+@using StudyLife.Shared
 <div class="setup-section">
     <SectionHeading>@Label</SectionHeading>
     @if (Stacks.All(m => m.Segments.Count == 0))
@@ -10,29 +11,32 @@
     }
     else
     {
-        <div class="stacked-chart chart-plot">
-            @foreach (var m in Stacks)
-            {
-                <div class="stacked-col" title="@m.Label: @m.TotalLabel">
-                    <div class="stacked-track">
-                        @foreach (var seg in m.Segments)
-                        {
-                            <div class="stacked-seg" style="height: @seg.HeightPercent%; background: @seg.Color"></div>
-                        }
+        <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.Of([ChartColumn.Month, ChartColumn.Course, ChartColumn.Hours], Stacks.SelectMany(m => m.Segments.Select(s => ChartRow.Of(m.Label, s.Name, StudyMetrics.FormatHoursMinutes(s.Hours)))))">
+            <div class="stacked-chart chart-plot">
+                @foreach (var m in Stacks)
+                {
+                    <div class="stacked-col" title="@m.Label: @m.TotalLabel">
+                        <div class="stacked-track">
+                            @foreach (var seg in m.Segments)
+                            {
+                                <div class="stacked-seg @PatternFor(seg.Name)" style="height: @seg.HeightPercent%; background: @seg.Color"></div>
+                            }
+                        </div>
+                        <div class="stacked-label chart-axis-label">@m.Label</div>
                     </div>
-                    <div class="stacked-label chart-axis-label">@m.Label</div>
-                </div>
-            }
-        </div>
-        <div class="donut-legend" style="margin-top:0.75rem">
-            @foreach (var entry in Legend)
-            {
-                <div class="donut-legend-row">
-                    <span class="donut-swatch" style="background:@entry.Color"></span>
-                    <span class="donut-legend-name">@entry.Name</span>
-                </div>
-            }
-        </div>
+                }
+            </div>
+            <div class="donut-legend" style="margin-top:0.75rem">
+                @for (var i = 0; i < Legend.Count; i++)
+                {
+                    var entry = Legend[i];
+                    <div class="donut-legend-row">
+                        <span class="donut-swatch @ChartPatterns.ClassFor(i)" style="background:@entry.Color"></span>
+                        <span class="donut-legend-name">@entry.Name</span>
+                    </div>
+                }
+            </div>
+        </ChartFigure>
     }
 </div>
 
@@ -45,4 +49,9 @@
     [Parameter] public List<StackedMonth> Stacks { get; set; } = new();
     [Parameter] public List<LegendEntry> Legend { get; set; } = new();
     [Parameter] public string EmptyText { get; set; } = "";
+
+    // The texture of a course follows its place in the legend, so a segment and its legend swatch match in grayscale.
+    private string PatternFor(string course) => ChartPatterns.ClassFor(Legend.FindIndex(e => e.Name == course));
+
+    private IReadOnlyList<ChartPoint> ChartPoints => Stacks.Select(m => new ChartPoint(m.Label, m.TotalLabel, m.Segments.Sum(s => s.Hours))).ToList();
 }

@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Diagrama su {0} reikšmėmis. Didžiausia: {1}, {2}. Mažiausia: {3}, {4}. Žemiau esanti lentelė pateikia kiekvieną reikšmę.",
+  "ColumnItem": "Elementas",
+  "ColumnValue": "Reikšmė",
+  "ColumnDate": "Data",
+  "ColumnWeek": "Savaitė",
+  "ColumnMonth": "Mėnuo",
+  "ColumnWeekday": "Savaitės diena",
+  "ColumnTimeOfDay": "Paros metas",
+  "ColumnCourse": "Kursas",
+  "ColumnCourses": "Kursai",
+  "ColumnHours": "Valandos",
+  "ColumnSessions": "Sesijos",
+  "ColumnGrade": "Pažymys",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Pastabos",
+  "ColumnActual": "Faktinis",
+  "ColumnTarget": "Tikslas",
+  "PickDay": "Rodyti dienos informaciją",
+  "PickSlot": "Rodyti laiko tarpo informaciją",
+  "PickHour": "Valanda"
+}

@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Grafic cu {0} valori. Cea mai mare: {1}, {2}. Cea mai mică: {3}, {4}. Tabelul de mai jos listează fiecare valoare.",
+  "ColumnItem": "Element",
+  "ColumnValue": "Valoare",
+  "ColumnDate": "Data",
+  "ColumnWeek": "Săptămână",
+  "ColumnMonth": "Lună",
+  "ColumnWeekday": "Ziua săptămânii",
+  "ColumnTimeOfDay": "Momentul zilei",
+  "ColumnCourse": "Curs",
+  "ColumnCourses": "Cursuri",
+  "ColumnHours": "Ore",
+  "ColumnSessions": "Sesiuni",
+  "ColumnGrade": "Notă",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Notițe",
+  "ColumnActual": "Real",
+  "ColumnTarget": "Țintă",
+  "PickDay": "Afișează detaliile unei zile",
+  "PickSlot": "Afișează detaliile unui interval orar",
+  "PickHour": "Ora"
+}

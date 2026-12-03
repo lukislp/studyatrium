@@ -11,34 +11,36 @@
     }
     else
     {
-        <div class="chart-scroll">
-            <div class="grouped-chart chart-plot">
-                @foreach (var w in Weeks)
-                {
-                    <div class="grouped-col">
-                        <div class="grouped-bars">
-                            <div class="grouped-bar-track" title="@NotesTooltip(w)">
-                                <div class="grouped-bar-fill" style="height: @w.NotesPercentLabel%; background: @NotesColor"></div>
+        <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.Of([ChartColumn.Week, ChartColumn.Notes, ChartColumn.Hours], Weeks.Select(w => ChartRow.Of(w.Label, ((int)w.NotesCount).ToString(), w.HoursLabelText)))">
+            <div class="chart-scroll">
+                <div class="grouped-chart chart-plot">
+                    @foreach (var w in Weeks)
+                    {
+                        <div class="grouped-col">
+                            <div class="grouped-bars">
+                                <div class="grouped-bar-track" title="@NotesTooltip(w)">
+                                    <div class="grouped-bar-fill @ChartPatterns.ClassFor(1)" style="height: @w.NotesPercentLabel%; background: @NotesColor"></div>
+                                </div>
+                                <div class="grouped-bar-track" title="@HoursTooltip(w)">
+                                    <div class="grouped-bar-fill" style="height: @w.HoursPercentLabel%; background: @HoursColor"></div>
+                                </div>
                             </div>
-                            <div class="grouped-bar-track" title="@HoursTooltip(w)">
-                                <div class="grouped-bar-fill" style="height: @w.HoursPercentLabel%; background: @HoursColor"></div>
-                            </div>
+                            <div class="grouped-label chart-axis-label">@w.Label</div>
                         </div>
-                        <div class="grouped-label chart-axis-label">@w.Label</div>
-                    </div>
-                }
+                    }
+                </div>
             </div>
-        </div>
-        <div class="donut-legend" style="margin-top:0.75rem">
-            <div class="donut-legend-row">
-                <span class="donut-swatch" style="background:@NotesColor"></span>
-                <span class="donut-legend-name">@NotesLabel</span>
+            <div class="donut-legend" style="margin-top:0.75rem">
+                <div class="donut-legend-row">
+                    <span class="donut-swatch @ChartPatterns.ClassFor(1)" style="background:@NotesColor"></span>
+                    <span class="donut-legend-name">@NotesLabel</span>
+                </div>
+                <div class="donut-legend-row">
+                    <span class="donut-swatch" style="background:@HoursColor"></span>
+                    <span class="donut-legend-name">@HoursLabel</span>
+                </div>
             </div>
-            <div class="donut-legend-row">
-                <span class="donut-swatch" style="background:@HoursColor"></span>
-                <span class="donut-legend-name">@HoursLabel</span>
-            </div>
-        </div>
+        </ChartFigure>
     }
 </div>
 
@@ -55,13 +57,16 @@
     // everywhere else on this page (mini-bar-fill, csr-bar-fill, ...), so hours keeps --accent
     // here too; notes gets a distinct, unused hue from the course-catalog palette for contrast.
     private const string NotesColor = "#0984E3";
-    private const string HoursColor = "var(--accent)";
+    private const string HoursColor = "var(--data-1)";
 
     [Parameter] public string Label { get; set; } = "";
     [Parameter] public List<WeekPair> Weeks { get; set; } = new();
     [Parameter] public string NotesLabel { get; set; } = "";
     [Parameter] public string HoursLabel { get; set; } = "";
     [Parameter] public string EmptyText { get; set; } = "";
+
+    // The summary ranks the weeks by study hours (the notes are in the table).
+    private IReadOnlyList<ChartPoint> ChartPoints => Weeks.Select(w => new ChartPoint(w.Label, w.HoursLabelText, w.Hours)).ToList();
 
     private string NotesTooltip(WeekPair w) => $"{w.Label} · {NotesLabel}: {(int)w.NotesCount}";
     private string HoursTooltip(WeekPair w) => $"{w.Label} · {HoursLabel}: {w.HoursLabelText}";

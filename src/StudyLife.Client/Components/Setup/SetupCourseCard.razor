@@ -43,7 +43,7 @@
             var isDone = CompletedTopics.Contains(t);
             @if (Selected || Completed)
             {
-                <ToggleButton Class="@("topic-pill clickable " + (isDone ? "done on-tint" : ""))" Pressed="isDone"
+                <ToggleButton Class="@("topic-pill clickable hit-area " + (isDone ? "done on-tint" : ""))" Pressed="isDone"
                               OnClick="() => OnTopicToggle.InvokeAsync(t)">@if (isDone) {<span aria-hidden="true">✓ </span>}@t</ToggleButton>
             }
             else

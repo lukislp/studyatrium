@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Диаграмма с {0} значениями. Наибольшее: {1}, {2}. Наименьшее: {3}, {4}. В таблице ниже перечислено каждое значение.",
+  "ColumnItem": "Элемент",
+  "ColumnValue": "Значение",
+  "ColumnDate": "Дата",
+  "ColumnWeek": "Неделя",
+  "ColumnMonth": "Месяц",
+  "ColumnWeekday": "День недели",
+  "ColumnTimeOfDay": "Время суток",
+  "ColumnCourse": "Курс",
+  "ColumnCourses": "Курсы",
+  "ColumnHours": "Часы",
+  "ColumnSessions": "Сессии",
+  "ColumnGrade": "Оценка",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Заметки",
+  "ColumnActual": "Факт",
+  "ColumnTarget": "Цель",
+  "PickDay": "Показать подробности за день",
+  "PickSlot": "Показать подробности за промежуток времени",
+  "PickHour": "Час"
+}

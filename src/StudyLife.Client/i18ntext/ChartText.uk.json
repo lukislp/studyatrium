@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "Діаграма з {0} значеннями. Найбільше: {1}, {2}. Найменше: {3}, {4}. Таблиця нижче перелічує кожне значення.",
+  "ColumnItem": "Елемент",
+  "ColumnValue": "Значення",
+  "ColumnDate": "Дата",
+  "ColumnWeek": "Тиждень",
+  "ColumnMonth": "Місяць",
+  "ColumnWeekday": "День тижня",
+  "ColumnTimeOfDay": "Час доби",
+  "ColumnCourse": "Курс",
+  "ColumnCourses": "Курси",
+  "ColumnHours": "Години",
+  "ColumnSessions": "Сесії",
+  "ColumnGrade": "Оцінка",
+  "ColumnEcts": "ECTS",
+  "ColumnNotes": "Нотатки",
+  "ColumnActual": "Фактично",
+  "ColumnTarget": "Ціль",
+  "PickDay": "Показати подробиці за день",
+  "PickSlot": "Показати подробиці за проміжок часу",
+  "PickHour": "Година"
+}
