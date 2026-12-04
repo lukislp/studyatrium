@@ -50,6 +50,14 @@ public interface IClientPlatform
     /// browser registration and older shells keep the cards.
     /// </summary>
     bool ShowsDeveloperIntegrations => true;
+
+    /// <summary>
+    /// True when the text size is the operating system's alone (the iOS and Android app shells: Dynamic
+    /// Type and the system font size). Setup then shows no text size picker, and the shell ignores and
+    /// clears a stored in-app choice itself (<c>applyTextSize('system')</c>), so only one mechanism sets
+    /// the size. False in the browser, where the picker stays. Default so older shells keep the picker.
+    /// </summary>
+    bool TextSizeFromSystem => false;
 }
 
 /// <summary>Default registration in the browser client (Program.cs).</summary>
