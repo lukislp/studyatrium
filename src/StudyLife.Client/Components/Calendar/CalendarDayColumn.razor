@@ -3,17 +3,14 @@
   SPDX-License-Identifier: AGPL-3.0-only
 *@
 @using StudyLife.Client.Models
+@using StudyLife.Client.Services
 @inject TimeProvider Clock
 
 <div class="cal-day @(IsToday ? "today" : "") @(IsPast ? "past" : "")">
-    <div class="day-body" @onclick="(e) => OnDayClick.InvokeAsync(e)" style="position:relative;height:1440px;cursor:pointer">
+    <div class="day-body" @onclick="(e) => OnDayClick.InvokeAsync(e)">
         @if (IsToday)
         {
-            var nowTop = Clock.LocalNow().Hour * 60 + Clock.LocalNow().Minute;
-            if (nowTop >= 0 && nowTop <= 1440)
-            {
-                <div class="cal-now-line" style="top:@(nowTop)px"></div>
-            }
+            <div class="cal-now-line" style="@TimeGrid.At(TimeGrid.MinuteOfDay(Clock.LocalNow()))"></div>
         }
         @foreach (var session in Sessions)
         {
@@ -29,7 +26,7 @@
     [Parameter] public List<StudySession> Sessions { get; set; } = new();
     [Parameter] public EventCallback<MouseEventArgs> OnDayClick { get; set; }
     [Parameter] public EventCallback<StudySession> OnSessionClick { get; set; }
-    /// <summary>Extra content absolutely-positioned into the same 1440px-tall day-body as the real
+    /// <summary>Extra content absolutely-positioned into the same day-body (the whole day, sized by calendar.css) as the real
     /// session blocks above - used by PlannerCalendarPreview.razor to overlay not-yet-created
     /// proposed sessions without duplicating this component's real-session rendering.</summary>
     [Parameter] public RenderFragment? GhostContent { get; set; }

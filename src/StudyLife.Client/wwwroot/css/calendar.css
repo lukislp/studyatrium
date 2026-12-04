@@ -107,7 +107,7 @@
     flex: 1;
     gap: 0;
     align-items: stretch;
-    min-height: 1440px;
+    min-height: calc(var(--grid-minutes) * var(--min-px));
     background: var(--bg2);
 }
 
@@ -198,6 +198,7 @@
 /* Now-line indicator */
 .cal-now-line {
     position: absolute;
+    top: calc(var(--at) * var(--min-px));
     left: 0;
     right: 0;
     height: 2px;
@@ -224,12 +225,13 @@
     left: 0;
     z-index: 9;
     border-right: 1px solid var(--border);
-    height: 1440px;
+    height: calc(var(--grid-minutes) * var(--min-px));
     background: var(--bg2);
 }
 
 .hour-label {
     position: absolute;
+    top: calc(var(--at) * var(--min-px));
     right: 8px;
     font-size: var(--fs-xs);
     font-family: var(--font-mono);
@@ -288,17 +290,26 @@
 .cal-day.today { background: rgba(204,120,92,0.03); }
 .cal-day.past { background: var(--bg3); }
 
+/* The whole day, in the same minute length as the hour labels and the blocks (--min-px). */
 .day-body {
     flex: 1;
+    position: relative;
+    height: calc(var(--grid-minutes) * var(--min-px));
+    cursor: pointer;
 }
 
 .cal-session {
     position: absolute;
+    top: calc(var(--at) * var(--min-px));
     left: 3px;
     right: 3px;
     /* A <button> does not stretch between left and right like a div; the block is one or the other. */
     width: calc(100% - 6px);
-    display: block;
+    /* Exactly the session's span (see the comment below). */
+    height: calc(var(--len) * var(--min-px));
+    --cs-lh: 1.15;
+    display: flex;
+    flex-direction: column;
     text-align: left;
     /* Surface and text come from .on-tint (shared.css); the block is opaque so grid lines and
        overlapping blocks do not show through. */
@@ -308,10 +319,14 @@
     padding: 3px 6px;
     cursor: pointer;
     transition: var(--transition);
-    /* The block does not clip its content and has no fixed size (the inline style sets a minimum, the
-       session's length): at a larger text size it grows to hold its text instead of cutting the title off.
-       Long names and topics are cut by .truncate (two lines) on the text itself. */
+    /* The block is exactly as long as its session and never taller, so back-to-back blocks never overlap
+       at any text size. The grid grows with the text (--min-px is rem based), so the text keeps fitting; the
+       only squeeze is a long title wrapping in a narrow column, where the name and the topic give way (they
+       shrink, cut by their own overflow) and the time line keeps its space. The full title and time are in the
+       block's accessible name and its tooltip. */
+    overflow: hidden;
 }
+.cs-time { flex: none; }
 .cal-session:hover { filter: brightness(1.1); }
 /* The block's own overflow clips nothing of an inset ring, and an outside ring would be cut at the
    column edge by the scrolling grid. */
@@ -356,6 +371,15 @@
 .cs-running-mark { margin-right: 0.25rem; font-size: 0.6em; vertical-align: middle; }
 .cs-done-mark { margin-right: 0.25rem; color: var(--text); font-weight: 700; }
 
-/* Blocks shorter than SessionBlockLayout.CompactBelowMinutes: one "name · time" line. */
-.cal-session-compact { padding: 0 6px; border-radius: 4px; display: flex; align-items: center; }
-.cal-session-compact .cs-name { line-height: 1.15; min-width: 0; }
+/* Blocks shorter than SessionBlockLayout.CompactBelowMinutes: one "name · time" line, kept to one line (a
+   second line would not fit a block this short) and at least as tall as that line, so a session of a few
+   minutes still shows its name. Only a session shorter than that one line can reach into its neighbour,
+   exactly as at the default size: the line and the grid scale together. */
+.cal-session-compact {
+    padding: 0 6px;
+    border-radius: 4px;
+    flex-direction: row;
+    align-items: center;
+    min-height: calc(var(--fs-xs) * var(--cs-lh));
+}
+.cal-session-compact .cs-name { line-height: var(--cs-lh); min-width: 0; -webkit-line-clamp: 1; line-clamp: 1; }

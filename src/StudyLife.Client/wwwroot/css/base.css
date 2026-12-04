@@ -228,6 +228,12 @@
     /* The smallest text size of the app: captions, axis ticks, badges. A floor of 0.75rem (11.25px at
        the default root) instead of a dozen literals between 0.5rem and 0.72rem. */
     --fs-xs: 0.75rem;
+    /* The calendar time grid: one hour is 4rem (60px at the default root), so the grid grows with the
+       text size and the browser's font size exactly as the text in its blocks does. This token is the one
+       place that knows a minute's length: C# only emits minutes (--at, --len, --grid-minutes; see
+       Services/TimeGrid.cs) and calendar.css multiplies them by --min-px. An hour has 60 minutes. */
+    --hour-h: 4rem;
+    --min-px: calc(var(--hour-h) / 60);
 
     /* === Text size (Larger Text, WCAG 1.4.4) ===
        The root font size is a percentage of the browser's own default size (93.75% of 16px = the 15px the

@@ -3,6 +3,7 @@
   SPDX-License-Identifier: AGPL-3.0-only
 *@
 @using StudyLife.Client.Models
+@using StudyLife.Client.Services
 @using StudyLife.Shared
 @inject IJSRuntime JS
 
@@ -22,11 +23,11 @@
             }
         </div>
         <div class="cal-scroll-body">
-            <div class="cal-grid">
+            <div class="cal-grid" style="@TimeGrid.GridMinutes">
                 <div class="cal-hours">
                     @for (int h = 0; h <= 23; h++)
                     {
-                        <div class="hour-label" style="top: @(h * 60)px">@LocalDate.HourMark(h)</div>
+                        <div class="hour-label" style="@TimeGrid.At(h * TimeGrid.MinutesPerHour)">@LocalDate.HourMark(h)</div>
                     }
                     <div class="hour-label hour-label-end">@LocalDate.HourMark(24)</div>
                 </div>

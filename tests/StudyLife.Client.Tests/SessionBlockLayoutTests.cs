@@ -22,9 +22,9 @@ public class SessionBlockLayoutTests
     {
         var layout = Layout(minutes, false, Start.AddHours(-1));
 
-        Assert.Equal(minutes, layout.Height);
+        Assert.Equal(minutes, layout.LengthMinutes);
         Assert.Equal(compact, layout.Compact);
-        Assert.Equal(13 * 60, layout.Top);
+        Assert.Equal(13 * 60, layout.StartMinute);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public class SessionBlockLayoutTests
     {
         var layout = Layout(2, false, Start.AddHours(-1));
 
-        Assert.Equal(SessionBlockLayout.DefaultMinHeightPx, layout.Height);
+        Assert.Equal(SessionBlockLayout.DefaultMinMinutes, layout.LengthMinutes);
         Assert.True(layout.Compact);
     }
 
@@ -41,7 +41,28 @@ public class SessionBlockLayoutTests
     {
         var layout = SessionBlockLayout.Compute(Start, Start.AddMinutes(5), false, Start, 16);
 
-        Assert.Equal(16, layout.Height);
+        Assert.Equal(16, layout.LengthMinutes);
+    }
+
+    [Theory]
+    [InlineData(45)]
+    [InlineData(60)]
+    [InlineData(90)]
+    public void Back_to_back_sessions_touch_but_never_overlap_in_minutes(int minutes)
+    {
+        // Positions are minutes and the stylesheet scales every minute by the same factor, so blocks
+        // that do not overlap here do not overlap at any text size.
+        var first = Layout(minutes, false, Start.AddHours(-1));
+        var second = SessionBlockLayout.Compute(
+            Start.AddMinutes(minutes), Start.AddMinutes(minutes + 60), false, Start.AddHours(-1));
+
+        Assert.True(first.StartMinute + first.LengthMinutes <= second.StartMinute);
+    }
+
+    [Fact]
+    public void The_position_is_the_minute_pair_the_stylesheet_scales()
+    {
+        Assert.Equal("--at:780;--len:90", Layout(90, false, Start.AddHours(-1)).Position);
     }
 
     [Fact]
@@ -49,7 +70,7 @@ public class SessionBlockLayoutTests
     {
         var layout = Layout(15, true, Start.AddMinutes(20));
 
-        Assert.True(layout.Top + layout.Height < 13 * 60 + 20);
+        Assert.True(layout.StartMinute + layout.LengthMinutes < 13 * 60 + 20);
     }
 
     [Theory]

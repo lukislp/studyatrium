@@ -252,6 +252,14 @@ Larger Text (WCAG 1.4.4, App Store "Larger Text"). The page follows the system t
 - **Where it is stored.** Per device in localStorage (`studylife-text-size`), not in the synced settings: a phone and an iPad want different sizes, and the early script needs the value before Blazor runs. "System" removes the key.
 - **Before the first paint.** `js/text-size.js` is a classic script in `<head>`, before the stylesheets (external, for the CSP). It sets `html[data-text-size]` from the stored choice at once.
 
+### Calendar time grid (`Services/TimeGrid.cs`, `Services/SessionBlockLayout.cs`, `wwwroot/css/calendar.css`)
+
+The week/day grid and the planner preview grid are placed in **minutes**, measured by CSS, so they grow with the text size and the browser's font size exactly like the text in the blocks (a block that is a fixed number of pixels overlapped its neighbour once the text grew).
+
+- **One source of truth for a minute's length:** `--hour-h: 4rem` and `--min-px: calc(var(--hour-h) / 60)` in `base.css` (60px per hour at the default root, so the default grid is pixel-identical). Nothing else knows it: C# emits only minutes (`--at`, `--len`, and `--grid-minutes` on `.cal-grid`, from `TimeGrid`/`SessionBlockLayout`, plain C# with unit tests), and `calendar.css` multiplies them by `--min-px` for `top`, `height` and the day height. Hour labels, session and proposal blocks and the now-line all use the same rule.
+- **Block size:** a block is exactly its span (`height`, `overflow: hidden`), so blocks that do not overlap in minutes never overlap at any size. A name or topic that wraps in a narrow column shrinks first and the time line keeps its space; the full course, topic and time are in the accessible name and the tooltip. Blocks under `SessionBlockLayout.CompactBelowMinutes` are one clamped line (`name · time`) with a minimum of that one line.
+- **Pointer to time:** the only place a number of pixels comes back is a click on the grid (create a session) and the initial scroll. `js/interop.js` measures the rendered day height and divides by `--grid-minutes` (`calendarPxPerMinute`, `scrollElementToMinute`); `TimeGrid.HourAt` does the rest in C#.
+
 ### Contract for a host (the native app shell)
 
 | What | Value |

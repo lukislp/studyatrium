@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 using StudyLife.Client.Models;
 using StudyLife.Client.Services;
 using StudyLife.Shared;
@@ -20,11 +21,13 @@ public partial class Calendar
     private string? _formWarning;
     private bool _confirmingDelete;
 
-    private void OnDayClick(DateTime day, MouseEventArgs e)
+    private async Task OnDayClick(DateTime day, MouseEventArgs e)
     {
         if (day.Date < Clock.LocalToday()) return;
-        var clickedHour = (int)(e.OffsetY / 60);
-        var start = new DateTime(day.Year, day.Month, day.Day, Math.Max(0, Math.Min(23, clickedHour)), 0, 0);
+        // The grid's minute is a rem length (it grows with the text size), so the pointer's pixel
+        // offset is converted with the length the browser rendered, not a constant.
+        var pxPerMinute = await JS.InvokeAsync<double>("calendarPxPerMinute", "cal-outer");
+        var start = new DateTime(day.Year, day.Month, day.Day, TimeGrid.HourAt(e.OffsetY, pxPerMinute), 0, 0);
         if (start < Clock.LocalNow())
             start = new DateTime(Clock.LocalNow().Year, Clock.LocalNow().Month, Clock.LocalNow().Day, Clock.LocalNow().Hour, 0, 0).AddHours(1);
         OpenNewSession(start);

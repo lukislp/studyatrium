@@ -57,7 +57,7 @@ public class PinnedClockTests : IDisposable
         var cut = _ctx.Render<CalendarDayColumn>(p => p.Add(c => c.Date, Pinned.Date));
 
         var line = cut.Find(".cal-now-line");
-        Assert.Contains($"top:{9 * 60 + 41}px", line.GetAttribute("style"));
+        Assert.Equal($"--at:{9 * 60 + 41}", line.GetAttribute("style"));
         Assert.Contains("today", cut.Find(".cal-day").ClassName);
     }
 

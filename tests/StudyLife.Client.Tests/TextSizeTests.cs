@@ -157,12 +157,40 @@ public class TextSizeModelTests
     }
 
     [Fact]
-    public void A_calendar_session_block_grows_with_its_text_instead_of_hiding_it()
+    public void A_calendar_session_block_is_exactly_its_span_so_neighbours_never_overlap()
     {
         var calendar = Client("wwwroot", "css", "calendar.css");
         var rule = Regex.Match(calendar, @"\.cal-session\s*\{([^}]*)\}").Groups[1].Value;
-        Assert.DoesNotContain("overflow: hidden", rule);
-        Assert.DoesNotContain("height:", rule.Replace("min-height", ""));
+        Assert.Contains("top: calc(var(--at) * var(--min-px));", rule);
+        Assert.Contains("height: calc(var(--len) * var(--min-px));", rule);
+        Assert.Contains("overflow: hidden;", rule);
+        Assert.DoesNotContain("min-height", rule);
+    }
+
+    [Fact]
+    public void The_calendar_grid_is_measured_in_the_rem_based_minute_token_never_in_pixels()
+    {
+        var baseCss = Client("wwwroot", "css", "base.css");
+        Assert.Matches(@"--hour-h:\s*4rem;", baseCss);
+        Assert.Contains("--min-px: calc(var(--hour-h) / 60);", baseCss);
+
+        var calendar = Client("wwwroot", "css", "calendar.css");
+        Assert.DoesNotContain("1440", calendar);
+        foreach (var selector in new[] { @"\.cal-grid", @"\.cal-hours", @"\.day-body" })
+        {
+            var rule = Regex.Match(calendar, selector + @"\s*\{([^}]*)\}").Groups[1].Value;
+            Assert.Matches(@"(min-)?height:\s*calc\(var\(--grid-minutes\) \* var\(--min-px\)\);", rule);
+        }
+        foreach (var selector in new[] { @"\.cal-now-line", @"\.hour-label" })
+            Assert.Contains("top: calc(var(--at) * var(--min-px));", Regex.Match(calendar, selector + @"\s*\{([^}]*)\}").Groups[1].Value);
+    }
+
+    [Fact]
+    public void A_short_compact_block_keeps_to_one_line_of_the_scaled_text()
+    {
+        var calendar = Client("wwwroot", "css", "calendar.css");
+        Assert.Matches(@"\.cal-session-compact \.cs-name \{[^}]*-webkit-line-clamp: 1;", calendar);
+        Assert.Contains("min-height: calc(var(--fs-xs) * var(--cs-lh));", calendar);
     }
 }
 

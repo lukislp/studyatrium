@@ -443,11 +443,27 @@ function initGlobalSearchHotkey(dotnetRef) {
 
 function isNarrowViewport() { return window.matchMedia('(max-width: 768px)').matches; }
 
+// Rendered length of one minute of the calendar grid in px. A minute is a rem length (--min-px in
+// base.css) so it follows the text size and the browser's font size; the only thing known here is
+// how many minutes a day body spans (--grid-minutes, set by C# from TimeGrid.MinutesPerDay), so the
+// scale is measured from the rendered day body instead of assumed. 0 if there is no day body.
+function gridPxPerMinute(body) {
+    var minutes = parseFloat(getComputedStyle(body).getPropertyValue('--grid-minutes'));
+    return minutes > 0 ? body.getBoundingClientRect().height / minutes : 0;
+}
+
+// Used by the calendar page to turn a click's offset in the day body into a time (TimeGrid.HourAt).
+function calendarPxPerMinute(scrollContainerId) {
+    var container = document.getElementById(scrollContainerId);
+    var body = container && container.querySelector('.day-body');
+    return body ? gridPxPerMinute(body) : 0;
+}
+
 function scrollElementToMinute(scrollContainerId, minute, viewportFraction) {
     // Scrolls the calendar scroll container (#cal-outer, survives week/day switching unchanged -
-    // see initCalendarSwipe) so that the given minute of the day (the grid is 1px per minute)
-    // sits at viewportFraction of the visible height. The target minute is decided in C#
-    // (CalendarInitialScroll); this only does the geometry. A no-op if the grid isn't rendered.
+    // see initCalendarSwipe) so that the given minute of the day sits at viewportFraction of the
+    // visible height. The target minute is decided in C# (CalendarInitialScroll); this only does
+    // the geometry. A no-op if the grid isn't rendered.
     var container = document.getElementById(scrollContainerId);
     if (!container) return;
     var body = container.querySelector('.day-body');
@@ -458,7 +474,7 @@ function scrollElementToMinute(scrollContainerId, minute, viewportFraction) {
     // scrollTop gives the position within the scrollable content.
     var containerRect = container.getBoundingClientRect();
     var bodyRect = body.getBoundingClientRect();
-    var offsetInContent = (bodyRect.top - containerRect.top) + container.scrollTop + minute;
+    var offsetInContent = (bodyRect.top - containerRect.top) + container.scrollTop + minute * gridPxPerMinute(body);
 
     var target = offsetInContent - container.clientHeight * viewportFraction;
     var maxScroll = container.scrollHeight - container.clientHeight;

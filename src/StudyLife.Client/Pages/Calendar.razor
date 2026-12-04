@@ -81,12 +81,12 @@
 
             <!-- Scrollable body (vertical only) -->
             <div class="cal-scroll-body">
-                <div class="cal-grid">
+                <div class="cal-grid" style="@TimeGrid.GridMinutes">
                     <!-- Hour labels -->
                     <div class="cal-hours">
                         @for (int h = 0; h <= 23; h++)
                         {
-                            <div class="hour-label" style="top: @(h * 60)px">@LocalDate.HourMark(h)</div>
+                            <div class="hour-label" style="@TimeGrid.At(h * TimeGrid.MinutesPerHour)">@LocalDate.HourMark(h)</div>
                         }
                         <!-- Closing "24:00" mark at the very bottom edge, purely to visualize where the
                              day ends - every other label is the hour it starts, this one has no session

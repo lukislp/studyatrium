@@ -96,12 +96,14 @@ public class CalendarSessionBlockTests : ConsentBunitTest
     }
 
     [Fact]
-    public void A_15_minute_session_is_15px_high_and_compact()
+    public void A_15_minute_session_spans_15_minutes_and_is_compact()
     {
         var cut = Arrange(15, false, Start.AddHours(-1));
 
+        // Minutes, not pixels: calendar.css turns them into a length that follows the text size.
         var block = cut.Find(".cal-session");
-        Assert.Contains("min-height:15px", block.GetAttribute("style"));
+        Assert.Contains("--at:780;--len:15;", block.GetAttribute("style"));
+        Assert.DoesNotContain("px", block.GetAttribute("style"));
         Assert.Contains("cal-session-compact", block.ClassName);
         Assert.Empty(cut.FindAll(".cs-topic"));
         Assert.Contains("Math", cut.Find(".cs-name").TextContent);
@@ -114,7 +116,7 @@ public class CalendarSessionBlockTests : ConsentBunitTest
         var cut = Arrange(90, false, Start.AddHours(-1));
 
         var block = cut.Find(".cal-session");
-        Assert.Contains("min-height:90px", block.GetAttribute("style"));
+        Assert.Contains("--at:780;--len:90;", block.GetAttribute("style"));
         Assert.DoesNotContain("cal-session-compact", block.ClassName);
         Assert.Equal("Backprop", cut.Find(".cs-topic").TextContent);
     }

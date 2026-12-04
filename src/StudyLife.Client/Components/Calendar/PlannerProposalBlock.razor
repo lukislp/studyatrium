@@ -5,7 +5,7 @@
 @using StudyLife.Client.Services
 @using StudyLife.Shared
 
-<div class="cal-session on-tint cal-session-ghost @(Layout.Compact ? "cal-session-compact" : "")" title="@Proposal.CourseName · @LocalDate.Time(Proposal.Start)–@LocalDate.Time(Proposal.End)" style="top:@(Layout.Top)px;min-height:@(Layout.Height.ToString(System.Globalization.CultureInfo.InvariantCulture))px;--c:@Proposal.CourseColor"
+<div class="cal-session on-tint cal-session-ghost @(Layout.Compact ? "cal-session-compact" : "")" title="@Proposal.CourseName · @LocalDate.Time(Proposal.Start)–@LocalDate.Time(Proposal.End)" style="@Layout.Position;--c:@Proposal.CourseColor"
      @onclick:stopPropagation="true">
     @if (Layout.Compact)
     {
@@ -36,9 +36,9 @@
     [Parameter] public string? RemoveTitle { get; set; }
 
     /// <summary>A proposal is always in the future, so only the geometry matters. The block carries
-    /// the confirm/remove buttons (14 px tall in compact blocks), hence the larger minimum height.</summary>
+    /// the confirm/remove buttons (1rem tall in compact blocks), hence the larger minimum length.</summary>
     private SessionBlockLayout Layout => SessionBlockLayout.Compute(
-        Proposal.Start, Proposal.End, false, DateTime.MinValue, GhostMinHeightPx);
+        Proposal.Start, Proposal.End, false, DateTime.MinValue, GhostMinMinutes);
 
-    private const double GhostMinHeightPx = 16;
+    private const double GhostMinMinutes = 16;
 }
