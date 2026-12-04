@@ -439,7 +439,7 @@ jobs:
       - run: dotnet workload restore StudyLife.sln
       - run: dotnet restore StudyLife.sln --locked-mode
       - name: Known-vulnerable NuGet packages (High/Critical fail the build)
-        uses: lukislp/ci-workflows/.github/actions/nuget-severity-gate@7781523bc4a35ad10a0f6816e1ab9ea8d67aa9d9 # v1.11.11
+        uses: lukislp/ci-workflows/.github/actions/nuget-severity-gate@bfb654f78ca5c51b596a236fca97c234a9791054 # v1.11.14
         with:
           solution: StudyLife.sln
 
