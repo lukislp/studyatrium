@@ -597,6 +597,8 @@ button { font-family: var(--font); cursor: pointer; border: none; background: no
    Its geometry lives in variables because .main-content reserves room for it (see there):
    page content must never end up underneath the button. */
 :root {
+    /* Language popup: rem so a larger text size widens it with its words, bounded by the viewport. */
+    --lang-popup-w: min(max(260px, 18rem), calc(100vw - 2rem));
     --fab-size: 52px;
     --fab-inset: 1.25rem;
     /* Width of the strip along the right edge the button occupies, plus a small gap. */
@@ -644,7 +646,7 @@ button { font-family: var(--font); cursor: pointer; border: none; background: no
    back to absolute - then the popup slides down out of the viewport relative to the
    fixed-positioned .fab-dial (bug: popup opened invisibly underneath the
    mobile bottom navbar). The combined class has higher specificity and is guaranteed to win. */
-.lang-popup.fab-lang-popup { position: static; width: 260px; margin-bottom: 0; }
+.lang-popup.fab-lang-popup { position: static; width: var(--lang-popup-w); margin-bottom: 0; }
 
 .lang-popup-backdrop {
     position: fixed;
@@ -667,7 +669,7 @@ button { font-family: var(--font); cursor: pointer; border: none; background: no
     gap: 0.15rem;
     max-height: 320px;
     overflow-y: auto;
-    width: 260px;
+    width: var(--lang-popup-w);
 }
 
 .lang-option {

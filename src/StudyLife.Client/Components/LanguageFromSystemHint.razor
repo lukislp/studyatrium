@@ -12,8 +12,8 @@
 
 @if (T is not null)
 {
-    <div class="language-from-system" style="display:flex; flex-direction:column; gap:0.6rem; padding:0.5rem; max-width:18rem;">
-        <p class="ss-desc" style="margin:0">@T.LanguageFromSystemHint</p>
+    <div class="language-from-system" style="display:flex; flex-direction:column; gap:0.6rem; padding:0.5rem; min-width:0;">
+        <p class="ss-desc" style="margin:0; overflow-wrap:break-word;">@T.LanguageFromSystemHint</p>
         <button type="button" class="btn-secondary" @onclick="Platform.OpenLanguageSettingsAsync">@T.OpenLanguageSettingsButton</button>
     </div>
 }

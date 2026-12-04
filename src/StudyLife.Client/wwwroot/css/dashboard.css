@@ -18,7 +18,9 @@
 
 .dash-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* minmax(0, 1fr), not 1fr: a track's minimum is its content, so one wide child (a progress bar row, a
+       long date) would push the whole grid past the screen at a large text size. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto;
     gap: 1rem;
 }
@@ -28,6 +30,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 1.25rem;
+    min-width: 0;
 }
 
 .card-label {
@@ -94,7 +97,7 @@
 .nc-topic { font-size: 0.8rem; color: var(--text3); }
 
 /* Stats */
-.stats-grid { display: flex; gap: 1.5rem; }
+.stats-grid { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
 .stat-val { font-size: 2rem; font-weight: 300; font-family: var(--font-mono); color: var(--text); line-height: 1; }
 .stat-key { font-size: 0.75rem; color: var(--text3); margin-top: 4px; }
 .stat-delta { font-size: var(--fs-xs); margin-top: 4px; font-family: var(--font-mono); }
@@ -119,6 +122,8 @@
     padding: 0.25rem 0.6rem;
     font-size: 0.78rem;
     border-left: 2px solid var(--c);
+    flex-wrap: wrap;
+    min-width: 0;
 }
 .cp-icon { font-size: 0.9rem; }
 .cp-name { color: var(--text2); font-family: var(--font-mono); }

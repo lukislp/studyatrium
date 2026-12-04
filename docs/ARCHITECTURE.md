@@ -269,7 +269,7 @@ The week/day grid and the planner preview grid are placed in **minutes**, measur
 | `--text-scale` | derived in `base.css`: the attribute's factor, else `--text-scale-system` |
 | `applyTextSize(key)` | `key` is `s`/`m`/`l`/`xl`/`xxl`/`system`; sets or removes the attribute and stores or removes the key |
 | `getTextSize()` | the stored key, `system` when nothing valid is stored |
-| `setSystemTextScale(factor)` | positive number (1 = default), clamped to 0.75 to 3, anything else resets; not stored |
+| `setSystemTextScale(factor)` | positive number (1 = default), clamped to 0.75 to 2 (200 %, the largest size the layouts are built to reflow at), anything else resets; not stored |
 
 The Setup card talks to those functions through `TextSizeInterop` (plain `IJSRuntime`, no service to register) and tolerates a host without the script. A native shell loads `js/text-size.js` in its own `index.html` before the stylesheets, and calls `setSystemTextScale` with the factor of the current `UIContentSizeCategory` (relative to Large = 1) at start and on `UIContentSizeCategory.didChangeNotification`.
 

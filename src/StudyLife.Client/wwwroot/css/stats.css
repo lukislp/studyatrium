@@ -148,6 +148,9 @@
 /* Day / slot picker under a heatmap: the keyboard and voice way to open the same detail panel as a click on a cell. */
 .heatmap-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; font-size: 0.75rem; color: var(--text2); }
 .heatmap-picker-input, .heatmap-picker-select { width: auto; padding: 0.3rem 0.5rem; font-size: 0.78rem; }
+/* A date input without its native appearance (shared.css: input[type=date], min-width: 0) is as wide as its text, and an empty one\n   has none, hence the tiny pill on iOS. The two-class selector beats that element rule: a full date's width in
+   rem, so it reads as a field at every text size (never wider than the card). */
+.heatmap-picker .heatmap-picker-input { min-width: 9rem; max-width: 100%; min-height: var(--target-min); }
 
 .heatmap-detail {
     margin-top: 0.75rem;
@@ -327,12 +330,16 @@ button.donut-legend-row.selected .donut-legend-name { color: var(--accent-text);
    (flex-shrink never goes below the "dd.MM." label's intrinsic width, so the row overflowed the
    card on mobile instead of scrolling) - fixed-width, non-shrinking columns inside a shared
    .chart-scroll wrapper mirror the timeline pattern above. */
-.productivity-chart { height: 100px; }
-.productivity-chart .mini-bar-col { flex: 0 0 34px; }
+.productivity-chart { height: 7.5rem; }
+.productivity-chart .mini-bar-col { flex: 1 1 0; }
 
 /* Weekly study-frequency trend (early-warning bar chart, distinct from the goal dot-strip below) - same 12-column overflow fix as .productivity-chart above. */
-.inactivity-chart { height: 80px; }
-.inactivity-chart .mini-bar-col { flex: 0 0 34px; }
+.inactivity-chart { height: 7.5rem; }
+.inactivity-chart .mini-bar-col { flex: 1 1 0; }
+/* 12 weekly columns: the date reads bottom-to-top so a column is one line high instead of the width of
+   "dd.MM."; the row then fits a phone card. At a very large text size the .chart-scroll wrapper still scrolls. */
+.productivity-chart, .inactivity-chart { gap: 0.2rem; }
+.productivity-chart .mini-bar-label, .inactivity-chart .mini-bar-label { writing-mode: vertical-rl; transform: rotate(180deg); }
 
 /* Session length histogram - reuses .mini-bar-* chart with a count label like .grade-chart */
 .session-length-chart { height: 100px; }

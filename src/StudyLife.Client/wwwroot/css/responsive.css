@@ -118,7 +118,7 @@
     .fab-scroll-end { padding-bottom: var(--fab-clearance); }
 
     .dashboard { padding: 1.25rem 1rem; }
-    .dash-grid { grid-template-columns: 1fr; }
+    .dash-grid { grid-template-columns: minmax(0, 1fr); }
     .card-today, .card-next, .card-stats, .card-courses { grid-column: 1; grid-row: auto; }
 
     .calendar-page { padding: 1rem 0 1rem 1rem; }

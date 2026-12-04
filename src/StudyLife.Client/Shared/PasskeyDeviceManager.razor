@@ -86,14 +86,14 @@
                             </div>
                             @if (_editingId != d.Id && d.Pending)
                             {
-                                <div style="display:flex; gap:0.4rem; flex-shrink:0;">
+                                <div class="pdm-row-actions">
                                     <button type="button" class="btn-primary" @onclick="() => ApproveAsync(d)" disabled="@_working">@T.PasskeysApprove</button>
                                     <button type="button" class="btn-danger" @onclick="() => _confirmDeleteDevice = d">@T.PasskeysReject</button>
                                 </div>
                             }
                             else if (_editingId != d.Id)
                             {
-                                <div style="display:flex; gap:0.4rem; flex-shrink:0;">
+                                <div class="pdm-row-actions">
                                     <button type="button" class="btn-secondary" @onclick="() => StartEdit(d)">@T.PasskeysRename</button>
                                     <button type="button" class="btn-danger" @onclick="() => _confirmDeleteDevice = d">@T.PasskeysRemove</button>
                                 </div>

@@ -17,7 +17,8 @@
 //   Functions   applyTextSize(key)        key = "s"|"m"|"l"|"xl"|"xxl"|"system". Sets or removes the attribute and
 //                                         stores the key under "studylife-text-size" in localStorage.
 //               getTextSize()             the stored key, "system" when nothing valid is stored.
-//               setSystemTextScale(f)     f = a positive number (1 = default), clamped to 0.75 .. 3; anything else
+//               setSystemTextScale(f)     f = a positive number (1 = default), clamped to MIN_SYSTEM_SCALE .. MAX_SYSTEM_SCALE
+//                                         (0.75 .. 2, i.e. 200 %, the widest the layouts are built for); anything else
 //                                         resets it. NOT stored: the shell reports it at every start.
 //
 // Everything is guarded: blocked storage or an unknown value never throws and never breaks the page.
@@ -27,6 +28,10 @@
     var KEY = 'studylife-text-size';
     var ATTRIBUTE = 'data-text-size';
     var SYSTEM_VARIABLE = '--text-scale-system';
+    // The system text scale is clamped to this range: 2 = 200 %, the largest size every page is built to reflow at
+    // (the in-app "xxl" is the same factor). A host asking for more gets exactly this.
+    var MIN_SYSTEM_SCALE = 0.75;
+    var MAX_SYSTEM_SCALE = 2;
     var OVERRIDES = ['s', 'm', 'l', 'xl', 'xxl'];
     var root = document.documentElement;
 
@@ -61,7 +66,7 @@
     window.setSystemTextScale = function (factor) {
         var scale = Number(factor);
         if (isFinite(scale) && scale > 0) {
-            root.style.setProperty(SYSTEM_VARIABLE, String(Math.min(3, Math.max(0.75, scale))));
+            root.style.setProperty(SYSTEM_VARIABLE, String(Math.min(MAX_SYSTEM_SCALE, Math.max(MIN_SYSTEM_SCALE, scale))));
         } else {
             root.style.removeProperty(SYSTEM_VARIABLE);
         }
