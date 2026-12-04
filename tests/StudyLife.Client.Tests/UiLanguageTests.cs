@@ -26,6 +26,9 @@ public class UiLanguageTests
     [InlineData("ga-IE", "ga")]
     [InlineData("el-GR", "el")]
     [InlineData("uk-UA", "uk")]
+    [InlineData("zh-CN", "zh")]
+    [InlineData("zh-SG", "zh")]
+    [InlineData("zh-Hans", "zh")]
     public void Region_tag_matches_its_language(string tag, string expected)
         => Assert.Equal(expected, UiLanguage.Match(tag));
 
@@ -35,13 +38,24 @@ public class UiLanguageTests
     [InlineData("  ")]
     [InlineData("no")]
     [InlineData("nb-NO")]
-    [InlineData("zh-Hans")]
-    [InlineData("zh-CN")]
     [InlineData("ja")]
     [InlineData("-de")]
     [InlineData("klingon")]
+    [InlineData("zh-TW")]
+    [InlineData("zh-HK")]
+    [InlineData("zh-MO")]
+    [InlineData("zh-Hant")]
+    [InlineData("zh-Hant-TW")]
     public void Unsupported_or_malformed_tag_does_not_match(string? tag)
         => Assert.Null(UiLanguage.Match(tag));
+
+    [Fact]
+    public void Traditional_Chinese_skips_to_the_next_preference_instead_of_simplified()
+        => Assert.Equal("zh", UiLanguage.Resolve(null, new[] { "zh-TW", "zh-CN", "en" }));
+
+    [Fact]
+    public void Traditional_Chinese_alone_does_not_pick_simplified_chinese()
+        => Assert.Equal("en", UiLanguage.Resolve(null, new[] { "zh-TW", "en-US" }));
 
     [Fact]
     public void First_start_follows_the_device_language()
@@ -57,14 +71,14 @@ public class UiLanguageTests
 
     [Fact]
     public void Unsupported_languages_are_skipped_in_preference_order()
-        => Assert.Equal("pl", UiLanguage.Resolve(null, new[] { "zh-Hans-CN", "nb", "pl-PL", "en" }));
+        => Assert.Equal("pl", UiLanguage.Resolve(null, new[] { "ja-JP", "nb", "pl-PL", "en" }));
 
     [Fact]
     public void Language_only_match_is_used_when_the_region_is_unknown()
         => Assert.Equal("pt", UiLanguage.Resolve(null, new[] { "pt-BR" }));
 
     [Theory]
-    [InlineData("ja-JP", "zh-CN")]
+    [InlineData("ja-JP", "ko-KR")]
     [InlineData]
     public void No_supported_device_language_gives_english_not_german(params string[] device)
         => Assert.Equal("en", UiLanguage.Resolve(null, device));
@@ -107,6 +121,13 @@ public class UiLanguageTests
         Assert.Equal(UiLanguage.Fallback, codes[0]);
         Assert.Contains(UiLanguage.LegacyDefault, codes);
         Assert.All(UiLanguage.All, l => Assert.False(string.IsNullOrWhiteSpace(l.Name) || string.IsNullOrWhiteSpace(l.Flag)));
+    }
+
+    [Fact]
+    public void Chinese_is_the_last_picker_entry()
+    {
+        Assert.Equal("zh", UiLanguage.All[^1].Code);
+        Assert.Equal("ru", UiLanguage.All[^2].Code);
     }
 
     [Fact]

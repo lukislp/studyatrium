@@ -154,8 +154,8 @@ https://github.com/user-attachments/assets/0498d54b-f7e3-4854-b7cf-8eea538dd112
 - Native app sign-in through the system browser with a PKCE-style token handoff (the bearer token never travels in the app's redirect URL)
 
 ### Language
-- Fully usable in 26 languages: all 24 official EU languages (English, German, French, Spanish, Italian, Portuguese, Dutch, Danish, Swedish, Finnish, Greek, Polish, Czech, Slovak, Hungarian, Romanian, Bulgarian, Croatian, Slovenian, Estonian, Latvian, Lithuanian, Maltese, Irish) plus Ukrainian and Russian
-- First start: the app opens in the language of your browser or device (the best match of your preferred languages, `pt-BR` counts as Portuguese), English when none of them is one of the 26; no choice is ever forced. A language you choose yourself always wins and is remembered. Users who already had a session but never stored a choice keep German, which is what they had been shown
+- Fully usable in 27 languages: all 24 official EU languages (English, German, French, Spanish, Italian, Portuguese, Dutch, Danish, Swedish, Finnish, Greek, Polish, Czech, Slovak, Hungarian, Romanian, Bulgarian, Croatian, Slovenian, Estonian, Latvian, Lithuanian, Maltese, Irish) plus Ukrainian, Russian and Chinese (Simplified)
+- First start: the app opens in the language of your browser or device (the best match of your preferred languages, `pt-BR` counts as Portuguese), English when none of them is one of the 27; no choice is ever forced. A language you choose yourself always wins and is remembered. Users who already had a session but never stored a choice keep German, which is what they had been shown
 - Switcher in the top right (positioned the same way on desktop and mobile): click the current flag, choose a language from the popup; the selection persists across restarts/browser sessions
 - Native apps (iPhone, iPad, Mac, Android, Windows) have no switcher: they use the operating system's language setting for the app (iOS/iPadOS/macOS: Settings, StudyAtrium, Language; Android 13+: Settings, Apps, StudyAtrium, Language; Windows: the display language), and the menu entry shows where to change it instead. The app reports that language to the server, so push texts follow it too, and the sign-in pages it opens in the system browser use it as well
 - Localized weekday and month names everywhere, 12-hour clock for English and 24-hour clock for every other language
@@ -276,7 +276,7 @@ https://github.com/user-attachments/assets/0498d54b-f7e3-4854-b7cf-8eea538dd112
 - Opt-in nudges: streak at risk, weekly goal falling behind, a course that is almost done, your historically best study time, a gentle comeback nudge after one idle day, and a daily motivational quote
 - All reminder thresholds and every nudge individually configurable in Setup
 - Native app: local notifications, home screen widgets, and an iOS Live Activity kept up to date by the server; server notifications reach iOS through the StudyAtrium push relay, with their text end-to-end encrypted (see [Push notifications on iOS: who sees what](#push-notifications-on-ios-who-sees-what))
-- Notifications come in your language: the app tells the server which of the 26 languages it shows (on start and when you switch), and every push text - reminders, reports, nudges, achievements, Live Activity alerts - is sent in it, with dates, times and numbers in that language's format. Until the app has reported a language the server keeps sending German, as before
+- Notifications come in your language: the app tells the server which of the 27 languages it shows (on start and when you switch), and every push text - reminders, reports, nudges, achievements, Live Activity alerts - is sent in it, with dates, times and numbers in that language's format. Until the app has reported a language the server keeps sending German, as before
 
 ### Setup
 - Manually switch theme: System / Light / Dark, plus an accent color
@@ -470,7 +470,7 @@ src/
 |   |-- Components/             # Dashboard/Calendar/Focus/Setup/Stats cards, consent + telemetry modals
 |   |-- Services/               # AppStateService (offline write queue), TimerService, TelemetryService,
 |   |                           # MarketplaceClient, SessionHandler, native-platform interfaces
-|   |-- i18ntext/               # 26 languages x every text table
+|   |-- i18ntext/               # 27 languages x every text table
 |   `-- wwwroot/                # Static assets, CSS, index.html, service worker
 |-- StudyLife.Server/           # ASP.NET Core backend + background worker (one image)
 |   |-- Auth/                   # Authentication handler, policies, ApiKeyScopes (the per-slot scope map)
@@ -597,7 +597,7 @@ Runs as GitHub Actions (`.github/workflows/ci-cd.yml`) on every push to `main`, 
 | Stage | Job | Description |
 |---|---|---|
 | test | `test-unit` | `dotnet test` for all four test projects (Shared, Server, Tts, Client), plus a self-hosted line + branch coverage badge generated from the merged coverage report ([how it is derived](CONTRIBUTING.md#how-the-coverage-badge-is-derived)) |
-| test | `test-i18n` | `check-i18n.py` (all 26 languages, every table) and `check-date-formats.py` |
+| test | `test-i18n` | `check-i18n.py` (all 27 languages, every table) and `check-date-formats.py` |
 | test | `test-lint` | `dotnet format --verify-no-changes` |
 | test | `test-security` | NuGet vulnerability scan; High/Critical findings fail the build |
 | test | `test-openapi-contract` | Fails if the committed `docs/api/openapi.json` differs from the built API |

@@ -7,7 +7,7 @@
 # Guards against a regression of the "every date renders US-English" bug: the client is built
 # with InvariantGlobalization=true (no ICU payload, see StudyLife.Client.csproj), so every
 # culture-dependent DateTime format string silently falls back to the invariant culture -
-# "ddd" always produced "Thu", "d"/"g" always produced 08/30/2026, in all 26 languages.
+# "ddd" always produced "Thu", "d"/"g" always produced 08/30/2026, in all 27 languages.
 #
 # All date formatting in the client therefore has to go through
 # src/StudyLife.Client/Services/LocalDate.cs, which combines a per-language numeric pattern
@@ -92,7 +92,7 @@ def main():
         sys.exit(0)
 
     print("ERROR: culture-dependent date formats found - the client runs with")
-    print("       InvariantGlobalization, so these render English/US in all 26 languages.")
+    print("       InvariantGlobalization, so these render English/US in all 27 languages.")
     print("       Use StudyLife.Client.Services.LocalDate instead (Short/ShortYear/DayMonth/")
     print("       Time/DateAndTime/Weekday/MonthName).")
     print()

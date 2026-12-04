@@ -14,7 +14,7 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-// i18n: UI text in 26 languages via Toolbelt.Blazor.I18nText - JSON tables live in i18ntext/,
+// i18n: UI text in 27 languages via Toolbelt.Blazor.I18nText - JSON tables live in i18ntext/,
 // typed Text Table classes are source-generated from them at build time.
 builder.Services.AddI18nText(options => options.PersistenceLevel = PersistanceLevel.SessionAndLocal);
 

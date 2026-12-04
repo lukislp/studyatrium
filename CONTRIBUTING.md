@@ -57,7 +57,7 @@ small - but it is the same for every change, including the maintainer's own.
   listing are not part of the licence, see [TRADEMARKS.md](TRADEMARKS.md).
 - **Licence headers.** Every new file states its licence and copyright, see
   [Licence headers](#licence-headers) (checked by `reuse lint` in `test-lint`).
-- **All 26 languages.** UI strings live in the resource tables checked by `tools/check-i18n.py`
+- **All 27 languages.** UI strings live in the resource tables checked by `tools/check-i18n.py`
   (required check `test-i18n`); a new string needs an entry in every language, machine-translated
   is fine, mark it as such.
 - **Accessibility.** UI changes follow [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA as far
@@ -237,7 +237,7 @@ checks. A reviewer (today: the maintainer, see [GOVERNANCE.md](GOVERNANCE.md)) l
 3. **Compatibility** - OpenAPI contract, EF migrations, add-ons and self-hosters; breaking
    changes are marked `feat!:`.
 4. **Operations** - Kubernetes manifests, resource limits, rollout order, rollback path.
-5. **Docs and i18n** - README/docs updated, all 26 languages present.
+5. **Docs and i18n** - README/docs updated, all 27 languages present.
 
 Dependency updates from Dependabot/Renovate get the same CI gate; the reviewer checks the
 release notes of major-version bumps before merging.

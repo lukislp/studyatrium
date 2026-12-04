@@ -28,7 +28,7 @@ public static class UiLanguage
     /// device language was honoured, the first start forced German. See <see cref="Resolve"/>.</summary>
     public const string LegacyDefault = SupportedLanguages.LegacyDefault;
 
-    /// <summary>The supported languages in popup order (English first).</summary>
+    /// <summary>The supported languages in popup order (English first, Chinese last).</summary>
     public static IReadOnlyList<UiLanguageInfo> All { get; } = new UiLanguageInfo[]
     {
         new("en", "🇬🇧", "English"),
@@ -57,6 +57,7 @@ public static class UiLanguage
         new("ga", "🇮🇪", "Gaeilge"),
         new("uk", "🇺🇦", "Українська"),
         new("ru", "🇷🇺", "Русский"),
+        new("zh", "🇨🇳", "简体中文"),
     };
 
     /// <summary>Matches one BCP 47 language tag against the supported languages, see

@@ -6,7 +6,7 @@ namespace StudyLife.Client.Components.Charts;
 /// <summary>
 /// The column titles of a chart's data table (WCAG 1.1.1, 1.3.1). They are an enum, not strings, so
 /// every card names its columns the same way and <see cref="ChartFigure"/> is the one place that
-/// turns them into translated text (ChartText, all 26 languages).
+/// turns them into translated text (ChartText, all 27 languages).
 /// </summary>
 public enum ChartColumn
 {
