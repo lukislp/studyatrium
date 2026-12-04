@@ -18,23 +18,25 @@ const VIEWPORT = { width: 390, height: 844 };
 const pageOverflow = (page) =>
   page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
 
-const long = 'Wahrscheinlichkeitsrechnung und Statistik';
+const long = 'Wahrscheinlichkeitsrechnungsklausur-Vorbereitung';
 
 const fixture = `<style>*, *::before, *::after { transition: none !important; animation: none !important; }</style>
+<!-- Same cascade as the app: the page sheets come before responsive.css (js/boot-loading.js inserts them there). -->
 <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/shared.css">
-<link rel="stylesheet" href="/css/responsive.css"><link rel="stylesheet" href="/css/dashboard.css">
-<link rel="stylesheet" href="/css/stats.css"><link rel="stylesheet" href="/css/calendar.css">
-<link rel="stylesheet" href="/css/setup.css">
+<link rel="stylesheet" href="/css/dashboard.css"><link rel="stylesheet" href="/css/stats.css"><link rel="stylesheet" href="/css/calendar.css">
+<link rel="stylesheet" href="/css/setup.css"><link rel="stylesheet" href="/css/responsive.css">
 <div class="app-shell"><main class="main-content">
   <div class="dashboard"><div class="dash-grid">
     <div class="dash-card card-stats"><div class="stats-grid">
-      <div class="stat-item"><div class="stat-val">12:30</div><div class="stat-key">Stunden</div></div>
-      <div class="stat-item"><div class="stat-val">48</div><div class="stat-key">Einheiten</div></div>
-      <div class="stat-item"><div class="stat-val">7</div><div class="stat-key">Kurse</div></div>
+      <div class="stat-item"><div class="stat-val">843h 1m</div><div class="stat-key">Lernstunden</div></div>
+      <div class="stat-item"><div class="stat-val">485</div><div class="stat-key">Einheiten</div></div>
+      <div class="stat-item"><div class="stat-val">5</div><div class="stat-key">Kurse</div></div>
       <div class="stat-item"><div class="stat-val">1,40</div><div class="stat-key">Durchschnittsnote</div></div>
     </div></div>
-    <div class="dash-card card-quota"><div class="quota-row"><div class="quota-hours"><span class="stat-val">11.5</span><span class="quota-target">/ 15 h</span></div><div class="quota-badge">77 %</div></div>
-      <div class="quota-bar-track"><div class="quota-bar-fill" style="width:77%"></div></div></div>
+    <div class="dash-card card-quota-week"><div class="card-label">Diese Woche — Lernpensum</div><div class="quota-row"><div class="quota-hours"><span class="stat-val">22h 30m</span><span class="quota-target">/ 100 – 130 h</span></div><div class="quota-badge badge-ok">Im Plan</div></div>
+      <div class="quota-bar-track"><div class="quota-bar-fill fill-ok" style="width:77%"></div><div class="quota-bar-min" style="left:60%"></div></div><div class="quota-legend"><span>0 h</span><span>130 h</span></div></div>
+    <div class="dash-card card-quota"><div class="card-label">Dieser Monat</div><div class="quota-row"><div class="quota-hours"><span class="stat-val">22h 30m</span><span class="quota-target">/ 100 – 130 h</span></div><div class="quota-badge badge-warn">Unter Ziel</div></div>
+      <div class="quota-bar-track"><div class="quota-bar-fill fill-warn" style="width:17%"></div></div><div class="quota-legend"><span>0 h</span><span>130 h</span></div></div>
     <div class="dash-card card-exams"><div class="exam-row"><div class="exam-name">${long}</div><div class="exam-date">06.10.2026<span class="exam-days">in 12 Tagen</span></div></div></div>
     <div class="dash-card card-courses"><div class="course-list"><div class="course-pill"><span class="cp-name">${long}</span><span class="pill-tag">Pflicht</span><span class="pill-deadline">in 12 Tagen</span></div></div></div>
   </div></div>
@@ -65,7 +67,13 @@ for (const scale of SCALES) {
     const { scroll, inner } = await pageOverflow(page);
     expect(scroll, 'document scrollWidth vs window.innerWidth').toBeLessThanOrEqual(inner);
 
-    // The signed-in pages scroll inside <main>, so the document alone would hide a card that is too wide:\n    // nothing in main may stick out of the window either (own scroll containers excepted).\n    expect(await page.evaluate(() => [...document.querySelectorAll('main *')]\n      .filter((el) => !el.closest('.chart-scroll') && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > window.innerWidth + 1)\n      .map((el) => `.`)), 'elements wider than the window').toEqual([]);\n\n    // The language popup stays inside the viewport and breaks no word in the middle.
+    // The signed-in pages scroll inside <main>, so the document alone would hide a card that is too wide:
+    // nothing in main may stick out of the window either (own scroll containers excepted).
+    const wide = await page.evaluate(() => [...document.querySelectorAll('main *')]
+      .filter((el) => !el.closest('.chart-scroll') && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > window.innerWidth + 1)
+      .map((el) => `${el.tagName.toLowerCase()}.${el.className}`));
+    expect(wide, 'elements wider than the window').toEqual([]);
+    // The language popup stays inside the viewport and breaks no word in the middle.
     const popup = await page.locator('.fab-lang-popup').boundingBox();
     expect(popup.x).toBeGreaterThanOrEqual(0);
     expect(popup.x + popup.width).toBeLessThanOrEqual(VIEWPORT.width);
