@@ -80,9 +80,10 @@ var host = builder.Build();
 // In Blazor WASM, JS interop is already available at this point (everything runs in-process).
 await host.Services.GetRequiredService<SessionTokenStore>().InitializeAsync();
 
-// Language of this start (one rule, UiLanguage.Resolve): the stored choice, else the best match of
+// Language of this start (one rule, UiLanguage.Decide): the stored choice, else the best match of
 // the browser's languages, else English. A first start therefore follows the browser instead of
-// being forced to one language; whatever is decided is persisted like a manual choice. Runs BEFORE
+// being forced to one language; a detected language is stored with a marker, so later starts keep
+// following the browser until the user picks a language in the popup. Runs BEFORE
 // RunAsync so no text in another language flashes briefly. Users who already have a session but
 // never stored a choice keep German, which is what they have been seeing (see UiLanguage.Resolve).
 var js = host.Services.GetRequiredService<IJSRuntime>();

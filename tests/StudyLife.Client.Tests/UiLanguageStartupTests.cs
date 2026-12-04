@@ -9,10 +9,13 @@ namespace StudyLife.Client.Tests;
 public class UiLanguageStartupTests
 {
     /// <summary>A web view with a fixed localStorage entry and navigator.languages.</summary>
-    private sealed class FakeWebView(string? stored, string? languages, bool languagesThrow = false) : IJSRuntime
+    private sealed class FakeWebView(string? stored, string? languages, bool languagesThrow = false, string? source = null) : IJSRuntime
     {
         /// <summary>What the startup wrote to localStorage itself (not through the library).</summary>
         public List<string> Written { get; } = [];
+
+        /// <summary>The marker that says the stored language was detected, not chosen (null: absent).</summary>
+        public string? Source { get; private set; } = source;
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
         {
@@ -21,9 +24,20 @@ public class UiLanguageStartupTests
                 Written.Add(value);
                 return ValueTask.FromResult(default(TValue)!);
             }
+            if (identifier == "localStorage.setItem" && args is [UiLanguageStartup.SourceKey, string marker])
+            {
+                Source = marker;
+                return ValueTask.FromResult(default(TValue)!);
+            }
+            if (identifier == "localStorage.removeItem" && args is [UiLanguageStartup.SourceKey])
+            {
+                Source = null;
+                return ValueTask.FromResult(default(TValue)!);
+            }
             object? answer = identifier switch
             {
                 "localStorage.getItem" when args is [UiLanguageStartup.StorageKey] => stored,
+                "localStorage.getItem" when args is [UiLanguageStartup.SourceKey] => Source,
                 "navigator.languages.join" when languagesThrow => throw new JSException("not available"),
                 "navigator.languages.join" when args is [","] => languages,
                 _ => throw new InvalidOperationException("unexpected JS call " + identifier),
@@ -157,6 +171,73 @@ public class UiLanguageStartupTests
         Assert.Equal("en", language);
         Assert.Equal(new[] { "en" }, stored);
         Assert.Equal(new[] { "en" }, js.Written);
+    }
+
+    [Fact]
+    public async Task A_detected_language_is_stored_with_the_device_marker()
+    {
+        var js = new FakeWebView(null, "en-US");
+        await RunAsync(js);
+        Assert.Equal(new[] { "en" }, js.Written);
+        Assert.Equal(UiLanguageStartup.DeviceSource, js.Source);
+    }
+
+    [Fact]
+    public async Task A_phone_switched_to_chinese_after_the_first_visit_shows_chinese()
+    {
+        // iPhone Safari 2026-12-04: the first visit detected English; then the phone was set to Chinese.
+        var js = new FakeWebView("en", "zh-CN", source: UiLanguageStartup.DeviceSource);
+        var (language, told) = await RunAsync(js, hasPriorUse: true);
+        Assert.Equal("zh", language);
+        Assert.Equal(new[] { "zh" }, told);
+        Assert.Equal(new[] { "zh" }, js.Written);
+        Assert.Equal(UiLanguageStartup.DeviceSource, js.Source);
+    }
+
+    [Fact]
+    public async Task A_language_without_the_marker_counts_as_chosen()
+    {
+        // Every language stored before the marker existed: the user may have picked it, so it stays.
+        var js = new FakeWebView("de", "zh-Hans-CN");
+        var (language, _) = await RunAsync(js, hasPriorUse: true);
+        Assert.Equal("de", language);
+        Assert.Empty(js.Written);
+        Assert.Null(js.Source);
+    }
+
+    [Fact]
+    public async Task The_legacy_german_is_not_marked_as_detected()
+    {
+        var js = new FakeWebView(null, "en-US");
+        await RunAsync(js, hasPriorUse: true);
+        Assert.Equal(new[] { "de" }, js.Written);
+        Assert.Null(js.Source);
+    }
+
+    [Fact]
+    public async Task A_language_prescribed_to_an_auth_page_is_not_pinned_in_the_browser()
+    {
+        // The app opens its sign-in page in the system browser with ?applang=: that language lands in the
+        // browser's storage, but the browser's own next start must follow the device again.
+        var js = new FakeWebView("de", "de-DE");
+        await RunAsync(js, prescribed: "zh");
+        Assert.Equal(UiLanguageStartup.DeviceSource, js.Source);
+    }
+
+    [Fact]
+    public async Task A_pick_in_the_popup_is_stored_as_a_choice()
+    {
+        var js = new FakeWebView("en", "en-US", source: UiLanguageStartup.DeviceSource);
+        await UiLanguageStartup.RememberChoiceAsync(js, "zh");
+        Assert.Equal(new[] { "zh" }, js.Written);
+        Assert.Null(js.Source);
+    }
+
+    [Fact]
+    public async Task The_current_code_follows_the_device_when_the_stored_language_was_detected()
+    {
+        var js = new FakeWebView("en", "zh-Hans-CN", source: UiLanguageStartup.DeviceSource);
+        Assert.Equal("zh", await UiLanguageStartup.GetCurrentCodeAsync(js, () => Task.FromResult("")));
     }
 
     [Fact]

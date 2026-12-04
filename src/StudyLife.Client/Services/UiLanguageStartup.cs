@@ -18,6 +18,14 @@ public static class UiLanguageStartup
     /// <summary>The key the I18nText library persists the current language under.</summary>
     public const string StorageKey = "Toolbelt.Blazor.I18nText.CurrentLanguage";
 
+    /// <summary>Stored next to <see cref="StorageKey"/> with the value <see cref="DeviceSource"/> when that
+    /// language was detected rather than picked (see <see cref="UiLanguageDecision.FollowsDevice"/>). Absent
+    /// means chosen, which is also what every language stored before this marker existed counts as.</summary>
+    public const string SourceKey = "studylife-language-source";
+
+    /// <summary>The value of <see cref="SourceKey"/> for a detected language.</summary>
+    public const string DeviceSource = "device";
+
     /// <summary>
     /// Decides the language of this start, tells the library, stores it when it differs from what is
     /// stored, and returns it. <paramref name="setLanguage"/> is <c>I18nText.SetCurrentLanguageAsync</c>;
@@ -27,7 +35,9 @@ public static class UiLanguageStartup
     public static async Task<string> ApplyAsync(IJSRuntime js, Func<string, Task> setLanguage, bool hasPriorUse, string? prescribed = null)
     {
         var stored = await TryAsync<string?>(js, "localStorage.getItem", StorageKey);
-        var language = UiLanguage.Resolve(stored, await GetDeviceLanguagesAsync(js), hasPriorUse, prescribed);
+        var storedFollowsDevice = await StoredFollowsDeviceAsync(js);
+        var decision = UiLanguage.Decide(stored, await GetDeviceLanguagesAsync(js), hasPriorUse, prescribed, storedFollowsDevice);
+        var language = decision.Code;
         // Always told to the library, also when it equals the stored choice: the library's own current
         // language is not necessarily initialised from storage (in the native app shell it stayed empty,
         // so GetCurrentLanguageAsync returned "" and read aloud sent ?lang=). The library returns early
@@ -42,7 +52,18 @@ public static class UiLanguageStartup
             // an old install and switched to German (the English iPad of 2026-11-14).
             await TryWriteAsync(js, language);
         }
+        if (decision.FollowsDevice != storedFollowsDevice)
+            await TryMarkAsync(js, decision.FollowsDevice);
         return language;
+    }
+
+    /// <summary>Stores a language the user picked in the language popup as a choice, so later starts keep it
+    /// whatever the device says. The library persists the language itself as well; writing it here keeps the
+    /// two keys consistent even when the library skips its own write.</summary>
+    public static async Task RememberChoiceAsync(IJSRuntime js, string language)
+    {
+        await TryWriteAsync(js, language);
+        await TryMarkAsync(js, followsDevice: false);
     }
 
     /// <summary>
@@ -59,7 +80,20 @@ public static class UiLanguageStartup
         catch { /* fall through to the stored choice */ }
         if (UiLanguage.Match(reported) is { } known) return known;
         var stored = await TryAsync<string?>(js, "localStorage.getItem", StorageKey);
-        return UiLanguage.Resolve(stored, await GetDeviceLanguagesAsync(js));
+        return UiLanguage.Resolve(stored, await GetDeviceLanguagesAsync(js), storedFollowsDevice: await StoredFollowsDeviceAsync(js));
+    }
+
+    private static async Task<bool> StoredFollowsDeviceAsync(IJSRuntime js)
+        => string.Equals(await TryAsync<string?>(js, "localStorage.getItem", SourceKey), DeviceSource, StringComparison.Ordinal);
+
+    private static async Task TryMarkAsync(IJSRuntime js, bool followsDevice)
+    {
+        try
+        {
+            if (followsDevice) await js.InvokeVoidAsync("localStorage.setItem", SourceKey, DeviceSource);
+            else await js.InvokeVoidAsync("localStorage.removeItem", SourceKey);
+        }
+        catch { /* storage not available: the next start decides again from scratch */ }
     }
 
     private static async Task TryWriteAsync(IJSRuntime js, string language)

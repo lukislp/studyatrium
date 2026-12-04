@@ -113,6 +113,59 @@ public class UiLanguageTests
         Assert.Equal("de", UiLanguage.Resolve("xx", new[] { "en-US" }, hasPriorUse: true));
     }
 
+    // A language the start-up detected (device, or the language an app prescribed to an auth page in the
+    // system browser) is no choice of the user: the next start follows the device again. Only a pick in
+    // the language popup pins the language. iPhone 2026-12-04: Safari stayed English after the phone was
+    // switched to Chinese, because the first visit had stored its detected English like a manual choice.
+    [Theory]
+    [InlineData("zh-Hans-CN")]
+    [InlineData("zh-Hans")]
+    [InlineData("zh-CN")]
+    public void A_detected_language_follows_a_later_device_change(string device)
+    {
+        var decision = UiLanguage.Decide("en", new[] { device, "en-US" }, hasPriorUse: true, storedFollowsDevice: true);
+        Assert.Equal(new UiLanguageDecision("zh", UiLanguageSource.Device), decision);
+    }
+
+    [Fact]
+    public void A_detected_language_is_kept_when_the_device_has_no_supported_language()
+        => Assert.Equal(new UiLanguageDecision("fr", UiLanguageSource.Device),
+            UiLanguage.Decide("fr", new[] { "ja-JP" }, storedFollowsDevice: true));
+
+    [Fact]
+    public void A_detected_language_does_not_fall_back_to_the_legacy_german()
+        => Assert.Equal("en", UiLanguage.Resolve("en", new[] { "en-US" }, hasPriorUse: true, storedFollowsDevice: true));
+
+    [Fact]
+    public void A_chosen_language_still_wins_over_the_device()
+        => Assert.Equal(new UiLanguageDecision("de", UiLanguageSource.Chosen),
+            UiLanguage.Decide("de", new[] { "zh-Hans-CN" }, hasPriorUse: true));
+
+    [Theory]
+    [InlineData(null, null, false, UiLanguageSource.Fallback)]
+    [InlineData(null, "de-DE", false, UiLanguageSource.Device)]
+    [InlineData(null, "en-US", true, UiLanguageSource.LegacyDefault)]
+    [InlineData("fr", "de-DE", false, UiLanguageSource.Chosen)]
+    public void Every_decision_names_where_it_came_from(string? stored, string? device, bool hasPriorUse, UiLanguageSource source)
+        => Assert.Equal(source, UiLanguage.Decide(stored, device is null ? null : new[] { device }, hasPriorUse).Source);
+
+    [Fact]
+    public void A_prescribed_language_is_no_choice_of_the_user()
+    {
+        var decision = UiLanguage.Decide("de", new[] { "de-DE" }, prescribed: "zh-Hans");
+        Assert.Equal(new UiLanguageDecision("zh", UiLanguageSource.Prescribed), decision);
+        Assert.True(decision.FollowsDevice);
+    }
+
+    [Theory]
+    [InlineData(UiLanguageSource.Prescribed, true)]
+    [InlineData(UiLanguageSource.Device, true)]
+    [InlineData(UiLanguageSource.Fallback, true)]
+    [InlineData(UiLanguageSource.Chosen, false)]
+    [InlineData(UiLanguageSource.LegacyDefault, false)]
+    public void Only_detected_languages_follow_the_device(UiLanguageSource source, bool follows)
+        => Assert.Equal(follows, new UiLanguageDecision("en", source).FollowsDevice);
+
     [Fact]
     public void Registry_has_unique_codes_and_english_first()
     {

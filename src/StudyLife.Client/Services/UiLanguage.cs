@@ -9,6 +9,29 @@ namespace StudyLife.Client.Services;
 /// shown in the language popup.</summary>
 public sealed record UiLanguageInfo(string Code, string Flag, string Name);
 
+/// <summary>Where the language of a start came from, see <see cref="UiLanguage.Decide"/>.</summary>
+public enum UiLanguageSource
+{
+    /// <summary>The host prescribed it (the native app's system setting for the app, ?applang=).</summary>
+    Prescribed,
+    /// <summary>The user picked it in the language popup.</summary>
+    Chosen,
+    /// <summary>An existing user who never stored a language keeps <see cref="UiLanguage.LegacyDefault"/>.</summary>
+    LegacyDefault,
+    /// <summary>The best match of the device languages (or a language detected that way earlier).</summary>
+    Device,
+    /// <summary>Nothing matched: <see cref="UiLanguage.Fallback"/>.</summary>
+    Fallback,
+}
+
+/// <summary>The language of a start and where it came from.</summary>
+public sealed record UiLanguageDecision(string Code, UiLanguageSource Source)
+{
+    /// <summary>True when nobody chose this language: a later start follows the device again instead
+    /// of keeping it (the language is stored with <see cref="UiLanguageStartup.DeviceSource"/>).</summary>
+    public bool FollowsDevice => Source is UiLanguageSource.Prescribed or UiLanguageSource.Device or UiLanguageSource.Fallback;
+}
+
 /// <summary>
 /// The display data of the UI languages (flag, native name) and the single rule that decides
 /// which one a start uses. The language codes and the tag matching themselves live once in
@@ -77,33 +100,48 @@ public static class UiLanguage
         return string.Equals(Match(shown), wanted, StringComparison.Ordinal) ? null : wanted;
     }
 
+    /// <summary>The language a start uses, see <see cref="Decide"/>.</summary>
+    public static string Resolve(string? stored, IEnumerable<string>? deviceLanguages, bool hasPriorUse = false,
+        string? prescribed = null, bool storedFollowsDevice = false)
+        => Decide(stored, deviceLanguages, hasPriorUse, prescribed, storedFollowsDevice).Code;
+
     /// <summary>
-    /// The language a start uses:
+    /// The language a start uses and where it came from:
     /// <list type="number">
     /// <item>the language the host prescribes (<paramref name="prescribed"/>): the native app shell takes
     /// it from the operating system's language setting for the app and has no picker of its own, and it
     /// passes that language on to the auth pages it opens in the system browser (?applang=);</item>
     /// <item>the user's stored choice, if there is one (a region tag such as <c>en-GB</c> that an
-    /// older library version persisted counts as its language);</item>
-    /// <item>an existing user without a stored choice (<paramref name="hasPriorUse"/>: a session
+    /// older library version persisted counts as its language). A stored language that was only
+    /// detected (<paramref name="storedFollowsDevice"/>: an earlier start took it from the device or
+    /// from a prescription) is no choice: the device languages come first, the stored one only after
+    /// them, so a browser follows the device when its language changes later;</item>
+    /// <item>an existing user without a stored language (<paramref name="hasPriorUse"/>: a session
     /// token is already on this device) keeps <see cref="LegacyDefault"/>, which is what the app
     /// has always shown them;</item>
     /// <item>the best match of <paramref name="deviceLanguages"/>, in the order of preference;</item>
     /// <item><see cref="Fallback"/>.</item>
     /// </list>
     /// </summary>
-    public static string Resolve(string? stored, IEnumerable<string>? deviceLanguages, bool hasPriorUse = false, string? prescribed = null)
+    public static UiLanguageDecision Decide(string? stored, IEnumerable<string>? deviceLanguages, bool hasPriorUse = false,
+        string? prescribed = null, bool storedFollowsDevice = false)
     {
-        if (Match(prescribed) is { } given) return given;
-        if (Match(stored) is { } chosen) return chosen;
-        if (hasPriorUse) return LegacyDefault;
-        if (deviceLanguages is not null)
+        if (Match(prescribed) is { } given) return new(given, UiLanguageSource.Prescribed);
+        var storedCode = Match(stored);
+        if (storedCode is not null && !storedFollowsDevice) return new(storedCode, UiLanguageSource.Chosen);
+        if (storedCode is null && hasPriorUse) return new(LegacyDefault, UiLanguageSource.LegacyDefault);
+        if (BestDeviceMatch(deviceLanguages) is { } device) return new(device, UiLanguageSource.Device);
+        if (storedCode is not null) return new(storedCode, UiLanguageSource.Device);
+        return new(Fallback, UiLanguageSource.Fallback);
+    }
+
+    private static string? BestDeviceMatch(IEnumerable<string>? deviceLanguages)
+    {
+        if (deviceLanguages is null) return null;
+        foreach (var tag in deviceLanguages)
         {
-            foreach (var tag in deviceLanguages)
-            {
-                if (Match(tag) is { } best) return best;
-            }
+            if (Match(tag) is { } best) return best;
         }
-        return Fallback;
+        return null;
     }
 }
