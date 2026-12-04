@@ -24,7 +24,7 @@ public sealed record DateNames(
 /// 08/30/2026 and ToString("ddd") always produced English "Thu", regardless of the selected
 /// language. Numbers come from a small per-language pattern table (ISO-ish languages get their
 /// native order); the weekday/month NAMES come from the browser's own Intl data, which covers
-/// all 26 languages without shipping ICU or hand-writing 26 name tables.
+/// all 27 languages without shipping ICU or hand-writing 27 name tables.
 ///
 /// The active language is pushed in by Program.cs/MainLayout whenever I18nText resolves or
 /// changes it - a static because dates are formatted from many components and the value is
@@ -76,7 +76,7 @@ public static class LocalDate
 
     // ── Numeric dates ────────────────────────────────────────────────────────
 
-    /// <summary>Full numeric date, e.g. 30.08.2026 / 30/08/2026 / 2026-08-30.</summary>
+    /// <summary>Full numeric date, e.g. 30.08.2026 / 30/08/2026 / 2026年8月30日.</summary>
     public static string Short(DateTime value) => value.ToString(PatternFor(Language), CultureInfo.InvariantCulture);
 
     /// <summary>Full numeric date with a two-digit year - for tight chart axis labels.</summary>
@@ -144,6 +144,7 @@ public static class LocalDate
 
     private static string PatternFor(string language) => TwoLetter(language) switch
     {
+        "zh" => "yyyy年M月d日",
         "en" or "ga" or "mt" or "es" or "fr" or "it" or "pt" or "el" => "dd/MM/yyyy",
         "nl" => "dd-MM-yyyy",
         "sv" or "lt" => "yyyy-MM-dd",
@@ -153,6 +154,7 @@ public static class LocalDate
 
     private static string DayMonthPatternFor(string language) => TwoLetter(language) switch
     {
+        "zh" => "M月d日",
         "en" or "ga" or "mt" or "es" or "fr" or "it" or "pt" or "el" => "dd/MM",
         "nl" => "dd-MM",
         "sv" or "lt" => "MM-dd",
@@ -162,6 +164,7 @@ public static class LocalDate
 
     private static string MonthYearPatternFor(string language) => TwoLetter(language) switch
     {
+        "zh" => "yyyy年M月",
         "en" or "ga" or "mt" or "es" or "fr" or "it" or "pt" or "el" => "MM/yy",
         "nl" => "MM-yy",
         "sv" or "lt" => "yy-MM",

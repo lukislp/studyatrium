@@ -1,0 +1,22 @@
+{
+  "SummaryRange": "包含 {0} 个值的图表。最高：{1}，{2}。最低：{3}，{4}。下表列出每一个值。",
+  "ColumnItem": "项目",
+  "ColumnValue": "数值",
+  "ColumnDate": "日期",
+  "ColumnWeek": "周",
+  "ColumnMonth": "月份",
+  "ColumnWeekday": "星期",
+  "ColumnTimeOfDay": "时段",
+  "ColumnCourse": "课程",
+  "ColumnCourses": "课程",
+  "ColumnHours": "小时",
+  "ColumnSessions": "学习记录",
+  "ColumnGrade": "成绩",
+  "ColumnEcts": "ECTS 学分",
+  "ColumnNotes": "笔记",
+  "ColumnActual": "实际",
+  "ColumnTarget": "目标",
+  "PickDay": "查看某一天的详情",
+  "PickSlot": "查看某个时段的详情",
+  "PickHour": "小时"
+}

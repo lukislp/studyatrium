@@ -37,7 +37,7 @@ links to the place that explains it.
 
 - Keep the feature set described in the [README](README.md) working across the browser/PWA
   client, the native app shell ([studylife-app](https://github.com/lukislp/studylife-app)) and
-  the add-ons, with all 26 languages kept complete.
+  the add-ons, with all 27 languages kept complete.
 - Finish the studylife-ai `/internal` port cut-over (phase B: remove `/internal/*` from the
   public port), see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#studylife-ai-integration-servicesaiproxytokenservicecs-servicesaiproxyclientcs-controllersaiproxycontrollercs).
 - Keep the public demo at https://studylife-demo.lktec.org current with every release.

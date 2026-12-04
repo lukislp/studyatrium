@@ -20,7 +20,7 @@ possible future addition; each would need the same license check before being ad
 ## Available but not yet baked in (Web Speech API fallback covers these today)
 
 en_US alternate voices aside, a Piper voice exists on Hugging Face for: fr, es, it, pt, nl, da,
-sv, fi, el, pl, cs, sk, hu, ro, bg, sl, lv, uk, ru (21 of the app's 26 languages total, including
+sv, fi, el, pl, cs, sk, hu, ro, bg, sl, lv, uk, ru (21 of the app's 27 languages total, including
 de/en above). No Piper voice exists (as of this writing) for: hr, et, lt, mt, ga - the Web Speech
 API fallback is the only option for these regardless of future additions, unless a suitable model
 appears upstream.
