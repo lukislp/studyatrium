@@ -97,8 +97,11 @@ test('the system scale applies without an override and an override beats it', as
   await page.evaluate(() => window.applyTextSize('system'));
   expect(await rootSize(page)).toBe(px(1.5));
 
-  await page.evaluate(() => window.setSystemTextScale(99)); // clamped to 3
-  expect(await rootSize(page)).toBe(px(3));
+  await page.evaluate(() => window.setSystemTextScale(99)); // clamped to 2
+  expect(await rootSize(page)).toBe(px(2));
+  await page.evaluate(() => window.setSystemTextScale(3)); // 300 % is above the cap: the effective scale is 2
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text-scale-system'))).toBe('2');
+  expect(await rootSize(page)).toBe(px(2));
   await page.evaluate(() => window.setSystemTextScale('x')); // reset
   expect(await rootSize(page)).toBe(px(1));
   await context.close();

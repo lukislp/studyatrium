@@ -18,7 +18,9 @@
 
 .dash-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* minmax(0, 1fr), not 1fr: a track's minimum is its content, so one wide child (a progress bar row, a
+       long date) would push the whole grid past the screen at a large text size. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto;
     gap: 1rem;
 }
@@ -28,6 +30,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 1.25rem;
+    min-width: 0;
 }
 
 .card-label {
@@ -89,12 +92,14 @@
     margin-bottom: 1rem;
 }
 .nc-icon { font-size: 1.25rem; color: var(--c); margin-top: 2px; }
+/* The text columns of the session rows may shrink below their longest word and wrap long titles. */
+.sr-info, .nc-info { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .nc-name { font-size: 1rem; font-weight: 500; }
 .nc-time { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text2); margin-top: 2px; }
 .nc-topic { font-size: 0.8rem; color: var(--text3); }
 
 /* Stats */
-.stats-grid { display: flex; gap: 1.5rem; }
+.stats-grid { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
 .stat-val { font-size: 2rem; font-weight: 300; font-family: var(--font-mono); color: var(--text); line-height: 1; }
 .stat-key { font-size: 0.75rem; color: var(--text3); margin-top: 4px; }
 .stat-delta { font-size: var(--fs-xs); margin-top: 4px; font-family: var(--font-mono); }
@@ -119,9 +124,11 @@
     padding: 0.25rem 0.6rem;
     font-size: 0.78rem;
     border-left: 2px solid var(--c);
+    flex-wrap: wrap;
+    min-width: 0;
 }
 .cp-icon { font-size: 0.9rem; }
-.cp-name { color: var(--text2); font-family: var(--font-mono); }
+.cp-name { color: var(--text2); font-family: var(--font-mono); min-width: 0; overflow-wrap: anywhere; }
 .pill-tag {
     font-size: var(--fs-xs);
     padding: 1px 6px;
@@ -213,7 +220,7 @@
 .achievement-badge.locked .achievement-name { color: var(--disabled-text); }
 .achievement-badge.unlocked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg3)); }
 .achievement-icon { font-size: 1rem; }
-.achievement-name { color: var(--text2); white-space: nowrap; }
+.achievement-name { color: var(--text2); overflow-wrap: anywhere; }
 .achievement-badge.unlocked .achievement-name { color: var(--text); }
 
 .note-preview-title { font-size: 0.9rem; font-weight: 500; margin-bottom: 0.35rem; }
@@ -241,7 +248,7 @@
 .today-ring-val { font-size: 0.95rem; font-weight: 500; font-family: var(--font-mono); }
 .today-ring-target { font-size: var(--fs-xs); color: var(--text3); }
 
-.streak-strip { display: flex; gap: 0.6rem; flex: 1 1 auto; }
+.streak-strip { display: flex; flex-wrap: wrap; gap: 0.6rem; flex: 1 1 auto; min-width: 0; }
 .streak-day { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
 .streak-dot {
     width: 20px;
@@ -268,7 +275,7 @@
     flex-wrap: wrap;
 }
 .exam-row:last-child { border-bottom: none; }
-.exam-name { font-size: 0.875rem; font-weight: 500; }
+.exam-name { font-size: 0.875rem; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .exam-date { font-size: 0.8rem; color: var(--text2); font-family: var(--font-mono); display: flex; gap: 0.5rem; align-items: baseline; }
 .exam-days { color: var(--text3); font-family: var(--font-sans, inherit); }
 

@@ -60,7 +60,7 @@
 .btn-today.cal-new-session { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); white-space: nowrap; }
 .btn-today.cal-new-session:hover { color: var(--on-accent); opacity: 0.9; }
 
-.cal-import-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; padding-right: 1.5rem; }
+.cal-import-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; padding-right: 1.5rem; }
 
 .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
 
