@@ -1,6 +1,6 @@
 {
   "Description": "Mit welchem StudyAtrium‑Server soll sich die App verbinden?",
-  "ServerUrlLabel": "Server‑URL",
+  "ServerUrlLabel": "Server-URL",
   "CheckingConnection": "Prüfe Verbindung …",
   "UseAnyway": "Trotzdem verwenden",
   "Connect": "Verbinden",
