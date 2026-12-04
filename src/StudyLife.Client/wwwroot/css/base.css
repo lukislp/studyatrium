@@ -800,7 +800,10 @@ dialog.sl-modal:has(> .gs-box) { margin-top: 12vh; }
     padding-right: max(0px, calc(var(--fab-lane) - 2rem));
 }
 
-/* Calendar page: cap the entire shell at 100vh, no page scroll */
+/* Calendar page: the shell is capped at 100vh and the grid scrolls inside itself (.cal-outer). The page
+   only scrolls when the toolbar above the grid is so tall (a large text size, a short window) that the
+   grid would otherwise be left with less than its minimum height (calendar.css): then the page scrolls
+   vertically, so the whole grid stays reachable instead of being cut off below the window. */
 .app-shell.page-calendar {
     height: 100vh;
     height: 100dvh;
@@ -810,7 +813,8 @@ dialog.sl-modal:has(> .gs-box) { margin-top: 12vh; }
     height: 100vh;
     height: 100dvh;
     min-height: 0;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     /* The calendar grid runs to the right edge (no page padding of its own there), so it

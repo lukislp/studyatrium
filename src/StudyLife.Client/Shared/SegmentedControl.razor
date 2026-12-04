@@ -15,8 +15,9 @@
    with a description, a native radio group (SetupMotivationalStyleCard) is the better fit.
 
    The look stays with the caller's classes: Class is the container, ButtonClass every segment,
-   ActiveClass is added to the chosen one (the existing ".active" rules keep working). *@
-<div role="group" class="@Class" aria-label="@AriaLabel" aria-labelledby="@AriaLabelledBy">
+   ActiveClass is added to the chosen one (the existing ".active" rules keep working). The container always
+   carries .sl-segmented as well (shared.css): its segments wrap onto a second line at a large text size. *@
+<div role="group" class="sl-segmented @Class" aria-label="@AriaLabel" aria-labelledby="@AriaLabelledBy">
     @foreach (var option in Options)
     {
         var chosen = IsChosen(option);

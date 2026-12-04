@@ -103,8 +103,9 @@
         overflow-y: auto;
     }
 
-    /* The calendar shell is capped at the viewport and does not scroll, so bottom clearance
-       here would only shrink the grid (fewer hours visible). It keeps its plain bottom padding;
+    /* The calendar shell is capped at the viewport and only scrolls when a large text size leaves the
+       grid too little height (base.css), so bottom clearance here would only shrink the grid (fewer hours
+       visible). It keeps its plain bottom padding;
        the grid's own scroll area reserves the room instead (.fab-scroll-end below). */
     .app-shell.page-calendar .main-content {
         height: calc(100vh - var(--tabbar-h));
@@ -140,7 +141,8 @@
     .mo-time { display: none; }
 
     .setup-page { padding: 1.25rem 1rem; }
-    .course-grid { grid-template-columns: 1fr; }
+    /* minmax(0, 1fr), not 1fr: a plain 1fr column is at least as wide as its widest card's content. */
+    .course-grid { grid-template-columns: minmax(0, 1fr); }
     /* Two columns while they are wide enough for a card, one when the text size makes them too narrow. */
     .style-grid { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 

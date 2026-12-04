@@ -45,7 +45,9 @@
 
 .course-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    /* min(280px, 100%): a card is never wider than the grid, even when the grid is narrower than 280px
+       (a phone at a large text size). */
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
     gap: 0.75rem;
 }
 
@@ -103,7 +105,10 @@
 .course-card.completed .cc-name { text-decoration: line-through; color: var(--muted-text); }
 .cc-done { color: var(--success); font-size: 0.875rem; }
 
-.cc-head { display: flex; align-items: flex-start; gap: 0.75rem; }
+/* The name takes the line; grade, tag, check and resources button follow it and drop to a line of their own
+   when they no longer fit beside it (a long name, a large text size). */
+.cc-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem 0.75rem; }
+.cc-head > .cc-select { flex: 1 1 10rem; }
 /* The card's own button (icon, code, name, hidden state text). Its ::after is stretched over the
    whole card, so a click anywhere on the card presses it; the controls inside the card are lifted
    above that layer with z-index. The keyboard focus ring goes round the card, not the text. */
@@ -112,6 +117,8 @@
 .cc-select:focus-visible { outline: none; }
 .cc-select:focus-visible::after { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .cc-info, .cc-code, .cc-name { display: block; }
+/* A long single word in a course name ("IT-Architekturmanagement") breaks instead of pushing the card wider. */
+.cc-info { min-width: 0; }
 .cc-resources-btn, .cc-topics .topic-pill.clickable, .cc-goal { position: relative; z-index: 1; }
 .cc-icon { font-size: 1.5rem; margin-top: 2px; width: 28px; text-align: center; }
 .cc-code { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); }
@@ -354,7 +361,9 @@
     font-weight: 500;
     color: var(--accent-text);
 }
-.btn-add-programme { flex-shrink: 0; white-space: nowrap; }
+/* Drops below the select when the row is too narrow for both; its own text wraps only when even a line of
+   its own is too narrow (a large text size). */
+.btn-add-programme { flex: 0 1 auto; }
 
 /* Manual "study programme completed" flag below the switcher (custom programmes only) */
 .programme-completed-row {
@@ -586,8 +595,10 @@
     border-bottom: 1px solid var(--border);
     font-size: 0.875rem;
 }
-.about-row dt { flex: 0 0 11rem; color: var(--text2); }
-.about-row dd { margin: 0; flex: 1 1 12rem; color: var(--text); }
+/* The label column is 11rem while it fits; on a narrow card (a large text size) it takes the whole line and
+   the value wraps below it. */
+.about-row dt { flex: 0 1 11rem; min-width: 0; color: var(--text2); }
+.about-row dd { margin: 0; flex: 1 1 12rem; min-width: 0; color: var(--text); }
 .about-version { font-family: 'DM Mono', monospace; margin-right: 0.75rem; }
 .about-row a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .about-sub { font-size: 0.95rem; font-weight: 500; margin: 1.25rem 0 0.25rem; }

@@ -84,9 +84,11 @@
 
 .course-stat-row { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
 .course-stat-row:last-child { border-bottom: none; }
-.csr-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+/* Name on the left, badges on the right; the badges drop below the name (and wrap among themselves) when
+   they no longer fit beside it. */
+.csr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 .csr-icon { font-size: 1rem; }
-.csr-name { font-size: 0.875rem; font-weight: 500; }
+.csr-name { font-size: 0.875rem; font-weight: 500; flex: 1 1 8rem; min-width: 0; }
 .csr-badge { margin-left: auto; font-size: var(--fs-xs); color: var(--success); }
 .csr-bar-track { position: relative; height: 6px; background: var(--bg3); border-radius: 3px; margin-bottom: 0.5rem; overflow: hidden; }
 .csr-bar-fill { height: 100%; border-radius: 3px; background: var(--c); transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
@@ -191,10 +193,11 @@
 }
 .donut-total { font-size: 1.1rem; font-weight: 500; font-family: var(--font-mono); }
 .donut-total-label { font-size: var(--fs-xs); color: var(--text3); }
-.donut-legend { display: flex; flex-direction: column; gap: 0.4rem; flex: 1 1 200px; min-width: 180px; }
-.donut-legend-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; }
+.donut-legend { display: flex; flex-direction: column; gap: 0.4rem; flex: 1 1 200px; min-width: min(180px, 100%); }
+/* Swatch, name and value; the value drops below the name when both no longer fit on one line. */
+.donut-legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; font-size: 0.8rem; }
 .donut-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
-.donut-legend-name { flex: 1; color: var(--text); }
+.donut-legend-name { flex: 1 1 6rem; min-width: 0; color: var(--text); }
 .donut-legend-val { color: var(--text3); font-family: var(--font-mono); font-size: var(--fs-xs); }
 
 /* Course drilldown in the donut: legend rows are buttons, clicking opens a detail panel
@@ -256,13 +259,15 @@ button.donut-legend-row.selected .donut-legend-name { color: var(--accent-text);
 
 /* Weekday / time-of-day mini bar charts */
 .rhythm-grid { display: flex; gap: 1.5rem; flex-wrap: wrap; }
-.rhythm-col { flex: 1 1 220px; min-width: 200px; }
+.rhythm-col { flex: 1 1 220px; min-width: min(200px, 100%); }
 .rhythm-subtitle { font-size: 0.75rem; color: var(--text3); margin-bottom: 0.5rem; }
 .mini-bar-chart { display: flex; align-items: flex-end; gap: 0.4rem; height: 80px; }
 .mini-bar-col { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; height: 100%; }
 .mini-bar-track { position: relative; flex: 1 1 auto; width: 100%; max-width: 22px; display: flex; align-items: flex-end; background: var(--bg3); border-radius: 3px; overflow: visible; }
 .mini-bar-fill { width: 100%; background: var(--data-1); border-radius: 3px; min-height: 2px; transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
 .mini-bar-fill.peak { background: linear-gradient(180deg, var(--data-3), var(--data-1)); box-shadow: 0 0 0 1px var(--data-1); }
+/* The star sits above its bar; a scrolling chart (.chart-scroll) clips what is above its plot, so it makes room. */
+.chart-scroll:has(.mini-bar-peak-star) { padding-top: 1.1rem; }
 .mini-bar-peak-star { position: absolute; top: -1.05rem; left: 50%; transform: translateX(-50%); font-size: var(--fs-xs); color: var(--accent-text); line-height: 1; }
 .mini-bar-label { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
@@ -368,8 +373,8 @@ button.donut-legend-row.selected .donut-legend-name { color: var(--accent-text);
    two separate bars to compare by eye. */
 .balance-row { padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
 .balance-row:last-child { border-bottom: none; }
-.balance-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
-.balance-name { flex: 1; }
+.balance-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.balance-name { flex: 1 1 8rem; min-width: 0; }
 .balance-delta { font-family: var(--font-mono); font-size: 0.75rem; cursor: default; }
 .balance-delta-over { color: var(--success); }
 .balance-delta-under { color: var(--danger); }
@@ -416,7 +421,7 @@ button.donut-legend-row.selected .donut-legend-name { color: var(--accent-text);
 /* Course list: right-hand header group (badge/grade/ECTS ring) + mini sparkline in the meta row.
    The ring is a miniature of the dashboard's daily ring (conic-gradient, hole with value) in the course color;
    the sparkline deliberately has no axes/labels (a pure at-a-glance indicator). */
-.csr-right { margin-left: auto; display: inline-flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+.csr-right { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.5rem; max-width: 100%; }
 /* .csr-badge carries margin-left:auto over from its sibling cards - neutralize it in the wrapper. */
 .csr-right .csr-badge { margin-left: 0; }
 .csr-ects-ring { width: 26px; height: 26px; border-radius: 50%; position: relative; flex-shrink: 0; display: inline-block; }
@@ -450,7 +455,9 @@ button.donut-legend-row.selected .donut-legend-name { color: var(--accent-text);
 .report-section { margin-bottom: 1.75rem; }
 .report-section h2 { font-size: 0.95rem; font-weight: 500; margin-bottom: 0.75rem; }
 .report-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-.report-table th, .report-table td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); }
+/* A cell may break a long word (a course name) rather than push the table past the card. The wide course
+   breakdown below scrolls in its .report-table-wrap and keeps its cells on one line instead. */
+.report-table th, .report-table td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .report-table thead th { color: var(--text2); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
 /* The course breakdown has 7 columns and used to run past the card edge on phone width instead of
    scrolling (width:100% above doesn't force the columns to shrink) - same

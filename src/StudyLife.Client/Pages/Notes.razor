@@ -63,12 +63,12 @@
 else
 {
     <div class="setup-page notes-wide">
-        <div class="setup-header" style="display:flex;align-items:flex-start;justify-content:space-between">
+        <div class="setup-header page-header-row">
             <div>
                 <PageHeading>@T.PageHeading</PageHeading>
                 <p>@T.Subtitle</p>
             </div>
-            <div style="display:flex;gap:0.5rem">
+            <div class="action-row">
                 <button class="btn-secondary" @onclick="OpenExportModal">@T.ExportPdfLabel</button>
                 <button class="btn-primary" @onclick="NewNote">@T.NewNoteButton</button>
             </div>

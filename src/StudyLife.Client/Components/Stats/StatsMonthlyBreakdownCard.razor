@@ -12,19 +12,21 @@
     else
     {
         <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.Of([ChartColumn.Month, ChartColumn.Course, ChartColumn.Hours], Stacks.SelectMany(m => m.Segments.Select(s => ChartRow.Of(m.Label, s.Name, StudyMetrics.FormatHoursMinutes(s.Hours)))))">
-            <div class="stacked-chart chart-plot">
-                @foreach (var m in Stacks)
-                {
-                    <div class="stacked-col" title="@m.Label: @m.TotalLabel">
-                        <div class="stacked-track">
-                            @foreach (var seg in m.Segments)
-                            {
-                                <div class="stacked-seg @PatternFor(seg.Name)" style="height: @seg.HeightPercent%; background: @seg.Color"></div>
-                            }
+            <div class="chart-scroll">
+                <div class="stacked-chart chart-plot">
+                    @foreach (var m in Stacks)
+                    {
+                        <div class="stacked-col" title="@m.Label: @m.TotalLabel">
+                            <div class="stacked-track">
+                                @foreach (var seg in m.Segments)
+                                {
+                                    <div class="stacked-seg @PatternFor(seg.Name)" style="height: @seg.HeightPercent%; background: @seg.Color"></div>
+                                }
+                            </div>
+                            <div class="stacked-label chart-axis-label">@m.Label</div>
                         </div>
-                        <div class="stacked-label chart-axis-label">@m.Label</div>
-                    </div>
-                }
+                    }
+                </div>
             </div>
             <div class="donut-legend" style="margin-top:0.75rem">
                 @for (var i = 0; i < Legend.Count; i++)
