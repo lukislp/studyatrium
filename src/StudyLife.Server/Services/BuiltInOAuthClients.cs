@@ -48,7 +48,7 @@ public static class BuiltInOAuthClients
     /// (decision Q1); the scopes are those of the skill's intents (ADR section 9.1). <c>Auth.Whoami</c> is
     /// granted to every client without being listed.</summary>
     public static readonly BuiltInOAuthClient Alexa = new(
-        ClientId: "studyatrium-alexa",
+        ClientId: StudyLife.Shared.BuiltInClientIds.Alexa,
         Name: "StudyAtrium for Alexa",
         Description: "Ask Alexa about your courses, study time and goals, and dictate notes. Each Alexa account you link gets its own key, which you can revoke at any time.",
         RedirectUris: ["https://voice.studyatrium.app/oauth/callback"],

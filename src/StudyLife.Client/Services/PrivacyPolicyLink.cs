@@ -14,4 +14,7 @@ public static class PrivacyPolicyLink
     /// <summary>The German page for a German UI, the English page for every other language.</summary>
     public static string For(string? language) =>
         language is not null && language.StartsWith("de", StringComparison.OrdinalIgnoreCase) ? German : English;
+
+    /// <summary>The policy's section on the StudyAtrium voice bridge (the Alexa skill), same language rule.</summary>
+    public static string VoiceBridgeFor(string? language) => For(language) + "#voice-bridge";
 }

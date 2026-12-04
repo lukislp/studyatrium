@@ -9,58 +9,29 @@
    see"). Renders only: every state is decided by ConnectedServicesView. Server side from the
    capabilities (does this server send through the relay, and which types), device side from the
    native shell (INativePush.GetRelayStatusAsync). No toggle: the operator configures the relay and
-   the device follows the server. "Who sees what" sits behind a real button (aria-expanded), like the
-   notices in the About card; the server id is only there, for support. *@
+   the device follows the server. The card shell (pill, chips, operator note, "Who sees what?") is
+   SetupServiceCard, shared with the Alexa card; the server id is only in the explanation, for support. *@
 
-<section class="setup-section relay-card" id="push-relay" aria-labelledby="push-relay-title">
-    <SectionHeading id="push-relay-title">@T.RelayHeading</SectionHeading>
-
-    <div class="relay-head">
-        <span class="relay-state @(View.ServerUsesRelay ? "relay-state-on" : "relay-state-off")">
-            @(View.ServerUsesRelay ? T.RelayStateOn : T.RelayStateOff)
-        </span>
-        <p class="relay-lead">@(View.ServerUsesRelay ? T.RelayOn : T.RelayOff)</p>
-    </div>
-
-    @if (View.ServerUsesRelay)
-    {
-        <p class="relay-types-label" id="push-relay-types">@T.RelayTypesLabel</p>
-        <ul class="relay-types" aria-labelledby="push-relay-types">
-            @if (View.Alerts)
-            {
-                <li>@T.RelayTypeAlert</li>
-            }
-            @if (View.LiveActivities)
-            {
-                <li>@T.RelayTypeLiveActivity</li>
-            }
-            @if (View.Background)
-            {
-                <li>@T.RelayTypeBackground</li>
-            }
-        </ul>
-    }
-
-    @if (View.Device != RelayDeviceLine.Hidden)
-    {
-        <dl class="about-list relay-device">
-            <div class="about-row">
-                <dt>@T.RelayDeviceLabel</dt>
-                <dd>
-                    <span class="relay-dot @DeviceTone" aria-hidden="true"></span>
-                    <span>@DeviceText</span>
-                </dd>
-            </div>
-        </dl>
-    }
-
-    <p class="ss-desc relay-operator">@T.RelayOperator</p>
-
-    <button type="button" class="btn-secondary" aria-expanded="@(_privacyOpen ? "true" : "false")"
-            aria-controls="push-relay-privacy" @onclick="() => _privacyOpen = !_privacyOpen">
-        @T.RelayPrivacyHeading
-    </button>
-    <div id="push-relay-privacy" class="relay-privacy" hidden="@(!_privacyOpen)">
+<SetupServiceCard Id="push-relay" Heading="@T.RelayHeading"
+                  On="View.ServerUsesRelay" StateOn="@T.StateOn" StateOff="@T.StateOff"
+                  Lead="@(View.ServerUsesRelay ? T.RelayOn : T.RelayOff)"
+                  ChipsLabel="@T.RelayTypesLabel" Chips="Types"
+                  OperatorNote="@T.RelayOperator" PrivacyHeading="@T.PrivacyHeading">
+    <ChildContent>
+        @if (View.Device != RelayDeviceLine.Hidden)
+        {
+            <dl class="about-list relay-device">
+                <div class="about-row">
+                    <dt>@T.RelayDeviceLabel</dt>
+                    <dd>
+                        <span class="relay-dot @DeviceTone" aria-hidden="true"></span>
+                        <span>@DeviceText</span>
+                    </dd>
+                </div>
+            </dl>
+        }
+    </ChildContent>
+    <Privacy>
         <ul>
             <li>@T.RelayPrivacyContent</li>
             <li>@T.RelayPrivacyMetadata</li>
@@ -71,14 +42,25 @@
         {
             <p class="relay-server-id">@T.RelayServerIdLabel <code>@serverId</code></p>
         }
-    </div>
-</section>
+    </Privacy>
+</SetupServiceCard>
 
 @code {
     [Parameter, EditorRequired] public PushRelayView View { get; set; } = default!;
     [Parameter, EditorRequired] public ConnectedServicesText T { get; set; } = default!;
 
-    private bool _privacyOpen;
+    // Only the types this server sends, and none while it does not use the relay.
+    private IReadOnlyList<string> Types
+    {
+        get
+        {
+            var types = new List<string>();
+            if (View.Alerts) types.Add(T.RelayTypeAlert);
+            if (View.LiveActivities) types.Add(T.RelayTypeLiveActivity);
+            if (View.Background) types.Add(T.RelayTypeBackground);
+            return types;
+        }
+    }
 
     private string DeviceText => View.Device switch
     {

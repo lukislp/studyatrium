@@ -1,0 +1,77 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+
+@* The shell of a connected service's own card (the push relay, Alexa): the heading, an On/Off pill with
+   one sentence, the chips of what goes through the service, the card's own rows (ChildContent), the
+   operator note and "Who sees what?" behind a real button (aria-expanded). Renders only; each card
+   passes its texts and decides its state from its view. Every id is derived from Id: "{Id}-title" names
+   the section, "{Id}-types" the chip list, "{Id}-privacy" the explanation. *@
+
+<section class="setup-section service-card" id="@Id" aria-labelledby="@TitleId">
+    <SectionHeading id="@TitleId">@Heading</SectionHeading>
+
+    <div class="service-head">
+        <span class="service-state @(On ? "service-state-on" : "service-state-off")">
+            @(On ? StateOn : StateOff)
+        </span>
+        <p class="service-lead">@Lead</p>
+    </div>
+
+    @if (Chips is { Count: > 0 })
+    {
+        <p class="service-chips-label" id="@ChipsId">@ChipsLabel</p>
+        <ul class="service-chips" aria-labelledby="@ChipsId">
+            @foreach (var chip in Chips)
+            {
+                <li>@chip</li>
+            }
+        </ul>
+    }
+
+    @ChildContent
+
+    <p class="ss-desc service-operator">@OperatorNote</p>
+
+    <button type="button" class="btn-secondary" aria-expanded="@(_privacyOpen ? "true" : "false")"
+            aria-controls="@PrivacyId" @onclick="() => _privacyOpen = !_privacyOpen">
+        @PrivacyHeading
+    </button>
+    <div id="@PrivacyId" class="service-privacy" hidden="@(!_privacyOpen)">
+        @Privacy
+    </div>
+</section>
+
+@code {
+    /// <summary>The section's id; the ids inside are derived from it.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Heading { get; set; } = "";
+
+    /// <summary>The pill: is the service on for this server.</summary>
+    [Parameter] public bool On { get; set; }
+    [Parameter, EditorRequired] public string StateOn { get; set; } = "";
+    [Parameter, EditorRequired] public string StateOff { get; set; } = "";
+
+    /// <summary>The one sentence next to the pill.</summary>
+    [Parameter, EditorRequired] public string Lead { get; set; } = "";
+
+    /// <summary>The chips; no list (and no label) when empty.</summary>
+    [Parameter] public IReadOnlyList<string>? Chips { get; set; }
+    [Parameter] public string? ChipsLabel { get; set; }
+
+    /// <summary>The card's own rows, between the chips and the operator note.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter, EditorRequired] public string OperatorNote { get; set; } = "";
+    [Parameter, EditorRequired] public string PrivacyHeading { get; set; } = "";
+
+    /// <summary>The "Who sees what?" explanation, hidden until the button opens it.</summary>
+    [Parameter, EditorRequired] public RenderFragment Privacy { get; set; } = default!;
+
+    private bool _privacyOpen;
+
+    private string TitleId => $"{Id}-title";
+    private string ChipsId => $"{Id}-types";
+    private string PrivacyId => $"{Id}-privacy";
+}

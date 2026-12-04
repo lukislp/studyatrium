@@ -1,0 +1,140 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Services
+@using StudyLife.Client.I18nText
+
+@* The Alexa skill's own card (owner request 2026-12-03), built on the same shell as the push relay card
+   (SetupServiceCard). Renders only: AlexaSkillView holds the state, SetupConnectedServices does the
+   request behind "Unlink" (OnUnlink). On/Off is the server's alexa capability (Alexa__Enabled); the
+   linked accounts are the user's keys of the built-in client, one per Amazon account, listed even while
+   the server has Alexa off (refused then, but kept and revocable). The how-to names the address the
+   skill asks for: this server's public base address (IServerLinks, not the app's WebView host). *@
+
+<SetupServiceCard Id="alexa" Heading="@T.AlexaHeading"
+                  On="View.Offered" StateOn="@T.StateOn" StateOff="@T.StateOff"
+                  Lead="@(View.Offered ? T.AlexaOn : T.AlexaOff)"
+                  ChipsLabel="@T.AlexaAccessLabel" Chips="AccessChips"
+                  OperatorNote="@T.AlexaOperator" PrivacyHeading="@T.PrivacyHeading">
+    <ChildContent>
+        <SectionHeading Level="3" id="alexa-links-title">@T.AlexaLinksHeading</SectionHeading>
+        @if (View.Links.Count == 0)
+        {
+            <p class="ss-desc">@T.AlexaNoLinks</p>
+        }
+        else
+        {
+            <ul class="alexa-links" aria-labelledby="alexa-links-title">
+                @foreach (var link in View.Links)
+                {
+                    var l = link;
+                    <li class="alexa-link">
+                        <span>@string.Format(T.AlexaLinkedSince ?? "{0}", Created(l))</span>
+                        <button type="button" class="btn-danger" disabled="@_busy"
+                                aria-label="@string.Format(T.AlexaUnlinkLabel ?? "{0}", Created(l))"
+                                @onclick="() => _confirming = l">
+                            @T.AlexaUnlink
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (!View.Offered && View.Links.Count > 0)
+        {
+            <p class="ss-desc alexa-off-note">@T.AlexaOffLinks</p>
+        }
+
+        @if (View.Offered && View.Links.Count == 0)
+        {
+            <ol class="alexa-howto">
+                <li>@T.AlexaHowToEnable</li>
+                <li>
+                    @T.AlexaHowToAddress
+                    <code class="alexa-address">@ServerAddress</code>
+                </li>
+                <li>@T.AlexaHowToSignIn</li>
+            </ol>
+        }
+
+        @if (_failed)
+        {
+            <FormMessage Kind="FormMessageKind.Error" Text="@T.AlexaUnlinkFailed" />
+        }
+    </ChildContent>
+    <Privacy>
+        <ul>
+            <li>@T.AlexaPrivacyAmazon</li>
+            <li>@T.AlexaPrivacyBridge</li>
+            <li>@T.AlexaPrivacyServer</li>
+        </ul>
+        <p class="alexa-privacy-link">
+            <a href="@PrivacyUrl" target="_blank" rel="noopener noreferrer">@T.AlexaPrivacyLink</a>
+        </p>
+    </Privacy>
+</SetupServiceCard>
+
+@if (_confirming is { } pending)
+{
+    <ModalDialog Open="true" Title="@T.AlexaUnlinkConfirmTitle" DescribedBy="alexa-unlink-text"
+                 OnClose="() => _confirming = null" CloseOnBackdrop="true">
+        <div class="modal-body">
+            <p id="alexa-unlink-text">@T.AlexaUnlinkConfirmText</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" @onclick="() => _confirming = null" disabled="@_busy">
+                @T.AlexaUnlinkCancel
+            </button>
+            <button type="button" class="btn-danger" @onclick="() => ConfirmUnlinkAsync(pending)" disabled="@_busy">
+                @(_busy ? "…" : T.AlexaUnlink)
+            </button>
+        </div>
+    </ModalDialog>
+}
+
+@code {
+    [Parameter, EditorRequired] public AlexaSkillView View { get; set; } = default!;
+    [Parameter, EditorRequired] public ConnectedServicesText T { get; set; } = default!;
+
+    /// <summary>The address the skill asks for when linking: this server's public base address.</summary>
+    [Parameter, EditorRequired] public string ServerAddress { get; set; } = "";
+
+    /// <summary>The voice bridge section of the publisher's privacy policy.</summary>
+    [Parameter, EditorRequired] public string PrivacyUrl { get; set; } = "";
+
+    /// <summary>Revokes one link; true when the server confirmed it (the caller then drops the row).</summary>
+    [Parameter, EditorRequired] public Func<AlexaLink, Task<bool>> OnUnlink { get; set; } = default!;
+
+    private AlexaLink? _confirming;
+    private bool _busy;
+    private bool _failed;
+
+    // What the skill can use, only while this server offers it.
+    private IReadOnlyList<string> AccessChips => View.Offered ? AlexaSkillView.Access.Select(Label).ToList() : [];
+
+    private string Label(AlexaAccess access) => access switch
+    {
+        AlexaAccess.Courses => T.AlexaAccessCourses,
+        AlexaAccess.Timer => T.AlexaAccessTimer,
+        AlexaAccess.StudyTime => T.AlexaAccessStudyTime,
+        AlexaAccess.CourseGoals => T.AlexaAccessCourseGoals,
+        AlexaAccess.StudyPrograms => T.AlexaAccessStudyPrograms,
+        _ => T.AlexaAccessNotes,
+    };
+
+    private static string Created(AlexaLink link) => LocalDate.Short(link.CreatedAt.ToLocalTime());
+
+    private async Task ConfirmUnlinkAsync(AlexaLink link)
+    {
+        _busy = true;
+        _failed = false;
+        try { _failed = !await OnUnlink(link); }
+        catch { _failed = true; } // offline: the row stays and the card says so
+        finally
+        {
+            _busy = false;
+            _confirming = null;
+        }
+    }
+}
