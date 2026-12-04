@@ -158,9 +158,13 @@
                               AmberName="@T.AccentAmber"
                               OnAccentSelected="SetAccentColor" />
 
-        <!-- Text size: per device (localStorage), applied before the first paint by js/text-size.js -->
-        <SetupTextSizeCard Label="@T.TextSizeLabel" Desc="@T.TextSizeDesc" Preview="@T.TextSizePreview"
-                           OptionLabel="TextSizeName" />
+        <!-- Text size: per device (localStorage), applied before the first paint by js/text-size.js.
+             Not offered where the system alone decides it (IClientPlatform.TextSizeFromSystem: the iOS/Android apps). -->
+        @if (!Platform.TextSizeFromSystem)
+        {
+            <SetupTextSizeCard Label="@T.TextSizeLabel" Desc="@T.TextSizeDesc" Preview="@T.TextSizePreview"
+                               OptionLabel="TextSizeName" />
+        }
 
         <!-- Course selection -->
         <div class="setup-section">

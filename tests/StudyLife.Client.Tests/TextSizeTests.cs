@@ -295,3 +295,31 @@ public class TextSizeInteropTests : BunitContext
         await TextSizeInterop.SetAsync(js, TextSize.Large); // does not throw
     }
 }
+
+public class TextSizeFromSystemTests
+{
+    private sealed class AppPlatform : IClientPlatform
+    {
+        public string Name => "ios";
+        public bool TextSizeFromSystem => true;
+    }
+
+    [Fact]
+    public void The_browser_keeps_the_picker_and_a_shell_can_take_it_away()
+    {
+        IClientPlatform browser = new BrowserClientPlatform();
+        IClientPlatform app = new AppPlatform();
+        Assert.False(browser.TextSizeFromSystem);
+        Assert.True(app.TextSizeFromSystem);
+    }
+
+    [Fact]
+    public void Setup_shows_the_card_only_where_the_system_does_not_decide()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "StudyLife.sln"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var setup = File.ReadAllText(Path.Combine(dir!.FullName, "src", "StudyLife.Client", "Pages", "Setup.razor"));
+        Assert.Matches(@"@if \(!Platform\.TextSizeFromSystem\)\s*\{\s*<SetupTextSizeCard", setup);
+    }
+}

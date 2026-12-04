@@ -273,6 +273,8 @@ The week/day grid and the planner preview grid are placed in **minutes**, measur
 
 The Setup card talks to those functions through `TextSizeInterop` (plain `IJSRuntime`, no service to register) and tolerates a host without the script. A native shell loads `js/text-size.js` in its own `index.html` before the stylesheets, and calls `setSystemTextScale` with the factor of the current `UIContentSizeCategory` (relative to Large = 1) at start and on `UIContentSizeCategory.didChangeNotification`.
 
+A shell where the system alone decides the size (the iOS and Android apps) returns `true` from `IClientPlatform.TextSizeFromSystem`: Setup then does not show the card, the same way `LanguageFromSystem` swaps the language picker. The shell itself calls `applyTextSize('system')` at start, which removes a choice stored earlier, so the system size applies at once. The browser keeps the card.
+
 ## Search & filter (`Pages/Notes.razor`, `Pages/Calendar.razor`)
 
 - **Notes:** free-text search (`_searchQuery`) now runs **server-side** via SQLite FTS5 (`GET /api/notes/search?q=...`, debounced 300ms — same `System.Threading.Timer` pattern as the note autosave, see the section "Note full-text search" below). On an empty search, the page still shows the normally loaded `_notes` list; while typing, an immediate local substring filter serves as an intermediate result until the FTS response arrives (and as an offline fallback if the request fails). The course filter (`_filterCourseId`, 0 = all) remains a client-side filter on top in both cases. The note list is also rendered via `<Virtualize>` (fixed scroll viewport `.notes-list-scroll`, `max-height: 70vh` or `40vh` below 900px), so long lists aren't fully rendered into the DOM.
