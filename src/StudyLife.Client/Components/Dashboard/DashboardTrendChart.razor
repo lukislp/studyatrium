@@ -6,6 +6,7 @@
 <div class="dash-card card-trend">
     <SectionHeading Variant="SectionHeadingVariant.CardLabel">@Label</SectionHeading>
     <ChartFigure Title="@Label" Points="@ChartPoints" Table="@ChartTable.FromPoints(ChartColumn.Week, ChartColumn.Hours, ChartPoints)">
+        <div class="chart-scroll">
         <div class="trend-chart chart-plot">
             @foreach (var w in Weeks)
             {
@@ -16,6 +17,7 @@
                     <div class="trend-bar-label chart-axis-label @(IsPeak(w) ? "peak" : "")">@(IsPeak(w) ? "★ " : "")@w.Label</div>
                 </div>
             }
+        </div>
         </div>
     </ChartFigure>
 </div>
