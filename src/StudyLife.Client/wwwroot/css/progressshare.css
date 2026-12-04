@@ -11,10 +11,14 @@
 
 /* html/body clip (base.css: the app scrolls inside its own container), so the public layout is
    its own scroll container - otherwise a page taller than the window (registration with the
-   password form, a long shared snapshot) is cut off and cannot be scrolled. */
+   password form, a long shared snapshot) is cut off and cannot be scrolled.
+   It ends above --host-inset-bottom: the strip at the bottom of the window that a host (the native app
+   shell's server bar on the sign-in page) covers with its own UI, set by that host on <html> and 0
+   everywhere else (docs/ARCHITECTURE.md, "Contract for a host"). So the legal footer and the end of
+   every public page scroll to above the host's bar, never under it (WCAG 2.4.11). */
 .public-shell {
-    height: 100vh;
-    height: 100dvh;
+    height: calc(100vh - var(--host-inset-bottom, 0px));
+    height: calc(100dvh - var(--host-inset-bottom, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--bg);
