@@ -17,8 +17,9 @@
        wrap around, Home/End jump to the first/last; the focus moves with the choice.
    The index math is RovingFocus (pure, unit-tested). The collocated Tabs.razor.js only stops the
    browser from also scrolling the page on Home/End/arrows; without it the keys still work.
-   The look stays with the caller's classes (ListClass, TabClass, ActiveClass, PanelClass). *@
-<div role="tablist" class="@ListClass" aria-label="@AriaLabel" aria-labelledby="@AriaLabelledBy" @ref="_list">
+   The look stays with the caller's classes (ListClass, TabClass, ActiveClass, PanelClass). The list always
+   carries .sl-tablist as well (shared.css): its tabs wrap onto a second line at a large text size. *@
+<div role="tablist" class="sl-tablist @ListClass" aria-label="@AriaLabel" aria-labelledby="@AriaLabelledBy" @ref="_list">
     @for (var i = 0; i < Items.Count; i++)
     {
         var index = i;

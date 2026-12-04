@@ -6,7 +6,8 @@
 // The signed-in pages need an API this static host does not have, so the shared layout patterns they are made of
 // (dashboard grid, stat rows, tab bar, passkey rows, language popup, calendar action row, bar charts, the
 // heatmap date field) are rendered here from the REAL stylesheets with the same markup classes, and the
-// public pages are checked as they are.
+// public pages are checked as they are. The signed-in pages themselves, with real data, are checked by
+// text-scale-pages.spec.mjs against the server in demo mode.
 
 import { test, expect } from '@playwright/test';
 

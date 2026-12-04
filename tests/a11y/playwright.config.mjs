@@ -5,6 +5,35 @@ import { defineConfig } from '@playwright/test';
 
 const port = Number(process.env.PORT ?? 5099);
 
+// The signed-in pages (text-scale-pages.spec.mjs) need the real server: `dotnet publish src/StudyLife.Server`
+// into SERVER_PUBLISH_DIR, started here in demo mode on SQLite (a throwaway database inside that directory,
+// wiped and seeded with the demo account at every start). Without SERVER_PUBLISH_DIR those tests are skipped.
+const serverPublishDir = process.env.SERVER_PUBLISH_DIR;
+const demoPort = Number(process.env.DEMO_PORT ?? 5199);
+if (serverPublishDir) process.env.DEMO_BASE_URL = `http://127.0.0.1:${demoPort}`;
+
+const staticHost = {
+  command: 'node serve.mjs',
+  url: `http://127.0.0.1:${port}/login`,
+  reuseExistingServer: !process.env.CI,
+  env: { PORT: String(port), CLIENT_PUBLISH_DIR: process.env.CLIENT_PUBLISH_DIR ?? '../../publish-client' },
+};
+
+const demoServer = serverPublishDir && {
+  command: 'dotnet StudyLife.Server.dll',
+  cwd: serverPublishDir,
+  // The port, not a URL: plain HTTP is redirected to HTTPS (the proxy's port), which a URL check would follow.
+  port: demoPort,
+  timeout: 180_000,
+  reuseExistingServer: !process.env.CI,
+  env: {
+    ASPNETCORE_URLS: `http://127.0.0.1:${demoPort}`,
+    ASPNETCORE_ENVIRONMENT: 'Production',
+    DEMO_MODE: 'true',
+    DEMO_MODE_CONFIRM_DATA_LOSS: 'yes-delete-all-data',
+  },
+};
+
 export default defineConfig({
   testDir: '.',
   testMatch: '*.spec.mjs',
@@ -21,10 +50,5 @@ export default defineConfig({
     channel: process.env.A11Y_BROWSER_CHANNEL ?? 'chrome',
     serviceWorkers: 'block',
   },
-  webServer: {
-    command: 'node serve.mjs',
-    url: `http://127.0.0.1:${port}/login`,
-    reuseExistingServer: !process.env.CI,
-    env: { PORT: String(port), CLIENT_PUBLISH_DIR: process.env.CLIENT_PUBLISH_DIR ?? '../../publish-client' },
-  },
+  webServer: demoServer ? [staticHost, demoServer] : [staticHost],
 });

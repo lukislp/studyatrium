@@ -385,6 +385,23 @@ html.sl-modal-open .main-content { overflow: hidden; }
     min-width: 0;
 }
 
+/* === Reflow at a large text size (Larger Text / Dynamic Type up to 200 %, WCAG 1.4.4 and 1.4.10) ===
+   The app shell never scrolls sideways (html/body and .main-content clip, base.css), so anything wider than
+   the window is not reachable, it is cut off. Rows of controls therefore wrap instead of growing past their
+   container, and no button is wider than its row. The real pages are checked at text scale 2 on an iPhone
+   and an iPad (tests/a11y/text-scale-pages.spec.mjs).
+   - .sl-segmented / .sl-tablist: added by Shared/SegmentedControl.razor and Shared/Tabs.razor to their
+     container, whatever the caller's own class makes of it (flex or inline-flex): the segments or tabs
+     wrap onto a second line.
+   - .page-header-row: a page title block with its actions on the right; the actions drop below the title
+     when both no longer fit side by side.
+   - .action-row: a group of buttons that wraps. */
+.sl-segmented, .sl-tablist { flex-wrap: wrap; max-width: 100%; }
+.page-header-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem 1rem; }
+.page-header-row > :first-child { flex: 1 1 12rem; min-width: 0; }
+.action-row { display: flex; flex-wrap: wrap; gap: 0.5rem; max-width: 100%; }
+.btn-primary, .btn-secondary, .btn-danger, .btn-focus { max-width: 100%; }
+
 /* Accessibility baseline (CONTRIBUTING.md "Accessibility").
    Keyboard focus is always visible: :focus-visible only matches keyboard (and programmatic
    keyboard-like) focus, so mouse and touch users see no change. The form controls above set

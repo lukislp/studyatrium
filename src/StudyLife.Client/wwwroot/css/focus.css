@@ -75,7 +75,9 @@
 }
 
 .timer-clock {
-    font-size: clamp(5rem, 15vw, 9rem);
+    /* Never wider than a phone screen: "00:00" in the mono face is about 2.9em wide, so 24vw keeps it
+       inside the window at any text size (at the default size 5rem is below that cap already). */
+    font-size: min(clamp(5rem, 15vw, 9rem), 24vw);
     font-family: var(--font-mono);
     font-weight: 300;
     letter-spacing: -0.03em;
@@ -111,26 +113,31 @@
 /* Groups the timer buttons and the ambient-sound toggle into one row instead of two stacked
    ones - saves a full row of vertical space on the focus page (deliberately non-scrolling), so
    a two-line motivational quote has room to grow without pushing the mode switcher off-screen. */
+/* At a large text size the round buttons grow with the text (rem) but are capped at a share of the window
+   width, so reset, play and swap always fit side by side on a phone; the sound toggle wraps below them
+   when the row is too narrow for it. The caps are far above the 44px touch target on every phone. */
 .timer-controls-row {
     display: flex;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: min(1rem, 4vw);
     align-items: center;
     justify-content: center;
+    max-width: 100%;
     position: relative;
     z-index: 1;
 }
 
 .timer-controls {
     display: flex;
-    gap: 1rem;
+    gap: min(1rem, 4vw);
     align-items: center;
     position: relative;
     z-index: 1;
 }
 
 .btn-timer {
-    width: 3.2rem;
-    height: 3.2rem;
+    width: min(3.2rem, 20vw);
+    height: min(3.2rem, 20vw);
     border-radius: 50%;
     background: var(--bg2);
     border: 1px solid var(--border);
@@ -144,8 +151,8 @@
 .btn-timer:hover { border-color: var(--border2); color: var(--text); }
 
 .btn-playpause {
-    width: 4.27rem;
-    height: 4.27rem;
+    width: min(4.27rem, 26vw);
+    height: min(4.27rem, 26vw);
     font-size: 1.4rem;
     border-color: var(--border2);
 }
@@ -241,8 +248,8 @@
 }
 
 .ambient-toggle {
-    width: 2.67rem;
-    height: 2.67rem;
+    width: min(2.67rem, 20vw);
+    height: min(2.67rem, 20vw);
     font-size: 1rem;
 }
 .ambient-toggle.active { color: var(--accent-text); border-color: var(--accent); }

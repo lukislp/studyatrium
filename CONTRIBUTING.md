@@ -83,7 +83,10 @@ small - but it is the same for every change, including the maintainer's own.
   light and dark theme at 320 px and desktop width, and fails on serious or critical violations.
   Run it locally with `dotnet publish src/StudyLife.Client -c Release -o publish-client`, then
   `cd tests/a11y && npm ci && npx playwright test` (set `CLIENT_PUBLISH_DIR` if the output is
-  elsewhere). A violation that belongs to a later fix is listed in `KNOWN` in
+  elsewhere). The same job checks the signed-in pages at text scale 2 (`text-scale-pages.spec.mjs`):
+  publish the server instead (`dotnet publish src/StudyLife.Server -c Release -o publish-server`) and
+  set both `CLIENT_PUBLISH_DIR` and `SERVER_PUBLISH_DIR` to it; Playwright starts it in demo mode on a
+  throwaway SQLite database inside that directory. A violation that belongs to a later fix is listed in `KNOWN` in
   `tests/a11y/a11y-public-pages.spec.mjs` with its reason: one rule, for the elements matching one
   selector, never a rule globally.
 - **API contract.** A change to controllers or DTOs regenerates `docs/api/openapi.json`; commit

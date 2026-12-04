@@ -9,40 +9,44 @@
         <div class="rhythm-col">
             <div class="rhythm-subtitle">@ByWeekdayLabel</div>
             <ChartFigure Title="@ByWeekdayLabel" Points="@PointsOf(WeekdayHours)" Table="@TableOf(WeekdayHours, ChartColumn.Weekday)">
-                <div class="mini-bar-chart chart-plot chart-plot">
-                    @foreach (var b in WeekdayHours)
-                    {
-                        <div class="mini-bar-col" title="@BarTitle(b)">
-                            <div class="mini-bar-track">
-                                @if (b.IsPeak)
-                                {
-                                    <Icon Class="mini-bar-peak-star" Glyph="★" />
-                                }
-                                <div class="mini-bar-fill @(b.IsPeak ? "peak" : "")" style="height: @b.Percent%"></div>
+                <div class="chart-scroll">
+                    <div class="mini-bar-chart chart-plot">
+                        @foreach (var b in WeekdayHours)
+                        {
+                            <div class="mini-bar-col" title="@BarTitle(b)">
+                                <div class="mini-bar-track">
+                                    @if (b.IsPeak)
+                                    {
+                                        <Icon Class="mini-bar-peak-star" Glyph="★" />
+                                    }
+                                    <div class="mini-bar-fill @(b.IsPeak ? "peak" : "")" style="height: @b.Percent%"></div>
+                                </div>
+                                <div class="mini-bar-label chart-axis-label">@b.Label</div>
                             </div>
-                            <div class="mini-bar-label chart-axis-label">@b.Label</div>
-                        </div>
-                    }
+                        }
+                    </div>
                 </div>
             </ChartFigure>
         </div>
         <div class="rhythm-col">
             <div class="rhythm-subtitle">@ByTimeOfDayLabel</div>
             <ChartFigure Title="@ByTimeOfDayLabel" Points="@PointsOf(TimeOfDayHours)" Table="@TableOf(TimeOfDayHours, ChartColumn.TimeOfDay)">
-                <div class="mini-bar-chart chart-plot chart-plot">
-                    @foreach (var b in TimeOfDayHours)
-                    {
-                        <div class="mini-bar-col" title="@BarTitle(b)">
-                            <div class="mini-bar-track">
-                                @if (b.IsPeak)
-                                {
-                                    <Icon Class="mini-bar-peak-star" Glyph="★" />
-                                }
-                                <div class="mini-bar-fill @(b.IsPeak ? "peak" : "")" style="height: @b.Percent%"></div>
+                <div class="chart-scroll">
+                    <div class="mini-bar-chart chart-plot">
+                        @foreach (var b in TimeOfDayHours)
+                        {
+                            <div class="mini-bar-col" title="@BarTitle(b)">
+                                <div class="mini-bar-track">
+                                    @if (b.IsPeak)
+                                    {
+                                        <Icon Class="mini-bar-peak-star" Glyph="★" />
+                                    }
+                                    <div class="mini-bar-fill @(b.IsPeak ? "peak" : "")" style="height: @b.Percent%"></div>
+                                </div>
+                                <div class="mini-bar-label chart-axis-label">@b.Label</div>
                             </div>
-                            <div class="mini-bar-label chart-axis-label">@b.Label</div>
-                        </div>
-                    }
+                        }
+                    </div>
                 </div>
             </ChartFigure>
         </div>
