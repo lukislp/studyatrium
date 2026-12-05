@@ -170,6 +170,11 @@ input::-webkit-date-and-time-value {
 .modal-close:hover { color: var(--text); }
 
 .modal-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* The body is a column that scrolls itself, so its children keep their own height. A child that scrolls
+   (a .pdm-list, .template-list, .acm-messages with their own max-height) has an automatic minimum height
+   of 0 and would otherwise be squeezed to nothing as soon as the content outgrows the panel (Dynamic Type
+   at 200 %, a short landscape phone): the list vanished and only the sections after it stayed visible. */
+.modal-body > * { flex-shrink: 0; }
 .modal-footer { flex-shrink: 0; padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; gap: 0.5rem; justify-content: flex-end; }
 
 /* Native modal dialog (Shared/ModalDialog.razor). The <dialog> element is only a transparent frame

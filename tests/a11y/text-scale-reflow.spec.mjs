@@ -116,3 +116,52 @@ test('a system text scale above the cap is held at 2 (200 %)', async ({ browser 
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('30px');
   await context.close();
 });
+
+// Every modal (Shared/ModalDialog.razor: dialog.sl-modal > .modal > .modal-header + .modal-body) fits the window at
+// 200 % text and its whole content is reachable. The passkey manager is the one that failed on a device: its list
+// (.pdm-list, its own scroller) sat inside the scrolling .modal-body, was squeezed to nothing by the column flex
+// layout once the content outgrew the panel, and only the "add a passkey" section after it stayed visible.
+const modalFixture = `<style>*, *::before, *::after { transition: none !important; animation: none !important; }</style>
+<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/shared.css"><link rel="stylesheet" href="/css/responsive.css">
+<dialog class="sl-modal"><div class="modal pdm-modal">
+  <div class="modal-header"><h3>Passkeys</h3><button class="modal-close" aria-label="Schliessen">x</button></div>
+  <div class="modal-body">
+    <p class="ss-desc">Diese Passkeys melden dich ohne Passwort an.</p>
+    <div class="pdm-list">${Array.from({ length: 5 }, (_, i) => `<div class="pdm-row"><div class="pdm-row-main"><div class="pdm-row-label"><span>Passkey Nr. ${i + 1}</span></div>
+      <div class="pdm-row-meta">Hinzugefügt: 02.11.2026 · Zuletzt verwendet: vor 2 Stunden</div></div>
+      <div class="pdm-row-actions"><button class="btn-secondary">Umbenennen</button><button class="btn-danger">Entfernen</button></div></div>`).join('')}</div>
+    <div class="setup-section"><p class="ss-desc">Füge auf diesem Gerät einen Passkey hinzu, damit du dich ohne Passwort anmelden kannst.</p>
+      <button class="btn-primary" id="add-passkey">Passkey auf diesem Gerät hinzufügen</button></div>
+  </div>
+</div></dialog>`;
+
+for (const scale of SCALES) {
+  test(`a modal fits the window and keeps its whole content reachable at text scale ${scale}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: VIEWPORT, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    await page.goto('/css/base.css');
+    await page.setContent(modalFixture, { waitUntil: 'networkidle' });
+    await page.addScriptTag({ url: '/js/text-size.js' });
+    await page.evaluate((s) => window.setSystemTextScale(s), scale);
+    await page.waitForFunction((px) => getComputedStyle(document.documentElement).fontSize === px && document.fonts.status === 'loaded', `${15 * scale}px`);
+    await page.evaluate(() => document.querySelector('dialog').showModal());
+
+    const modal = await page.locator('.modal').boundingBox();
+    expect(modal.y, 'nothing above the top edge').toBeGreaterThanOrEqual(0);
+    expect(modal.y + modal.height, 'nothing below the bottom edge').toBeLessThanOrEqual(VIEWPORT.height);
+    expect(modal.x).toBeGreaterThanOrEqual(0);
+    expect(modal.x + modal.width).toBeLessThanOrEqual(VIEWPORT.width);
+    await expect(page.locator('.modal-header h3')).toBeInViewport();
+
+    // The list keeps the height of its rows (it was squeezed to a few pixels); the body scrolls to reach the rest.
+    const row = await page.locator('.pdm-row').first().boundingBox();
+    const list = await page.locator('.pdm-list').boundingBox();
+    expect(list.height, 'the passkey list is not squeezed away').toBeGreaterThanOrEqual(row.height);
+    await expect(page.locator('.pdm-row').first()).toBeVisible();
+    await page.locator('.pdm-row').first().scrollIntoViewIfNeeded();
+    await expect(page.locator('.pdm-row').first()).toBeInViewport();
+    await page.locator('#add-passkey').scrollIntoViewIfNeeded();
+    await expect(page.locator('#add-passkey')).toBeInViewport();
+    await context.close();
+  });
+}

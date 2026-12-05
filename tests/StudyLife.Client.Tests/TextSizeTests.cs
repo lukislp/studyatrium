@@ -129,6 +129,16 @@ public class TextSizeModelTests
     }
 
     [Fact]
+    public void A_scrolling_list_inside_a_modal_body_keeps_its_height_instead_of_being_squeezed_away()
+    {
+        // .modal-body is a scrolling column; a child with its own overflow (.pdm-list) has min-height 0 and
+        // collapsed to a few pixels at 200 % text, hiding the passkeys. tests/a11y/text-scale-reflow.spec.mjs
+        // measures it in a browser; this keeps the one shared rule from being dropped.
+        var shared = Client("wwwroot", "css", "shared.css");
+        Assert.Matches(@"\.modal-body\s*>\s*\*\s*\{\s*flex-shrink:\s*0;\s*\}", shared);
+    }
+
+    [Fact]
     public void No_font_size_in_the_stylesheets_is_below_the_floor_or_in_pixels()
     {
         var sheets = new[] { "base.css", "shared.css", "responsive.css", "calendar.css", "dashboard.css", "focus.css", "notes.css",
