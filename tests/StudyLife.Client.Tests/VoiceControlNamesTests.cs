@@ -52,4 +52,20 @@ public class VoiceControlNamesTests
                 $"{Path.GetFileName(file)} {key} = \"{text}\": U+{(match.Success ? (int)match.Value[0] : 0):X4} inside a word, use \"-\" (U+002D)");
         }
     }
+    /// <summary>
+    /// iOS Voice Control did not match the spoken "Server-URL" (abbreviation plus hyphen) to the label, so
+    /// "Serveradresse klicken" is the name people can say. It stays one plain word: letters only, no hyphen,
+    /// no abbreviation.
+    /// </summary>
+    [Fact]
+    public void The_German_server_address_label_is_one_speakable_word()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "StudyLife.sln"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var file = Path.Combine(dir!.FullName, "src", "StudyLife.Client", "i18ntext", "AppFirstRunText.de.json");
+        var label = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file))!["ServerUrlLabel"];
+        Assert.Equal("Serveradresse", label);
+        Assert.Matches(@"^\p{L}+$", label);
+    }
 }
