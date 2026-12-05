@@ -20,13 +20,9 @@ public sealed record UiLanguageInfo(string Code, string Flag, string Name);
 /// </summary>
 public static class UiLanguage
 {
-    /// <summary>The language of a start that has no stored choice and no usable device language:
+    /// <summary>The language of a start that has no explicit choice and no usable device language:
     /// the neutral one, not the maintainer's own.</summary>
     public const string Fallback = SupportedLanguages.Fallback;
-
-    /// <summary>What an existing user who never stored a choice has been seeing: before the
-    /// device language was honoured, the first start forced German. See <see cref="Resolve"/>.</summary>
-    public const string LegacyDefault = SupportedLanguages.LegacyDefault;
 
     /// <summary>The supported languages in popup order (English first, Chinese last).</summary>
     public static IReadOnlyList<UiLanguageInfo> All { get; } = new UiLanguageInfo[]
@@ -83,20 +79,19 @@ public static class UiLanguage
     /// <item>the language the host prescribes (<paramref name="prescribed"/>): the native app shell takes
     /// it from the operating system's language setting for the app and has no picker of its own, and it
     /// passes that language on to the auth pages it opens in the system browser (?applang=);</item>
-    /// <item>the user's stored choice, if there is one (a region tag such as <c>en-GB</c> that an
-    /// older library version persisted counts as its language);</item>
-    /// <item>an existing user without a stored choice (<paramref name="hasPriorUse"/>: a session
-    /// token is already on this device) keeps <see cref="LegacyDefault"/>, which is what the app
-    /// has always shown them;</item>
-    /// <item>the best match of <paramref name="deviceLanguages"/>, in the order of preference;</item>
+    /// <item>the language the user explicitly picked in the language popup (<paramref name="chosen"/>),
+    /// see <see cref="UiLanguageStartup.ChoiceKey"/>; a region tag such as <c>en-GB</c> counts as its
+    /// language, an unusable value as no choice;</item>
+    /// <item>the best match of <paramref name="deviceLanguages"/>, in the order of preference, so a
+    /// browser follows the device language on every start, also after the device language changed;</item>
     /// <item><see cref="Fallback"/>.</item>
     /// </list>
+    /// Nothing the rule detects itself is ever stored as a choice.
     /// </summary>
-    public static string Resolve(string? stored, IEnumerable<string>? deviceLanguages, bool hasPriorUse = false, string? prescribed = null)
+    public static string Resolve(string? chosen, IEnumerable<string>? deviceLanguages, string? prescribed = null)
     {
         if (Match(prescribed) is { } given) return given;
-        if (Match(stored) is { } chosen) return chosen;
-        if (hasPriorUse) return LegacyDefault;
+        if (Match(chosen) is { } picked) return picked;
         if (deviceLanguages is not null)
         {
             foreach (var tag in deviceLanguages)

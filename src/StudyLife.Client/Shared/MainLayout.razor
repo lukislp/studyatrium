@@ -705,6 +705,8 @@
         // table, so the new weekday/month names are already in place when it does.
         await DateNames.EnsureLoadedAsync(lang);
         await I18nText.SetCurrentLanguageAsync(lang);
+        // An explicit pick: the only thing that keeps the language against the device on later starts.
+        await UiLanguageStartup.RememberChoiceAsync(JS, lang);
         // Keep <html lang> in sync - on Chromium browsers this controls the format of native
         // form controls (especially the calendar time picker, AM/PM vs. 24h), see Program.cs.
         try { await JS.InvokeVoidAsync("setDocumentLanguage", lang); } catch { /* best effort */ }
