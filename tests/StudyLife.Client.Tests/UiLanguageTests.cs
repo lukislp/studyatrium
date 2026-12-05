@@ -92,26 +92,30 @@ public class UiLanguageTests
     [InlineData("en", "en")]
     [InlineData("fr", "fr")]
     [InlineData("en-GB", "en")]
-    public void Stored_choice_wins_over_device_and_prior_use(string stored, string expected)
+    public void An_explicit_pick_wins_over_the_device(string chosen, string expected)
+        => Assert.Equal(expected, UiLanguage.Resolve(chosen, new[] { "ru-RU", "pl" }));
+
+    [Fact]
+    public void A_picked_german_stays_german_on_an_english_device()
+        => Assert.Equal("de", UiLanguage.Resolve("de", new[] { "en-US" }));
+
+    [Fact]
+    public void Without_a_pick_the_device_decides_every_time()
     {
-        Assert.Equal(expected, UiLanguage.Resolve(stored, new[] { "ru-RU", "pl" }));
-        Assert.Equal(expected, UiLanguage.Resolve(stored, new[] { "ru-RU" }, hasPriorUse: true));
+        Assert.Equal("en", UiLanguage.Resolve(null, new[] { "en-US" }));
+        Assert.Equal("zh", UiLanguage.Resolve(null, new[] { "zh-Hans-CN", "en-US" }));
     }
 
-    [Fact]
-    public void Stored_german_stays_german_on_an_english_device()
-        => Assert.Equal("de", UiLanguage.Resolve("de", new[] { "en-US" }, hasPriorUse: true));
+    [Theory]
+    [InlineData("zh-Hans-CN")]
+    [InlineData("zh-Hans")]
+    [InlineData("zh-CN")]
+    public void Simplified_chinese_device_tags_map_to_zh(string device)
+        => Assert.Equal("zh", UiLanguage.Resolve(null, new[] { device }));
 
     [Fact]
-    public void Existing_user_without_a_stored_choice_keeps_german()
-        => Assert.Equal("de", UiLanguage.Resolve(null, new[] { "en-US" }, hasPriorUse: true));
-
-    [Fact]
-    public void Unusable_stored_value_counts_as_no_choice()
-    {
-        Assert.Equal("en", UiLanguage.Resolve("xx", new[] { "en-US" }));
-        Assert.Equal("de", UiLanguage.Resolve("xx", new[] { "en-US" }, hasPriorUse: true));
-    }
+    public void Unusable_pick_counts_as_no_pick()
+        => Assert.Equal("en", UiLanguage.Resolve("xx", new[] { "en-US" }));
 
     [Fact]
     public void Registry_has_unique_codes_and_english_first()
@@ -119,7 +123,6 @@ public class UiLanguageTests
         var codes = UiLanguage.All.Select(l => l.Code).ToList();
         Assert.Equal(codes.Count, codes.Distinct().Count());
         Assert.Equal(UiLanguage.Fallback, codes[0]);
-        Assert.Contains(UiLanguage.LegacyDefault, codes);
         Assert.All(UiLanguage.All, l => Assert.False(string.IsNullOrWhiteSpace(l.Name) || string.IsNullOrWhiteSpace(l.Flag)));
     }
 
@@ -137,12 +140,11 @@ public class UiLanguageTests
         // validates against); UiLanguage only adds flag and native name, same codes, same order.
         Assert.Equal(SupportedLanguages.Codes, UiLanguage.All.Select(l => l.Code).ToList());
         Assert.Equal(SupportedLanguages.Fallback, UiLanguage.Fallback);
-        Assert.Equal(SupportedLanguages.LegacyDefault, UiLanguage.LegacyDefault);
     }
 
     [Fact]
     public void A_prescribed_language_wins_over_everything()
-        => Assert.Equal("en", UiLanguage.Resolve("de", German, hasPriorUse: true, prescribed: "en-US"));
+        => Assert.Equal("en", UiLanguage.Resolve("de", German, prescribed: "en-US"));
 
     [Fact]
     public void The_native_shell_follows_the_system_language_for_the_app()

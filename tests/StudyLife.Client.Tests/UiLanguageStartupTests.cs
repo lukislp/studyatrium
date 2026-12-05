@@ -8,22 +8,25 @@ namespace StudyLife.Client.Tests;
 
 public class UiLanguageStartupTests
 {
-    /// <summary>A web view with a fixed localStorage entry and navigator.languages.</summary>
-    private sealed class FakeWebView(string? stored, string? languages, bool languagesThrow = false) : IJSRuntime
+    /// <summary>A web view with a fixed explicit choice and navigator.languages. Any other write to
+    /// localStorage fails the test: the start-up itself must store nothing but a pick.</summary>
+    private sealed class FakeWebView(string? choice, string? languages, bool languagesThrow = false, string? libraryCache = null) : IJSRuntime
     {
-        /// <summary>What the startup wrote to localStorage itself (not through the library).</summary>
-        public List<string> Written { get; } = [];
+        /// <summary>The explicit choice as stored (starts as given, changed by RememberChoiceAsync).</summary>
+        public string? Choice { get; private set; } = choice;
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
         {
-            if (identifier == "localStorage.setItem" && args is [UiLanguageStartup.StorageKey, string value])
+            if (identifier == "localStorage.setItem" && args is [UiLanguageStartup.ChoiceKey, string value])
             {
-                Written.Add(value);
+                Choice = value;
                 return ValueTask.FromResult(default(TValue)!);
             }
             object? answer = identifier switch
             {
-                "localStorage.getItem" when args is [UiLanguageStartup.StorageKey] => stored,
+                "localStorage.getItem" when args is [UiLanguageStartup.ChoiceKey] => Choice,
+                // What the I18nText library cached: the rule must never read it.
+                "localStorage.getItem" when args is [UiLanguageStartup.StorageKey] => libraryCache,
                 "navigator.languages.join" when languagesThrow => throw new JSException("not available"),
                 "navigator.languages.join" when args is [","] => languages,
                 _ => throw new InvalidOperationException("unexpected JS call " + identifier),
@@ -35,63 +38,93 @@ public class UiLanguageStartupTests
             => InvokeAsync<TValue>(identifier, args);
     }
 
-    private static async Task<(string Language, List<string> Stored)> RunAsync(FakeWebView js, bool hasPriorUse = false, string? prescribed = null)
+    private static async Task<(string Language, List<string> Told)> RunAsync(FakeWebView js, string? prescribed = null)
     {
-        var stored = new List<string>();
-        var language = await UiLanguageStartup.ApplyAsync(js, l => { stored.Add(l); return Task.CompletedTask; }, hasPriorUse, prescribed);
-        return (language, stored);
+        var told = new List<string>();
+        var language = await UiLanguageStartup.ApplyAsync(js, l => { told.Add(l); return Task.CompletedTask; }, prescribed);
+        return (language, told);
     }
 
     [Fact]
-    public async Task First_start_in_an_english_browser_is_stored_as_english()
+    public async Task No_pick_follows_an_english_device_and_stores_nothing()
     {
-        var (language, stored) = await RunAsync(new(null, "en-US,en"));
-        Assert.Equal("en", language);
-        Assert.Equal(new[] { "en" }, stored);
-    }
-
-    [Fact]
-    public async Task First_start_in_a_german_browser_is_german()
-    {
-        var (language, stored) = await RunAsync(new(null, "de-DE,de,en"));
-        Assert.Equal("de", language);
-        Assert.Equal(new[] { "de" }, stored);
-    }
-
-    [Fact]
-    public async Task First_start_in_an_unsupported_language_falls_back_to_english()
-    {
-        // Neither Japanese nor Korean is supported; Chinese (zh-CN) now is, so it must not
-        // appear here - this test is about the fallback when nothing matches.
-        var (language, stored) = await RunAsync(new(null, "ja-JP,ko-KR"));
-        Assert.Equal("en", language);
-        Assert.Equal(new[] { "en" }, stored);
-    }
-
-    [Fact]
-    public async Task Stored_choice_is_kept_and_told_to_the_library_without_rewriting_storage()
-    {
-        var js = new FakeWebView("fr", "en-US");
+        var js = new FakeWebView(null, "en-US,en");
         var (language, told) = await RunAsync(js);
-        Assert.Equal("fr", language);
-        Assert.Equal(new[] { "fr" }, told);
-        Assert.Empty(js.Written);
-    }
-
-    [Fact]
-    public async Task Region_tag_left_by_an_older_version_is_normalised_once()
-    {
-        var (language, stored) = await RunAsync(new("en-GB", "de"));
         Assert.Equal("en", language);
-        Assert.Equal(new[] { "en" }, stored);
+        Assert.Equal(new[] { "en" }, told);
+        Assert.Null(js.Choice);
     }
 
     [Fact]
-    public async Task Existing_session_without_a_stored_choice_keeps_german_and_stores_it()
+    public async Task No_pick_follows_a_german_device()
     {
-        var (language, stored) = await RunAsync(new(null, "en-US"), hasPriorUse: true);
+        var (language, _) = await RunAsync(new(null, "de-DE,de,en"));
         Assert.Equal("de", language);
-        Assert.Equal(new[] { "de" }, stored);
+    }
+
+    [Theory]
+    [InlineData("zh-Hans-CN")]
+    [InlineData("zh-Hans")]
+    [InlineData("zh-CN")]
+    public async Task No_pick_follows_a_chinese_device(string device)
+    {
+        var (language, _) = await RunAsync(new(null, device + ",en-US"));
+        Assert.Equal("zh", language);
+    }
+
+    [Fact]
+    public async Task Unsupported_device_languages_fall_back_to_english()
+    {
+        var (language, told) = await RunAsync(new(null, "ja-JP,ko-KR"));
+        Assert.Equal("en", language);
+        Assert.Equal(new[] { "en" }, told);
+    }
+
+    [Fact]
+    public async Task An_explicit_pick_wins_over_the_device_and_is_not_rewritten()
+    {
+        var js = new FakeWebView("de", "en-US");
+        var (language, told) = await RunAsync(js);
+        Assert.Equal("de", language);
+        Assert.Equal(new[] { "de" }, told);
+        Assert.Equal("de", js.Choice);
+    }
+
+    [Fact]
+    public async Task A_language_the_library_cached_without_a_pick_follows_the_device()
+    {
+        // Older versions stored the detected language like a pick, and the library still caches every
+        // language it shows: neither counts as a choice. iPhone Safari with a cached "de" on an English phone.
+        var (language, _) = await RunAsync(new(null, "en-US", libraryCache: "de"));
+        Assert.Equal("en", language);
+    }
+
+    [Fact]
+    public async Task A_device_language_change_is_followed_on_the_next_start()
+    {
+        var first = await RunAsync(new(null, "en-US", libraryCache: "en"));
+        var second = await RunAsync(new(null, "zh-Hans-CN", libraryCache: first.Language));
+        Assert.Equal("en", first.Language);
+        Assert.Equal("zh", second.Language);
+    }
+
+    [Fact]
+    public async Task A_pick_in_the_popup_is_stored_and_pins_the_language_against_a_device_change()
+    {
+        var js = new FakeWebView(null, "en-US");
+        await UiLanguageStartup.RememberChoiceAsync(js, "de");
+        Assert.Equal("de", js.Choice);
+
+        var switched = new FakeWebView(js.Choice, "zh-CN");
+        var (language, _) = await RunAsync(switched);
+        Assert.Equal("de", language);
+    }
+
+    [Fact]
+    public async Task Region_tag_in_the_choice_counts_as_its_language()
+    {
+        var (language, _) = await RunAsync(new("en-GB", "de"));
+        Assert.Equal("en", language);
     }
 
     [Fact]
@@ -102,24 +135,20 @@ public class UiLanguageStartupTests
     }
 
     [Fact]
-    public async Task The_decided_language_is_written_even_when_the_library_skips_its_own_persistence()
+    public async Task A_prescribed_language_wins_over_the_pick_and_the_device_and_is_not_stored()
     {
-        // The library's SetCurrentLanguageAsync returns early when it already shows the language it
-        // detected from navigator.languages; the start must still leave a stored choice behind.
-        var js = new FakeWebView(null, "en");
-        await RunAsync(js);
-        Assert.Equal(new[] { "en" }, js.Written);
+        var js = new FakeWebView("de", "de-DE");
+        var (language, told) = await RunAsync(js, prescribed: "en");
+        Assert.Equal("en", language);
+        Assert.Equal(new[] { "en" }, told);
+        Assert.Equal("de", js.Choice);
     }
 
     [Fact]
-    public async Task A_stored_choice_equal_to_the_decision_is_still_told_to_the_library()
+    public async Task An_unsupported_prescribed_language_falls_through_to_the_normal_rule()
     {
-        // The native app shell had a stored "en" and the library's own current language stayed empty,
-        // so read aloud sent ?lang= (empty). The library must be told every start; it returns early
-        // itself when it already shows that language.
-        var (language, set) = await RunAsync(new("en", "en"));
-        Assert.Equal("en", language);
-        Assert.Equal(new[] { "en" }, set);
+        var (language, _) = await RunAsync(new("fr", "en"), prescribed: "ja");
+        Assert.Equal("fr", language);
     }
 
     [Theory]
@@ -135,34 +164,16 @@ public class UiLanguageStartupTests
     }
 
     [Fact]
-    public async Task The_current_code_falls_back_to_the_stored_choice_when_the_library_is_empty()
+    public async Task The_current_code_falls_back_to_the_explicit_choice_when_the_library_is_empty()
     {
         var code = await UiLanguageStartup.GetCurrentCodeAsync(new FakeWebView("sv", "en"), () => Task.FromResult(""));
         Assert.Equal("sv", code);
     }
 
     [Fact]
-    public async Task A_stored_choice_is_not_written_again()
+    public async Task The_current_code_follows_the_device_when_nothing_was_picked_and_the_library_is_empty()
     {
-        var js = new FakeWebView("fr", "en");
-        await RunAsync(js);
-        Assert.Empty(js.Written);
-    }
-
-    [Fact]
-    public async Task A_prescribed_language_wins_over_the_stored_choice_and_the_device()
-    {
-        var js = new FakeWebView("de", "de-DE");
-        var (language, stored) = await RunAsync(js, hasPriorUse: true, prescribed: "en");
-        Assert.Equal("en", language);
-        Assert.Equal(new[] { "en" }, stored);
-        Assert.Equal(new[] { "en" }, js.Written);
-    }
-
-    [Fact]
-    public async Task An_unsupported_prescribed_language_falls_through_to_the_normal_rule()
-    {
-        var (language, _) = await RunAsync(new("fr", "en"), prescribed: "ja");
-        Assert.Equal("fr", language);
+        var code = await UiLanguageStartup.GetCurrentCodeAsync(new FakeWebView(null, "zh-CN", libraryCache: "en"), () => Task.FromResult(""));
+        Assert.Equal("zh", code);
     }
 }

@@ -80,19 +80,17 @@ var host = builder.Build();
 // In Blazor WASM, JS interop is already available at this point (everything runs in-process).
 await host.Services.GetRequiredService<SessionTokenStore>().InitializeAsync();
 
-// Language of this start (one rule, UiLanguage.Resolve): the stored choice, else the best match of
-// the browser's languages, else English. A first start therefore follows the browser instead of
-// being forced to one language; whatever is decided is persisted like a manual choice. Runs BEFORE
-// RunAsync so no text in another language flashes briefly. Users who already have a session but
-// never stored a choice keep German, which is what they have been seeing (see UiLanguage.Resolve).
+// Language of this start (one rule, UiLanguage.Resolve): the language the user explicitly picked in
+// the language popup, else the best match of the browser's languages, else English. Nothing detected
+// is stored, so the browser follows the device language on every start. Runs BEFORE RunAsync so no
+// text in another language flashes briefly.
 var js = host.Services.GetRequiredService<IJSRuntime>();
 var i18nText = host.Services.GetRequiredService<I18nText>();
 try
 {
-    var hasPriorUse = !string.IsNullOrEmpty(host.Services.GetRequiredService<SessionTokenStore>().Token);
     // An auth page the native app opened in the system browser (?app=1&applang=xx) speaks the app's language.
     var appLanguage = AppReturnContext.FromUri(new Uri(host.Services.GetRequiredService<NavigationManager>().Uri)).Language;
-    var currentLanguage = await UiLanguageStartup.ApplyAsync(js, i18nText.SetCurrentLanguageAsync, hasPriorUse, appLanguage);
+    var currentLanguage = await UiLanguageStartup.ApplyAsync(js, i18nText.SetCurrentLanguageAsync, appLanguage);
 
     // Keep <html lang> in sync with the actually active language - index.html only carries a
     // neutral default, and Chromium browsers render native form controls (especially the
