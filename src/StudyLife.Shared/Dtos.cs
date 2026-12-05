@@ -1831,6 +1831,27 @@ public class MetricsSummaryDto
     public MetricsTopicsDto Topics { get; set; } = new();
     /// <summary>Open goals with a target date, soonest first, max 5.</summary>
     public List<MetricsUpcomingGoalDto> UpcomingCourseGoals { get; set; } = new();
+    /// <summary>The current semester (StudyMetrics.CalcCurrentSemester, the same rule as the
+    /// statistics page's semester comparison). Null when the resolved programme has no active
+    /// (selected, not completed) course. Added in contract v1 additively (2026-12).</summary>
+    public MetricsCurrentSemesterDto? CurrentSemester { get; set; }
+}
+
+/// <summary>The current semester: the most common semester among the active (selected, not
+/// completed) courses of the resolved programme, ties to the higher semester. Courses lists the
+/// active courses OF THAT SEMESTER in catalog order and CourseCount is its length - active
+/// courses of other semesters (a retake, a course taken early) are not part of it.</summary>
+public class MetricsCurrentSemesterDto
+{
+    public int Number { get; set; }
+    public int CourseCount { get; set; }
+    public List<MetricsSemesterCourseDto> Courses { get; set; } = new();
+}
+
+public class MetricsSemesterCourseDto
+{
+    public int CourseId { get; set; }
+    public string CourseName { get; set; } = "";
 }
 
 /// <summary>The resolved study programme (see MetricsController's `program` query param
@@ -1851,9 +1872,12 @@ public class MetricsStreakDto
 /// <summary>Total/TotalSessions are all-time studied hours/session count (same aggregation as
 /// AchievementCatalog.BuildInputs' TotalHours/TotalSessions). Week/Month are STUDIED-only too
 /// (StudyMetrics.IsStudied) - a session merely scheduled for later in the window doesn't count
-/// here, unlike WeekQuota/MonthQuota below. See docs/ARCHITECTURE.md "Number semantics".</summary>
+/// here, unlike WeekQuota/MonthQuota below. Today is the same studied-only figure for the AsOf
+/// day (StudyMetrics.CalcStudiedHoursOnDay, also behind the dashboard's today ring). See
+/// docs/ARCHITECTURE.md "Number semantics".</summary>
 public class MetricsHoursDto
 {
+    public double Today { get; set; }
     public double Week { get; set; }
     public double Month { get; set; }
     public double Total { get; set; }

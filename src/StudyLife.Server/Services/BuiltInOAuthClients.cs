@@ -54,14 +54,16 @@ public static class BuiltInOAuthClients
         RedirectUris: ["https://voice.studyatrium.app/oauth/callback"],
         Scopes: new HashSet<ApiKeyScopes.Endpoint>
         {
-            new("Courses", "GetAll"),        // CoursesIntent, ProgramProgressIntent
+            new("Courses", "GetAll"),        // CoursesIntent, StudyTimeIntent (today's hours)
             new("TimerState", "Get"),        // TimerStatusIntent (read only)
-            new("Sessions", "GetHistory"),   // StudyTimeIntent, RecentSessionsIntent
+            new("Sessions", "GetHistory"),   // StudyTimeIntent (today), RecentSessionsIntent
             new("Sessions", "GetAll"),       // NextSessionIntent
-            new("CourseGoals", "GetAll"),    // CourseGoalsIntent, ProgramProgressIntent
-            new("StudyPrograms", "GetAll"),  // StudyProgramsIntent, ProgramProgressIntent
-            new("StudyPrograms", "Get"),     // ProgramProgressIntent
-            new("Metrics", "GetSummary"),    // ProgramProgressIntent
+            new("CourseGoals", "GetAll"),    // CourseGoalsIntent
+            new("StudyPrograms", "GetAll"),  // StudyProgramsIntent, ProgramProgressIntent (the list)
+            // ProgramProgressIntent (ECTS) and StudyTimeIntent (week/month hours) read the metrics
+            // summary. GET /api/studyprograms/{id} (StudyPrograms.Get) is no longer called by the
+            // bridge, so it is not granted.
+            new("Metrics", "GetSummary"),    // ProgramProgressIntent, StudyTimeIntent
             new("Notes", "Search"),          // SearchNotesIntent
             new("Notes", "GetAll"),          // NotesOverviewIntent
             new("Notes", "Create"),          // CreateNoteIntent, the only write

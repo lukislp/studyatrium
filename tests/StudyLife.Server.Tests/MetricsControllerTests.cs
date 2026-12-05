@@ -105,6 +105,14 @@ public class MetricsControllerTests
         Assert.Equal(0.0, dto.WeeklyReport.Hours);
         Assert.Null(dto.WeeklyReport.TopCourseName);
         Assert.Equal(0, dto.WeeklyReport.SessionCount);
+
+        // todayAndSemester block
+        Assert.Equal(0.0, dto.Hours.Today);
+        Assert.NotNull(dto.CurrentSemester);
+        Assert.Equal(2, dto.CurrentSemester!.Number);
+        Assert.Equal(2, dto.CurrentSemester.CourseCount);
+        Assert.Equal(new[] { 6, 7 }, dto.CurrentSemester.Courses.Select(c => c.CourseId));
+        Assert.Equal("Mathematik: Lineare Algebra", dto.CurrentSemester.Courses[0].CourseName);
     }
 
     [Fact]
@@ -218,6 +226,118 @@ public class MetricsControllerTests
         Assert.Equal(220.0, dto.WeeklyReport.DeltaVsPreviousWeek, precision: 6);
         Assert.Equal("C1", dto.WeeklyReport.TopCourseName);
         Assert.Equal(10, dto.WeeklyReport.SessionCount);
+
+        // todayAndSemester block
+        Assert.Equal(0.0, dto.Hours.Today);
+        Assert.NotNull(dto.CurrentSemester);
+        Assert.Equal(4, dto.CurrentSemester!.Number);
+        Assert.Equal(1, dto.CurrentSemester.CourseCount);
+        var semesterCourse = Assert.Single(dto.CurrentSemester.Courses);
+        Assert.Equal(c2.Id, semesterCourse.CourseId);
+        Assert.Equal("C2", semesterCourse.CourseName);
+    }
+
+    [Fact]
+    public async Task HoursTodayAndCurrentSemester_MatchFixture_AndIgnoreOtherProgrammes()
+    {
+        // "hours_today_and_current_semester" scenario, endpoint-level, as a custom programme.
+        // On top of the fixture: a second programme whose course is selected too and has a
+        // studied session today - neither may leak into this programme's numbers.
+        using var factory = new CustomWebApplicationFactory();
+        var client = factory.CreateClient();
+
+        var create = await client.PostAsJsonAsync("/api/studyprograms", new CreateStudyProgramRequestDto
+        {
+            Name = "Today And Semester",
+            Courses = new List<CreateStudyProgramCourseDto>
+            {
+                new() { Semester = 2, Name = "C1", Ects = 6 },
+                new() { Semester = 3, Name = "C2", Ects = 6 },
+                new() { Semester = 3, Name = "C3", Ects = 6 },
+                new() { Semester = 3, Name = "C4", Ects = 8 },
+                new() { Semester = 4, Name = "C5", Ects = 6 },
+            },
+        });
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        var program = await create.Content.ReadFromJsonAsync<StudyProgramSummaryDto>();
+        var createOther = await client.PostAsJsonAsync("/api/studyprograms", new CreateStudyProgramRequestDto
+        {
+            Name = "Other",
+            Courses = new List<CreateStudyProgramCourseDto>
+            {
+                new() { Semester = 6, Name = "O1", Ects = 5 },
+                new() { Semester = 6, Name = "O2", Ects = 5 },
+                new() { Semester = 6, Name = "O3", Ects = 5 },
+            },
+        });
+        var other = await createOther.Content.ReadFromJsonAsync<StudyProgramSummaryDto>();
+
+        var courses = (await (await client.GetAsync($"/api/courses?program={program!.Id}")).Content.ReadFromJsonAsync<List<CourseDto>>())!;
+        var otherCourses = (await (await client.GetAsync($"/api/courses?program={other!.Id}")).Content.ReadFromJsonAsync<List<CourseDto>>())!;
+        int Id(string name) => courses.Single(c => c.Name == name).Id;
+
+        var settings = (await (await client.GetAsync("/api/settings")).Content.ReadFromJsonAsync<UserSettingsDto>())!;
+        settings.ActiveStudyProgramId = program.Id;
+        settings.SelectedCourseIds = courses.Select(c => c.Id).Concat(otherCourses.Select(c => c.Id)).ToList();
+        settings.CompletedCourseIds = new List<int> { Id("C4") };
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/settings", settings)).StatusCode);
+
+        async Task AddAsync(int courseId, DateTime start, DateTime end, bool completed) =>
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
+            {
+                CourseId = courseId,
+                CourseName = "x",
+                CourseColor = "#111111",
+                StartTime = start,
+                EndTime = end,
+                IsCompleted = completed,
+            })).StatusCode);
+        var day = new DateTime(2026, 3, 4);
+        await AddAsync(Id("C1"), day.AddDays(-1).AddHours(18), day.AddDays(-1).AddHours(20), true);
+        await AddAsync(Id("C2"), day.AddHours(9), day.AddHours(10.5), true);
+        await AddAsync(Id("C3"), day.AddHours(12), day.AddHours(13), false);
+        await AddAsync(Id("C2"), day.AddHours(14.5), day.AddHours(16), false);
+        await AddAsync(Id("C3"), day.AddHours(19), day.AddHours(20), false);
+        await AddAsync(otherCourses[0].Id, day.AddHours(7), day.AddHours(8), true); // other programme
+
+        var response = await client.GetAsync("/api/metrics/summary?now=2026-03-04T15:00:00");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var dto = (await response.Content.ReadFromJsonAsync<MetricsSummaryDto>())!;
+
+        Assert.Equal(2.5, dto.Hours.Today, precision: 6);
+        Assert.Equal(4.5, dto.Hours.Week, precision: 6);
+        Assert.NotNull(dto.CurrentSemester);
+        Assert.Equal(3, dto.CurrentSemester!.Number);
+        Assert.Equal(2, dto.CurrentSemester.CourseCount);
+        Assert.Equal(new[] { Id("C2"), Id("C3") }, dto.CurrentSemester.Courses.Select(c => c.CourseId));
+        Assert.Equal(new[] { "C2", "C3" }, dto.CurrentSemester.Courses.Select(c => c.CourseName));
+
+        // The other programme, asked for explicitly, gets its own semester and today figure.
+        var otherDto = (await (await client.GetAsync($"/api/metrics/summary?program={other.Id}&now=2026-03-04T15:00:00"))
+            .Content.ReadFromJsonAsync<MetricsSummaryDto>())!;
+        Assert.Equal(1.0, otherDto.Hours.Today, precision: 6);
+        Assert.Equal(6, otherDto.CurrentSemester!.Number);
+        Assert.Equal(3, otherDto.CurrentSemester.CourseCount);
+    }
+
+    [Fact]
+    public async Task CurrentSemester_IsNullWithoutAnActiveCourse_AndSerializedAsNull()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        var client = factory.CreateClient();
+        var settings = (await (await client.GetAsync("/api/settings")).Content.ReadFromJsonAsync<UserSettingsDto>())!;
+        // An empty selection is stored as "" and read back as the default selection
+        // (SettingsService.ToDto), so "no active course" is reached by completing everything
+        // that is selected.
+        settings.SelectedCourseIds = new List<int> { 1, 2, 3, 4 };
+        settings.CompletedCourseIds = new List<int> { 1, 2, 3, 4 };
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/settings", settings)).StatusCode);
+
+        var json = await client.GetStringAsync("/api/metrics/summary?now=2026-01-10T12:00:00");
+
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, doc.RootElement.GetProperty("currentSemester").ValueKind);
+        Assert.Equal(0.0, doc.RootElement.GetProperty("hours").GetProperty("today").GetDouble());
     }
 
     [Fact]
@@ -266,6 +386,42 @@ public class MetricsControllerTests
         Assert.Equal(dto.Hours.Month, dto.MonthQuota.Hours, precision: 6);
         Assert.Equal(1.0, dto.MonthQuota.PlannedHours, precision: 6);
         Assert.Equal(dto.MonthQuota.TargetMin - 2.0, dto.MonthQuota.MissingHours, precision: 6);
+    }
+
+    [Fact]
+    public async Task PastNow_CoversExactlyThatMonthAndWeek_NotTheSessionsAfterIt()
+    {
+        // The voice bridge asks now=<last second of the previous month> for "last month in full".
+        // A timer-completed session on 1 December (and a planned one later in December) must not
+        // leak into November's numbers.
+        using var factory = new CustomWebApplicationFactory();
+        var client = factory.CreateClient();
+
+        async Task AddAsync(DateTime start, double hours, bool completed) =>
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
+            {
+                CourseId = 1,
+                CourseName = "Artificial Intelligence",
+                CourseColor = "#111111",
+                StartTime = start,
+                EndTime = start.AddHours(hours),
+                IsCompleted = completed,
+            })).StatusCode);
+        await AddAsync(new DateTime(2026, 11, 2, 9, 0, 0), 2, true);   // Monday of an earlier week
+        await AddAsync(new DateTime(2026, 11, 30, 9, 0, 0), 3, true);  // Monday 30 Nov: today, week and month
+        await AddAsync(new DateTime(2026, 12, 1, 9, 0, 0), 4, true);   // Tuesday 1 Dec: same ISO week, next month
+        await AddAsync(new DateTime(2026, 12, 20, 9, 0, 0), 1, false); // planned, next month
+
+        var dto = (await (await client.GetAsync("/api/metrics/summary?now=2026-11-30T23:59:59"))
+            .Content.ReadFromJsonAsync<MetricsSummaryDto>())!;
+
+        Assert.Equal(5.0, dto.Hours.Month, precision: 6);
+        Assert.Equal(5.0, dto.MonthQuota.Hours, precision: 6);
+        Assert.Equal(0.0, dto.MonthQuota.PlannedHours, precision: 6);
+        Assert.Equal(3.0, dto.Hours.Today, precision: 6);
+        // The week of 30 Nov runs to Sunday 6 Dec: the calendar week, not cut at the month end.
+        // The 1 Dec session is timer-completed, so it is studied time of that week.
+        Assert.Equal(7.0, dto.Hours.Week, precision: 6);
     }
 
     [Fact]

@@ -257,15 +257,16 @@ public static class DashboardSummaryBuilder
         // (TargetStatus is the single definition, owner decision 2026-11-29).
         var weekMin = settings.WeeklyGoalMinHours;
         var weekMax = settings.WeeklyGoalMaxHours;
-        var weekStatus = StudyMetrics.CalcTargetStatus(history, weekStart, weekEnd, now, weekMin, weekMax);
+        var weekStatus = StudyMetrics.CalcWeekTargetStatus(history, today, now, weekMin, weekMax);
         result.WeekQuota = BuildQuotaTile(weekStatus);
 
         // Monthly quota: absolute monthly goal, independently configurable from the weekly goal.
         // The label and the bar use the full goal (early-month progress is a small fill against the
         // whole month); only the WARNING follows the pace of the completed days (TargetStatus.IsBehind).
-        var monthStart = new DateTime(today.Year, today.Month, 1);
-        var monthStatus = StudyMetrics.CalcTargetStatus(
-            history, monthStart, DateTime.MaxValue, now, settings.MonthlyGoalMinHours, settings.MonthlyGoalMaxHours);
+        // The window ends with the calendar month (same helper as the metrics API): sessions planned
+        // for a later month are not this month's planned hours.
+        var monthStatus = StudyMetrics.CalcMonthTargetStatus(
+            history, today, now, settings.MonthlyGoalMinHours, settings.MonthlyGoalMaxHours);
         result.MonthQuota = BuildQuotaTile(monthStatus);
 
         // Weekly trend (last 8 weeks) - studied hours, same semantics as the week stats card, so
@@ -312,9 +313,8 @@ public static class DashboardSummaryBuilder
         // Today's ring - studied hours only, like the week stats card: a ring that already filled
         // itself from tonight's planned session claimed the day was done before it started.
         // Daily target derived from the weekly quota (÷ 7).
-        var todayHoursVal = result.TodaySessions
-            .Where(s => StudyMetrics.IsStudied(s, now))
-            .Sum(s => (s.EndTime - s.StartTime).TotalHours);
+        // Same helper as the metrics API's Hours.Today (one definition of "studied today").
+        var todayHoursVal = StudyMetrics.CalcStudiedHoursOnDay(result.TodaySessions, today, now);
         var dailyTargetHours = (weekMin + weekMax) / 2.0 / 7.0;
         var todayRingPercentRaw = todayHoursVal / dailyTargetHours * 100;
         result.TodayRing = new DashboardTodayRingDto
