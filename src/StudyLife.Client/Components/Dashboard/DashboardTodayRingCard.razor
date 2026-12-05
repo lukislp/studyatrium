@@ -18,10 +18,11 @@
             {
                 @* Studied = filled with a check mark, not studied = empty (shape, not only colour); today has a ring.
                    The same in words for screen readers: "Mon, today, studied". *@
-                <div class="streak-day @(d.Studied ? "studied" : "") @(d.IsToday ? "is-today" : "")" title="@d.Label">
+                var dayName = LocalDate.WeekdayFromInvariantAbbreviation(d.Label);
+                <div class="streak-day @(d.Studied ? "studied" : "") @(d.IsToday ? "is-today" : "")" title="@dayName">
                     <div class="streak-dot mark-dot @(d.Studied ? "is-on" : "")"></div>
-                    <div class="streak-label" aria-hidden="true">@d.Label</div>
-                    <span class="visually-hidden">@d.Label, @(d.IsToday ? TodayText + ", " : "")@(d.Studied ? StudiedText : NotStudiedText)</span>
+                    <div class="streak-label" aria-hidden="true">@dayName</div>
+                    <span class="visually-hidden">@dayName, @(d.IsToday ? TodayText + ", " : "")@(d.Studied ? StudiedText : NotStudiedText)</span>
                 </div>
             }
         </div>
@@ -29,6 +30,7 @@
 </div>
 
 @code {
+    /// <summary>Label is the invariant English "ddd" abbreviation from the server; the card localizes it.</summary>
     public record DayDot(string Label, bool Studied, bool IsToday);
 
     [Parameter] public string Label { get; set; } = "";
