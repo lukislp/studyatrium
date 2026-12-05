@@ -308,4 +308,32 @@ public class TargetStatusTests
         Assert.Equal(25, status.ExpectedToDateHours);
         Assert.True(status.IsBehind);
     }
+
+    [Fact]
+    public void StudiedHoursOnDay_CountsOnlyStudiedSessionsStartingThatDay_AtFullLength()
+    {
+        var today = Now.Date;
+        var sessions = new[]
+        {
+            Studied(today, 1.5),                       // timer-completed, 08:00-09:30
+            new StudySessionDto { StartTime = today.AddHours(10), EndTime = today.AddHours(11), IsCompleted = false }, // end passed: studied
+            new StudySessionDto { StartTime = today.AddHours(13), EndTime = today.AddHours(15), IsCompleted = false }, // running at 14:00: not yet
+            Planned(today, 2),                         // tonight, planned
+            Studied(today.AddDays(-1), 4),             // yesterday
+            new StudySessionDto { StartTime = today.AddHours(-1), EndTime = today.AddHours(1), IsCompleted = true }, // started yesterday 23:00
+        };
+
+        Assert.Equal(2.5, StudyMetrics.CalcStudiedHoursOnDay(sessions, Now, Now), 6);
+    }
+
+    [Fact]
+    public void StudiedHoursOnDay_IsTheOneDayWindowOfTheTargetStatus()
+    {
+        var sessions = new[] { Studied(Now.Date, 2), Planned(Now.Date, 1), Studied(WeekStart, 3) };
+
+        Assert.Equal(
+            StudyMetrics.CalcTargetStatus(sessions, Now.Date, Now.Date.AddDays(1), Now, 25, 30).StudiedHours,
+            StudyMetrics.CalcStudiedHoursOnDay(sessions, Now, Now), 6);
+        Assert.Equal(0, StudyMetrics.CalcStudiedHoursOnDay(Array.Empty<StudySessionDto>(), Now, Now));
+    }
 }

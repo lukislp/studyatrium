@@ -1123,20 +1123,11 @@ public static class StatsSummaryBuilder
 
         var semesterByCourse = allCourses.ToDictionary(c => c.Id, c => c.Semester);
 
-        // Current semester = most common semester among the active (selected, not completed)
-        // courses - more robust than the maximum, which a single course taken ahead of schedule
-        // would skew. Ties: the more advanced semester.
-        var activeSemesters = settings.SelectedCourseIds
-            .Except(settings.CompletedCourseIds)
-            .Select(id => allCourses.FirstOrDefault(c => c.Id == id))
-            .Where(c => c != null)
-            .Select(c => c!.Semester)
-            .ToList();
-        if (activeSemesters.Count == 0) return result;
-        var currentSemester = activeSemesters
-            .GroupBy(s => s)
-            .OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key)
-            .First().Key;
+        // Current semester: the shared definition (StudyMetrics.CalcCurrentSemester), the same
+        // one the metrics API reports as currentSemester.
+        var current = StudyMetrics.CalcCurrentSemester(allCourses, settings.SelectedCourseIds, settings.CompletedCourseIds);
+        if (current == null) return result;
+        var currentSemester = current.Number;
 
         double HoursOf(int semester) => allTimeHistory
             .Where(s => StudyMetrics.IsStudied(s, now)

@@ -84,6 +84,16 @@ public static partial class StudyMetrics
     }
 
     /// <summary>
+    /// Studied hours of one calendar day: sessions STARTING on <paramref name="day"/> for which
+    /// <see cref="IsStudied"/> holds, each with its full scheduled length - the one-day window of
+    /// <see cref="CalcTargetStatus"/>, so "today" follows exactly the same rules as the week and
+    /// month figures. Used by the dashboard's today ring and the metrics API's Hours.Today; scope
+    /// <paramref name="sessions"/> to the active programme before calling.
+    /// </summary>
+    public static double CalcStudiedHoursOnDay(IEnumerable<StudySessionDto> sessions, DateTime day, DateTime now) =>
+        CalcTargetStatus(sessions, day.Date, day.Date.AddDays(1), now, 0, 0).StudiedHours;
+
+    /// <summary>
     /// Pro-rata pace of the minimum: minimum x completed days before today / days in the window.
     /// Monday (or the 1st) is 0, a window that has not started yet is 0, a window that is over is
     /// the whole minimum (plain rule). An open upper bound means the calendar month of

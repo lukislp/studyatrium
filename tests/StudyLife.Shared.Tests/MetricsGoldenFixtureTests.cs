@@ -46,7 +46,14 @@ public class MetricsGoldenFixtureTests
         // month comparison, upcoming goals, weekly report - see metrics-contract-v1). Null on
         // every other scenario, which simply skips NewSharedMetrics_MatchExpectations below.
         List<int>? SelectedCourseIds,
-        NewMetricsExpected? NewMetrics);
+        NewMetricsExpected? NewMetrics,
+        // Additive like NewMetrics: summary hours.today and currentSemester, only on the
+        // scenarios that carry a "todayAndSemester" block.
+        TodayAndSemesterExpected? TodayAndSemester);
+
+    private record TodayAndSemesterExpected(double HoursToday, CurrentSemesterExpected? CurrentSemester);
+    private record CurrentSemesterExpected(int Number, int CourseCount, List<SemesterCourseExpected> Courses);
+    private record SemesterCourseExpected(int CourseId, string CourseName);
 
     private record NewMetricsExpected(
         List<MetricsCourseHoursExpected> CourseHours,
@@ -299,6 +306,37 @@ public class MetricsGoldenFixtureTests
         Assert.Equal(expected.WeeklyReport.DeltaVsPreviousWeek, weeklyReport.DeltaVsPreviousWeek, precision: 6);
         Assert.Equal(expected.WeeklyReport.TopCourseName, weeklyReport.TopCourseName);
         Assert.Equal(expected.WeeklyReport.SessionCount, weeklyReport.SessionCount);
+    }
+
+    public static IEnumerable<object[]> ScenariosWithTodayAndSemester() =>
+        Fixture.Value.Scenarios.Where(s => s.TodayAndSemester != null).Select(s => new object[] { s.Name });
+
+    /// <summary>
+    /// Pins summary hours.today (StudyMetrics.CalcStudiedHoursOnDay) and currentSemester
+    /// (StudyMetrics.CalcCurrentSemester) - the same functions MetricsController calls, with the
+    /// scenario's course list standing in for the resolved programme's catalog.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ScenariosWithTodayAndSemester))]
+    public void HoursTodayAndCurrentSemester_MatchExpectations(string scenarioName)
+    {
+        var s = Find(scenarioName);
+        var expected = s.TodayAndSemester!;
+
+        Assert.Equal(expected.HoursToday, StudyMetrics.CalcStudiedHoursOnDay(s.Sessions, s.Now.Date, s.Now), precision: 6);
+
+        var current = StudyMetrics.CalcCurrentSemester(s.Courses, s.SelectedCourseIds ?? new List<int>(), s.CompletedCourseIds);
+        if (expected.CurrentSemester == null)
+        {
+            Assert.Null(current);
+            return;
+        }
+        Assert.NotNull(current);
+        Assert.Equal(expected.CurrentSemester.Number, current!.Number);
+        Assert.Equal(expected.CurrentSemester.CourseCount, current.Courses.Count);
+        Assert.Equal(
+            expected.CurrentSemester.Courses,
+            current.Courses.Select(c => new SemesterCourseExpected(c.Id, c.Name)).ToList());
     }
 
     /// <summary>Sanity check on the fixture file itself: every scenario name must be unique

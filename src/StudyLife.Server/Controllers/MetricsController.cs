@@ -113,6 +113,7 @@ public class MetricsController : ControllerBase
         var monthStatus = StudyMetrics.CalcTargetStatus(
             scoped, monthStart, DateTime.MaxValue, asOf, settings.MonthlyGoalMinHours, settings.MonthlyGoalMaxHours);
         var monthStudiedHours = monthStatus.StudiedHours;
+        var todayStudiedHours = StudyMetrics.CalcStudiedHoursOnDay(scoped, today, asOf);
 
         var totalHours = studiedHistory.Sum(s => (s.EndTime - s.StartTime).TotalHours);
         var totalSessions = studiedHistory.Count;
@@ -138,13 +139,14 @@ public class MetricsController : ControllerBase
             catalog, settings.SelectedCourseIds, settings.CompletedCourseIds, scoped, asOf);
         var topics = StudyMetrics.CalcTopicsProgress(catalog, settings.SelectedCourseIds, goals);
         var upcomingGoals = StudyMetrics.CalcUpcomingCourseGoals(goals, today);
+        var currentSemester = StudyMetrics.CalcCurrentSemester(catalog, settings.SelectedCourseIds, settings.CompletedCourseIds);
 
         return new MetricsSummaryDto
         {
             AsOf = asOf,
             Program = programDto,
             Streak = new MetricsStreakDto { Current = streak, Longest = longestStreak },
-            Hours = new MetricsHoursDto { Week = weekStudiedHours, Month = monthStudiedHours, Total = totalHours, TotalSessions = totalSessions },
+            Hours = new MetricsHoursDto { Today = todayStudiedHours, Week = weekStudiedHours, Month = monthStudiedHours, Total = totalHours, TotalSessions = totalSessions },
             WeekQuota = ToQuotaDto(weekStatus),
             MonthQuota = ToQuotaDto(monthStatus),
             Ects = new MetricsEctsDto { Earned = ectsEarned, Total = ectsTotal },
@@ -195,6 +197,14 @@ public class MetricsController : ControllerBase
             UpcomingCourseGoals = upcomingGoals
                 .Select(g => new MetricsUpcomingGoalDto { CourseId = g.CourseId, CourseName = g.CourseName, TargetDate = g.TargetDate, DaysLeft = g.DaysLeft })
                 .ToList(),
+            CurrentSemester = currentSemester == null ? null : new MetricsCurrentSemesterDto
+            {
+                Number = currentSemester.Number,
+                CourseCount = currentSemester.Courses.Count,
+                Courses = currentSemester.Courses
+                    .Select(c => new MetricsSemesterCourseDto { CourseId = c.Id, CourseName = c.Name })
+                    .ToList(),
+            },
         };
     }
 

@@ -9493,6 +9493,38 @@
           }
         }
       },
+      "MetricsCurrentSemesterDto": {
+        "required": [
+          "number",
+          "courseCount",
+          "courses"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "courseCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricsSemesterCourseDto"
+            }
+          }
+        }
+      },
       "MetricsEctsDto": {
         "required": [
           "earned",
@@ -9551,6 +9583,7 @@
       },
       "MetricsHoursDto": {
         "required": [
+          "today",
           "week",
           "month",
           "total",
@@ -9558,6 +9591,14 @@
         ],
         "type": "object",
         "properties": {
+          "today": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
           "week": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
@@ -9782,6 +9823,26 @@
           }
         }
       },
+      "MetricsSemesterCourseDto": {
+        "required": [
+          "courseId",
+          "courseName"
+        ],
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "courseName": {
+            "type": "string"
+          }
+        }
+      },
       "MetricsStreakDto": {
         "required": [
           "current",
@@ -9889,6 +9950,16 @@
             "items": {
               "$ref": "#/components/schemas/MetricsUpcomingGoalDto"
             }
+          },
+          "currentSemester": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MetricsCurrentSemesterDto"
+              }
+            ]
           }
         }
       },

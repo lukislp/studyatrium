@@ -312,9 +312,8 @@ public static class DashboardSummaryBuilder
         // Today's ring - studied hours only, like the week stats card: a ring that already filled
         // itself from tonight's planned session claimed the day was done before it started.
         // Daily target derived from the weekly quota (÷ 7).
-        var todayHoursVal = result.TodaySessions
-            .Where(s => StudyMetrics.IsStudied(s, now))
-            .Sum(s => (s.EndTime - s.StartTime).TotalHours);
+        // Same helper as the metrics API's Hours.Today (one definition of "studied today").
+        var todayHoursVal = StudyMetrics.CalcStudiedHoursOnDay(result.TodaySessions, today, now);
         var dailyTargetHours = (weekMin + weekMax) / 2.0 / 7.0;
         var todayRingPercentRaw = todayHoursVal / dailyTargetHours * 100;
         result.TodayRing = new DashboardTodayRingDto

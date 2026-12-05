@@ -119,6 +119,11 @@
         "monthComparison": { "currentMonthHours": 4.0, "previousMonthHours": 0.0, "deltaVsPreviousMonth": 4.0, "hasYearData": false, "sameMonthLastYearHours": null, "deltaVsLastYear": null },
         "weeklyReport": { "weekId": "2026-W01", "hours": 1.0, "deltaVsPreviousWeek": 1.0, "topCourseName": "C1", "sessionCount": 1 }
       },
+      "todayAndSemester": {
+        "$description": "hoursToday (summary hours.today): the only session on 'now''s day (2026-01-08, 20:00-21:00) is neither timer-completed nor over at 18:00, so it is not studied - 0h, the same rule as weekStudiedHours. currentSemester is null: selectedCourseIds names course 1, but this scenario's course list is empty, so no active course of the programme exists.",
+        "hoursToday": 0.0,
+        "currentSemester": null
+      },
       "expected": {
         "streak": 1,
         "longestStreak": 2,
@@ -1283,6 +1288,18 @@
         "monthComparison": { "currentMonthHours": 0.0, "previousMonthHours": 0.0, "deltaVsPreviousMonth": 0.0, "hasYearData": false, "sameMonthLastYearHours": null, "deltaVsLastYear": null },
         "weeklyReport": { "weekId": "2026-W01", "hours": 0.0, "deltaVsPreviousWeek": 0.0, "topCourseName": null, "sessionCount": 0 }
       },
+      "todayAndSemester": {
+        "$description": "No sessions, so hoursToday is 0. currentSemester: the active (selected, not completed) courses are 6 and 7, both semester 2 - so semester 2 with those two courses. The seven completed courses (five of semester 1, two of semester 5) do not count, otherwise semester 1 would win.",
+        "hoursToday": 0.0,
+        "currentSemester": {
+          "number": 2,
+          "courseCount": 2,
+          "courses": [
+            { "courseId": 6, "courseName": "Mathematik: Lineare Algebra" },
+            { "courseId": 7, "courseName": "Statistik - Wahrscheinlichkeit und deskriptive Statistik" }
+          ]
+        }
+      },
       "expected": {
         "streak": 0,
         "longestStreak": 0,
@@ -1592,6 +1609,17 @@
         "monthComparison": { "currentMonthHours": 0.0, "previousMonthHours": 0.0, "deltaVsPreviousMonth": 0.0, "hasYearData": false, "sameMonthLastYearHours": null, "deltaVsLastYear": null },
         "weeklyReport": { "weekId": "2026-W08", "hours": 220.0, "deltaVsPreviousWeek": 220.0, "topCourseName": "C1", "sessionCount": 1 }
       },
+      "todayAndSemester": {
+        "$description": "hoursToday: the 220h session started on 2026-02-19, not on 'now''s day (2026-03-01) - 0h (a session counts on the day it STARTS, like every other window). currentSemester: selected {1, 2} minus completed {1} leaves course 2 (semester 4) as the only active course.",
+        "hoursToday": 0.0,
+        "currentSemester": {
+          "number": 4,
+          "courseCount": 1,
+          "courses": [
+            { "courseId": 2, "courseName": "C2" }
+          ]
+        }
+      },
       "expected": {
         "streak": 0,
         "longestStreak": 1,
@@ -1844,6 +1872,128 @@
         "forecastAvailable": false,
         "forecastDate": null,
         "forecastRecentWeeklyHours": null
+      }
+    },
+    {
+      "name": "hours_today_and_current_semester",
+      "description": "Pins summary hours.today and currentSemester. 'now' is Wednesday 2026-03-04 15:00. Today: 09:00-10:30 timer-completed (studied, 1.5h), 12:00-13:00 not completed but over (studied, 1h), 14:30-16:00 still running (not studied yet) and 19:00-20:00 planned - hoursToday=2.5, each studied session at its full scheduled length. Yesterday's 2h session counts for the week/month and the streak, not for today. Courses: C1 semester 2, C2-C4 semester 3, C5 semester 4; all five selected, C4 completed. Active semesters 2, 3, 3, 4 -> current semester 3 with C2 and C3 (C4 is completed, so it is neither counted nor listed). ECTS (6/6/6/8/6, 32 total, 8 earned) are chosen so the forecast lands on a whole day: 4 semesters -> 8 ECTS per semester, 24 remaining -> 78 baseline weeks; 4.5h in the last 8 weeks is 0.5625h/week, a pace ratio below the 0.25 floor, so 312 weeks from 'now'.",
+      "now": "2026-03-04T15:00:00",
+      "settings": {
+        "weeklyGoalMinHours": 25,
+        "weeklyGoalMaxHours": 30,
+        "monthlyGoalMinHours": 100,
+        "monthlyGoalMaxHours": 130
+      },
+      "sessions": [
+        {
+          "id": 1,
+          "courseId": 1,
+          "courseName": "C1",
+          "courseColor": "#111111",
+          "startTime": "2026-03-03T18:00:00",
+          "endTime": "2026-03-03T20:00:00",
+          "topic": null,
+          "notes": null,
+          "isCompleted": true,
+          "timerModeId": 1,
+          "recurrenceGroupId": null
+        },
+        {
+          "id": 2,
+          "courseId": 2,
+          "courseName": "C2",
+          "courseColor": "#222222",
+          "startTime": "2026-03-04T09:00:00",
+          "endTime": "2026-03-04T10:30:00",
+          "topic": null,
+          "notes": null,
+          "isCompleted": true,
+          "timerModeId": 1,
+          "recurrenceGroupId": null
+        },
+        {
+          "id": 3,
+          "courseId": 3,
+          "courseName": "C3",
+          "courseColor": "#333333",
+          "startTime": "2026-03-04T12:00:00",
+          "endTime": "2026-03-04T13:00:00",
+          "topic": null,
+          "notes": null,
+          "isCompleted": false,
+          "timerModeId": 1,
+          "recurrenceGroupId": null
+        },
+        {
+          "id": 4,
+          "courseId": 2,
+          "courseName": "C2",
+          "courseColor": "#222222",
+          "startTime": "2026-03-04T14:30:00",
+          "endTime": "2026-03-04T16:00:00",
+          "topic": null,
+          "notes": null,
+          "isCompleted": false,
+          "timerModeId": 1,
+          "recurrenceGroupId": null
+        },
+        {
+          "id": 5,
+          "courseId": 3,
+          "courseName": "C3",
+          "courseColor": "#333333",
+          "startTime": "2026-03-04T19:00:00",
+          "endTime": "2026-03-04T20:00:00",
+          "topic": null,
+          "notes": null,
+          "isCompleted": false,
+          "timerModeId": 1,
+          "recurrenceGroupId": null
+        }
+      ],
+      "courses": [
+        { "id": 1, "name": "C1", "color": "#111111", "ects": 6, "semester": 2, "group": null, "topics": [] },
+        { "id": 2, "name": "C2", "color": "#222222", "ects": 6, "semester": 3, "group": null, "topics": [] },
+        { "id": 3, "name": "C3", "color": "#333333", "ects": 6, "semester": 3, "group": null, "topics": [] },
+        { "id": 4, "name": "C4", "color": "#444444", "ects": 8, "semester": 3, "group": null, "topics": [] },
+        { "id": 5, "name": "C5", "color": "#555555", "ects": 6, "semester": 4, "group": null, "topics": [] }
+      ],
+      "courseGoals": [],
+      "completedCourseIds": [
+        4
+      ],
+      "selectedCourseIds": [1, 2, 3, 4, 5],
+      "todayAndSemester": {
+        "$description": "See the scenario description.",
+        "hoursToday": 2.5,
+        "currentSemester": {
+          "number": 3,
+          "courseCount": 2,
+          "courses": [
+            { "courseId": 2, "courseName": "C2" },
+            { "courseId": 3, "courseName": "C3" }
+          ]
+        }
+      },
+      "expected": {
+        "streak": 2,
+        "longestStreak": 2,
+        "weekPlannedHours": 2.5,
+        "weekStudiedHours": 4.5,
+        "weekQuotaPercent": 13.043478260869565,
+        "weekQuotaWarning": true,
+        "weekQuotaMissingHours": 20.5,
+        "monthPlannedHours": 2.5,
+        "monthStudiedHours": 4.5,
+        "monthQuotaPercent": 3.0100334448160537,
+        "monthQuotaWarning": true,
+        "monthQuotaMissingHours": 95.5,
+        "averageGrade": null,
+        "ectsEarned": 8,
+        "ectsTotal": 32,
+        "forecastAvailable": true,
+        "forecastDate": "2032-02-25T00:00:00",
+        "forecastRecentWeeklyHours": 0.5625
       }
     }
   ]
