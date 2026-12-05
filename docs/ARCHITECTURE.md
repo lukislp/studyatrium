@@ -51,7 +51,7 @@ All routes live under `/api`, return/expect JSON, and require a passkey session 
 
 | Route | Method | DTO | Note |
 |---|---|---|---|
-| `/api/sessions` | GET | `StudySessionDto[]` | No date window — returns the user's full session history; the client does its own week/day navigation over the complete set |
+| `/api/sessions` | GET | `StudySessionDto[]` | No date window — returns the user's full session history; the client does its own week/day navigation over the complete set. Opt-in, see [List limits](#list-limits): `?from=` (naive local time, inclusive) keeps the sessions starting at or after it, `&limit=N` the first N; with either the list is ordered by `StartTime` and not cached |
 | `/api/sessions` | POST | `StudySessionDto` → `StudySessionDto` | `Id` is ignored/overwritten. Validated: `CourseId > 0`, `CourseName` not empty, `EndTime > StartTime` (otherwise `400 BadRequest`); `CourseId` must additionally resolve against the user's full course universe (`400` with a stable message otherwise, see "CourseId validation on writes" above) — `CourseName`/`CourseColor` are then derived from the resolved course, client-supplied values are ignored |
 | `/api/sessions/{id}` | PUT | `StudySessionDto` | 404 if unknown; same field validation as POST. `CourseId` is only re-resolved (and `CourseName`/`CourseColor` re-derived) if it actually CHANGED from the stored row — an unchanged `CourseId` is never rejected and keeps its frozen name/color, even for a since-deleted custom course |
 | `/api/sessions/{id}` | DELETE | – | 404 if unknown |
@@ -59,8 +59,8 @@ All routes live under `/api`, return/expect JSON, and require a passkey session 
 | `/api/sessions/history` | GET | `StudySessionDto[]` | `?days=N` (default 365) `&onlyCompleted=` (default `true`). Deliberately separate from `GetAll`, for evaluation charts and dashboard calculations (monthly quota, trend, streak) that need a caller-chosen lookback instead of the full history. `onlyCompleted=false` also returns not-yet-completed sessions, for calculations that count "all sessions" rather than only completed ones |
 | `/api/settings` | GET | `UserSettingsDto` | Does not create a DB entry on first call (default object if the table is empty) |
 | `/api/settings` | PUT | `UserSettingsDto` → `UserSettingsDto` | Upsert of the singleton row |
-| `/api/notes` | GET | `NoteDto[]` | Sorted by `UpdatedAt` descending |
-| `/api/notes/search` | GET | `NoteDto[]` | `?q=` full-text search over title+content via SQLite FTS5, relevance-sorted (`ORDER BY rank`); empty `q` → empty list. See section "Note full-text search" |
+| `/api/notes` | GET | `NoteDto[]` | Sorted by `UpdatedAt` descending. Opt-in, see [List limits](#list-limits): `?limit=N` keeps the first N (`limit=0`: only the count), `&content=false` leaves `content` empty |
+| `/api/notes/search` | GET | `NoteDto[]` | `?q=` full-text search over title+content via SQLite FTS5, relevance-sorted (`ORDER BY rank`); empty `q` → empty list. See section "Note full-text search". `&limit=` and `&content=` as on `GET /api/notes`; the total counts every hit |
 | `/api/notes` | POST/PUT/DELETE | `NoteDto` | Analogous to sessions, but `CourseId`/`SessionId` are both nullable and only validated when set (`400` with a stable message if either doesn't resolve, see "CourseId/SessionId validation on writes" above); a `PUT` that leaves either UNCHANGED is never re-validated, same frozen-at-creation exemption as sessions |
 | `/api/push/publickey` | GET | `{ publicKey }` | VAPID public key for Web Push registration |
 | `/api/push/subscribe` / `/unsubscribe` | POST | `PushSubscribeRequest` | Manages browser push endpoints; the registration is bound to the calling session (see `PushSubscriptionEntity`). `/subscribe-apns` / `/unsubscribe-apns` are retired: they still answer for older app builds (200, a bodyless 400 for a malformed token on subscribe) and store or delete nothing. `GET /subscriptions` lists browsers and the app's relay registrations, `DELETE /subscriptions/{id}` removes one (a negative id is a relay registration) |
@@ -71,6 +71,18 @@ All routes live under `/api`, return/expect JSON, and require a passkey session 
 | `/api/timerstate` | GET | `TimerStateDto` | The calling device's own timer (sign-in session); for any other credential (an add-on's API key) the user's **representative** timer — the most recently active running one, else the most recently changed one. Always returns an object (default values if there is none: `IsRunning=false`, `SessionId=null`) |
 | `/api/timerstate/devices` | GET | `DeviceTimerStateDto[]` | Every timer of the user, one per device, in representative order (the first entry is what an API key reads from `GET /api/timerstate`), with `IsCurrentDevice`/`IsSignedInDevice`. Used by the focus page's "running on another device" banner; not in any API-key slot yet |
 | `/api/timerstate` | PUT | `TimerStateDto` → `TimerStateDto` | Upsert of the caller's row (the device's own; for an API key the representative one, so an add-on pauses the timer it shows); called by `TimerService` on every state transition (start/pause/phase change/completion), not every second. A `SessionId` that doesn't resolve to an existing session is silently nulled server-side rather than rejected (unlike `/api/notes` above) — this fire-and-forget sync path has no caller to retry a `400` against |
+
+### List limits
+
+`GET /api/notes`, `GET /api/notes/search` and `GET /api/sessions` return whole lists by default, which is what the app wants and what an older client still gets. A caller that only needs a count or the first rows (the voice bridge caps every answer at 256 KiB, so a whole note list or session history can be too long for it) asks for less with opt-in query parameters on the same actions:
+
+- `limit=N` keeps the first N items in the list's own order and adds the response header `X-Total-Count` with the number of items that matched before the limit. `limit=0` returns `[]` and only the count; a negative value counts as 0. Without `limit` there is no header.
+- `content=false` (notes only) leaves each note's `content` empty; title, dates, course and the rest stay.
+- `from=` (sessions only) keeps the sessions with `StartTime` at or after the given naive local time (see [Single-Timezone Invariant](#single-timezone-invariant)). With `from` or `limit` the session list is ordered by `StartTime`, then `Id`, and computed directly instead of through the version-keyed cache (a cache keyed by an arbitrary `from` would be unbounded).
+
+The body keeps its array shape, so the parameters are additive and the actions keep their scopes: an API key that may call `Notes.GetAll`, `Notes.Search` or `Sessions.GetAll` may use them, with no new scope and no re-linking (the Alexa client's keys carry a scope snapshot, see "A client that ships with the server"). The clamp and the header live in one place, `Services/ListPage.cs` (`ListLimit`, `ListPage<T>`); `NoteService.ListAsync`/`SearchAsync` and `SessionService.LoadWindowAsync` compute the page, the controllers only write the header. Tests: `ListLimitTests.cs`.
+
+Example: `GET /api/notes?limit=0` answers `[]` with `X-Total-Count: 42`; `GET /api/notes/search?q=fourier&limit=5&content=false` answers up to five hits `[{"id":7,"title":"Fourier series","content":"",...}]` with `X-Total-Count: 9`; `GET /api/sessions?from=2026-12-05T14:30:01&limit=1` answers the next session `[{"id":311,"courseName":"Analysis 1","startTime":"2026-12-06T09:00:00",...}]` with `X-Total-Count: 12`.
 
 ## Server layering (`Controllers/` → `Services/`)
 

@@ -292,9 +292,22 @@ public class NoteServiceTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task SearchAsync_BlankQuery_ReturnsNothingWithoutTouchingTheIndex()
     {
-        var result = await _factory.WithServiceAsync<INoteService, List<NoteDto>>((notes, _) => notes.SearchAsync("   "));
+        var result = await _factory.WithServiceAsync<INoteService, ListPage<NoteDto>>((notes, _) => notes.SearchAsync("   "));
 
-        Assert.Empty(result);
+        Assert.Empty(result.Items);
+        Assert.Equal(0, result.Total);
+    }
+
+    [Fact]
+    public async Task ListAsync_WithoutLimit_TotalIsTheListLength()
+    {
+        await _factory.WithServiceAsync<INoteService, ServiceResult<NoteDto>>((notes, _) =>
+            notes.CreateAsync(new NoteDto { Title = "Zählen", Content = "x" }));
+
+        var page = await _factory.WithServiceAsync<INoteService, ListPage<NoteDto>>((notes, _) => notes.ListAsync());
+
+        Assert.NotEmpty(page.Items);
+        Assert.Equal(page.Items.Count, page.Total);
     }
 }
 

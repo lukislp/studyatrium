@@ -57,6 +57,9 @@ public static class BuiltInOAuthClients
             new("Courses", "GetAll"),        // CoursesIntent, StudyTimeIntent (today's hours)
             new("TimerState", "Get"),        // TimerStatusIntent (read only)
             new("Sessions", "GetHistory"),   // StudyTimeIntent (today), RecentSessionsIntent
+            // Sessions.GetAll, Notes.Search and Notes.GetAll are narrowed with the opt-in ?from=,
+            // ?limit= and ?content=false parameters (docs/ARCHITECTURE.md "List limits"), which need
+            // no scope of their own, so keys linked before them keep working.
             new("Sessions", "GetAll"),       // NextSessionIntent
             new("CourseGoals", "GetAll"),    // CourseGoalsIntent
             new("StudyPrograms", "GetAll"),  // StudyProgramsIntent, ProgramProgressIntent (the list)

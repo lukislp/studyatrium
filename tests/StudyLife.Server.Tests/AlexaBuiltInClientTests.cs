@@ -351,6 +351,8 @@ public class AlexaBuiltInClientTests : IClassFixture<CustomWebApplicationFactory
             "/api/courses", "/api/timerstate", "/api/sessions", "/api/sessions/history", "/api/coursegoals",
             "/api/studyprograms", "/api/metrics/summary?program=0", "/api/notes", "/api/notes/search?q=x",
             "/api/system/version", "/api/auth/whoami",
+            // The skill's narrowed reads (docs/ARCHITECTURE.md "List limits") need no scope of their own.
+            "/api/notes?limit=0", "/api/notes/search?q=x&limit=5&content=false", "/api/sessions?from=2026-12-05T14:30:01&limit=1",
         })
         {
             var response = await alexa.GetAsync(path);

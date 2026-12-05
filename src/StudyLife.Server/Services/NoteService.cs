@@ -15,11 +15,16 @@ namespace StudyLife.Server.Services;
 /// </summary>
 public interface INoteService
 {
-    Task<List<NoteDto>> GetAllAsync();
+    /// <summary>The notes, most recently updated first. <paramref name="limit"/> (null = all) keeps the
+    /// first ones and the page's total still counts every note; <paramref name="withContent"/> false
+    /// leaves each note's <c>Content</c> empty, so a caller that reads titles or counts does not
+    /// load every note's full text.</summary>
+    Task<ListPage<NoteDto>> ListAsync(int? limit = null, bool withContent = true);
 
-    /// <summary>Full-text search over title + content; an empty query yields an empty list without
-    /// touching the search index at all.</summary>
-    Task<List<NoteDto>> SearchAsync(string? query);
+    /// <summary>Full-text search over title + content, best match first; an empty query yields an
+    /// empty page without touching the search index at all. <paramref name="limit"/> and
+    /// <paramref name="withContent"/> as in <see cref="ListAsync"/>; the total counts every hit.</summary>
+    Task<ListPage<NoteDto>> SearchAsync(string? query, int? limit = null, bool withContent = true);
 
     Task<ServiceResult<NoteDto>> CreateAsync(NoteDto dto);
     Task<ServiceResult<NoteDto>> UpdateAsync(int id, NoteDto dto);
@@ -33,15 +38,27 @@ public class NoteService(
     WebhooksProxyClient webhooks,
     ICurrentUserAccessor currentUser) : INoteService
 {
-    public async Task<List<NoteDto>> GetAllAsync() =>
-        await db.Notes.AsNoTracking().OrderByDescending(n => n.UpdatedAt).Select(n => ToDto(n)).ToListAsync();
-
-    public async Task<List<NoteDto>> SearchAsync(string? query)
+    public async Task<ListPage<NoteDto>> ListAsync(int? limit = null, bool withContent = true)
     {
-        if (string.IsNullOrWhiteSpace(query)) return [];
+        IQueryable<NoteEntity> ordered = db.Notes.AsNoTracking().OrderByDescending(n => n.UpdatedAt);
+        if (limit is not { } l)
+            return ListLimit.Apply(await ordered.Select(n => ToListDto(n, withContent)).ToListAsync(), null);
 
+        // The count runs in SQL and only the kept rows are loaded: GET /api/notes?limit=0 is how a
+        // caller asks for the number of notes without receiving any of them.
+        var total = await db.Notes.CountAsync();
+        var items = await ordered.Take(ListLimit.Clamp(l)).Select(n => ToListDto(n, withContent)).ToListAsync();
+        return new ListPage<NoteDto>(items, total);
+    }
+
+    public async Task<ListPage<NoteDto>> SearchAsync(string? query, int? limit = null, bool withContent = true)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return new ListPage<NoteDto>([], 0);
+
+        // The provider strategies return the ranked hits as entities; the limit trims only what
+        // goes over the wire, so the total is the number of hits.
         var notes = await searchStrategy.SearchAsync(db, query);
-        return notes.Select(ToDto).ToList();
+        return ListLimit.Apply(notes.Select(n => ToListDto(n, withContent)).ToList(), limit);
     }
 
     public async Task<ServiceResult<NoteDto>> CreateAsync(NoteDto dto)
@@ -143,6 +160,15 @@ public class NoteService(
         Summary = e.Summary,
         RelatedNoteIds = CommaSeparatedIds.Parse(e.RelatedNoteIds)
     };
+
+    /// <summary><see cref="ToDto(NoteEntity)"/>, with <c>Content</c> left empty unless
+    /// <paramref name="withContent"/> - the light list form of <c>?content=false</c>.</summary>
+    private static NoteDto ToListDto(NoteEntity e, bool withContent)
+    {
+        var dto = ToDto(e);
+        if (!withContent) dto.Content = "";
+        return dto;
+    }
 }
 
 /// <summary>Stable, user-facing error text for a note write that fails validation - the note
