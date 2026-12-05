@@ -29,6 +29,11 @@ public interface ISessionService
     /// <summary>Materializes the full, unbounded session list (the cache factory behind GET /api/sessions).</summary>
     Task<List<StudySessionDto>> LoadAllAsync();
 
+    /// <summary>The sessions starting at or after <paramref name="from"/> (naive local time, null = all),
+    /// ordered by start time, the first <paramref name="limit"/> of them (null = all); the page's
+    /// total counts every session that matched.</summary>
+    Task<ListPage<StudySessionDto>> LoadWindowAsync(DateTime? from, int? limit);
+
     /// <summary>Cache key for <see cref="LoadHistoryAsync"/> - the parameters are part of it, so
     /// two different windows never share an entry.</summary>
     Task<string> HistoryCacheKeyAsync(int days, bool onlyCompleted);
@@ -114,6 +119,24 @@ public class SessionService : ISessionService
         var result = new List<StudySessionDto>();
         await foreach (var dto in _compiledGetAll(_db)) result.Add(dto);
         return result;
+    }
+
+    public async Task<ListPage<StudySessionDto>> LoadWindowAsync(DateTime? from, int? limit)
+    {
+        // `from` is compared as given: StartTime is naive local, and so is the caller's value
+        // (docs/ARCHITECTURE.md "Single-Timezone Invariant").
+        IQueryable<StudySessionEntity> matching = _db.Sessions.AsNoTracking();
+        if (from is { } start) matching = matching.Where(s => s.StartTime >= start);
+        var ordered = matching.OrderBy(s => s.StartTime).ThenBy(s => s.Id);
+
+        if (limit is not { } l)
+        {
+            var all = await ordered.Select(s => ToDto(s)).ToListAsync();
+            return new ListPage<StudySessionDto>(all, all.Count);
+        }
+        var total = await matching.CountAsync();
+        var items = await ordered.Take(ListLimit.Clamp(l)).Select(s => ToDto(s)).ToListAsync();
+        return new ListPage<StudySessionDto>(items, total);
     }
 
     public async Task<string> HistoryCacheKeyAsync(int days, bool onlyCompleted) =>

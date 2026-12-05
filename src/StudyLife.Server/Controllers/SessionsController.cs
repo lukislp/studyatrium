@@ -21,9 +21,22 @@ public class SessionsController : ControllerBase
         _sessions = sessions;
     }
 
+    /// <summary>
+    /// The full, unbounded session list. Two opt-in parameters narrow it for a caller that needs
+    /// only a few rows (the voice bridge's "next session"): <paramref name="from"/> keeps the
+    /// sessions starting at or after that naive local time, <paramref name="limit"/> keeps the
+    /// first N and adds the <c>X-Total-Count</c> header with the number that matched. With either
+    /// one the list is ordered by start time; without both the answer is unchanged.
+    /// </summary>
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<StudySessionDto>>> GetAll()
+    public async Task<ActionResult<IEnumerable<StudySessionDto>>> GetAll([FromQuery] DateTime? from = null, [FromQuery] int? limit = null)
     {
+        // A narrowed list is computed directly and never cached: keyed by an arbitrary `from` it
+        // would let a caller mint unbounded cache entries (the same reason MetricsController skips
+        // the cache for an explicit `now`), and it is one indexed query with a LIMIT.
+        if (from.HasValue || limit.HasValue)
+            return Ok((await _sessions.LoadWindowAsync(from, limit)).ToItems(this, limit));
+
         // The cache key already changes on every write (per-user version counter), so the TTL is
         // only a memory bound, not a freshness mechanism - see SessionService.CacheTtl. The
         // ETag/Cache-Control wrapper stays here rather than in the service: it needs the request
