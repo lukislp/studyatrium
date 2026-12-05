@@ -175,7 +175,9 @@ input::-webkit-date-and-time-value {
    of 0 and would otherwise be squeezed to nothing as soon as the content outgrows the panel (Dynamic Type
    at 200 %, a short landscape phone): the list vanished and only the sections after it stayed visible. */
 .modal-body > * { flex-shrink: 0; }
-.modal-footer { flex-shrink: 0; padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; gap: 0.5rem; justify-content: flex-end; }
+/* Wraps at large text sizes: two buttons wider than the panel would otherwise overflow to the left
+   (justify-content: flex-end) and cut off the first one, e.g. Cancel in NativeServerSwitch. */
+.modal-footer { flex-shrink: 0; padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 
 /* Native modal dialog (Shared/ModalDialog.razor). The <dialog> element is only a transparent frame
    around the .modal panel, exactly its size: a click on the <dialog> itself is a click on its

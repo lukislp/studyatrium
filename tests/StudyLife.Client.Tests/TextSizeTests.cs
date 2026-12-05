@@ -139,6 +139,15 @@ public class TextSizeModelTests
     }
 
     [Fact]
+    public void The_buttons_of_a_modal_footer_wrap_instead_of_overflowing_to_the_left()
+    {
+        // At 200 % text two footer buttons are wider than the panel; with justify-content: flex-end and no
+        // wrapping the first one (Cancel in the server switch dialog) was cut off on the left.
+        var shared = Client("wwwroot", "css", "shared.css");
+        Assert.Matches(@"\.modal-footer\s*\{[^}]*flex-wrap:\s*wrap;", shared);
+    }
+
+    [Fact]
     public void No_font_size_in_the_stylesheets_is_below_the_floor_or_in_pixels()
     {
         var sheets = new[] { "base.css", "shared.css", "responsive.css", "calendar.css", "dashboard.css", "focus.css", "notes.css",
