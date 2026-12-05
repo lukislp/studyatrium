@@ -310,6 +310,52 @@ public class TargetStatusTests
     }
 
     [Fact]
+    public void MonthWindow_EndsWithTheCalendarMonth_ForAPastNow()
+    {
+        // "Last month in full": now = the last second of November. A timer-completed session on
+        // 1 December and a planned one later in December belong to December, not November.
+        var now = new DateTime(2026, 11, 30, 23, 59, 59);
+        var sessions = new[]
+        {
+            Studied(new DateTime(2026, 11, 1), 2),
+            Studied(new DateTime(2026, 11, 30), 3),
+            Studied(new DateTime(2026, 12, 1), 4),
+            Planned(new DateTime(2026, 12, 15), 1),
+            Studied(new DateTime(2026, 10, 31), 5),
+        };
+
+        var status = StudyMetrics.CalcMonthTargetStatus(sessions, now.Date, now, 100, 130);
+
+        Assert.Equal(5, status.StudiedHours, 6);
+        Assert.Equal(0, status.PlannedHours, 6);
+        // Pace unchanged by the bound: 29 completed days of a 30-day month.
+        Assert.Equal(100.0 * 29 / 30, status.ExpectedToDateHours, 6);
+    }
+
+    [Fact]
+    public void MonthWindow_MatchesTheOpenEndedWindow_WhenNothingLiesBeyondTheMonth()
+    {
+        var monthStart = new DateTime(2026, 9, 1);
+        var sessions = new[] { Studied(monthStart, 2), Studied(Now.Date, 1), Planned(Now.Date, 3) };
+
+        var bounded = StudyMetrics.CalcMonthTargetStatus(sessions, Now.Date, Now, 100, 130);
+        var open = StudyMetrics.CalcTargetStatus(sessions, monthStart, DateTime.MaxValue, Now, 100, 130);
+
+        Assert.Equal(open, bounded);
+    }
+
+    [Fact]
+    public void WeekWindow_IsTheMondayToSundayWeek()
+    {
+        var sessions = new[] { Studied(WeekStart, 2), Studied(WeekStart.AddDays(-1), 4), Studied(WeekEnd, 8) };
+
+        var status = StudyMetrics.CalcWeekTargetStatus(sessions, Now.Date, Now, 25, 30);
+
+        Assert.Equal(Week(sessions), status);
+        Assert.Equal(2, status.StudiedHours, 6);
+    }
+
+    [Fact]
     public void StudiedHoursOnDay_CountsOnlyStudiedSessionsStartingThatDay_AtFullLength()
     {
         var today = Now.Date;

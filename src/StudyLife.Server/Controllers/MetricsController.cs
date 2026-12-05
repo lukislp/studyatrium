@@ -101,17 +101,16 @@ public class MetricsController : ControllerBase
         goals = goals.Where(g => activeCourseIds.Contains(g.CourseId)).ToList();
 
         var today = asOf.Date;
-        var weekStart = StudyMetrics.WeekStartOf(today);
-        var weekEnd = weekStart.AddDays(7);
         // Quota and Hours.Week/Month are the same STUDIED figure; planned hours are reported
         // separately (TargetStatus is the single definition, docs/ARCHITECTURE.md "Number semantics").
-        var weekStatus = StudyMetrics.CalcTargetStatus(
-            scoped, weekStart, weekEnd, asOf, settings.WeeklyGoalMinHours, settings.WeeklyGoalMaxHours);
+        // Both windows are the calendar week/month of asOf, bounded on both ends: with an explicit
+        // past `now` they cover exactly that week/month, never sessions after it.
+        var weekStatus = StudyMetrics.CalcWeekTargetStatus(
+            scoped, today, asOf, settings.WeeklyGoalMinHours, settings.WeeklyGoalMaxHours);
         var weekStudiedHours = weekStatus.StudiedHours;
 
-        var monthStart = new DateTime(today.Year, today.Month, 1);
-        var monthStatus = StudyMetrics.CalcTargetStatus(
-            scoped, monthStart, DateTime.MaxValue, asOf, settings.MonthlyGoalMinHours, settings.MonthlyGoalMaxHours);
+        var monthStatus = StudyMetrics.CalcMonthTargetStatus(
+            scoped, today, asOf, settings.MonthlyGoalMinHours, settings.MonthlyGoalMaxHours);
         var monthStudiedHours = monthStatus.StudiedHours;
         var todayStudiedHours = StudyMetrics.CalcStudiedHoursOnDay(scoped, today, asOf);
 

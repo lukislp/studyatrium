@@ -326,7 +326,7 @@
     },
     {
       "name": "week_quota_future_dated_session_drift",
-      "description": "FORMER KNOWN DRIFT, now moot on the HA side (coordinator.py parses GET /api/metrics/summary's numbers instead of re-deriving them, see its module docstring) - kept as a regression pin for the C# bound itself: the week window is `StartTime.Date >= weekStart && < weekStart.AddDays(7)` (correctly excludes the 2026-02-02 session, almost 4 weeks out), while the month window (`StartTime.Date >= monthStart`) has deliberately NO upper bound, so that far-future session DOES count toward the month's PLANNED hours (monthPlannedHours=4.0). It is NOT studied (isCompleted=false, end date long after 'now'), so it never counts toward progress or the quota: monthStudiedHours=2.0, same as weekStudiedHours (the 2026-01-06 session is both the only one in the week window and the only STUDIED one all month).",
+      "description": "FORMER KNOWN DRIFT, now moot on the HA side (coordinator.py parses GET /api/metrics/summary's numbers instead of re-deriving them, see its module docstring) - kept as a regression pin for the C# bounds themselves: the week window is `StartTime.Date >= weekStart && < weekStart.AddDays(7)` and the month window is `StartTime.Date >= monthStart && < monthStart.AddMonths(1)` (StudyMetrics.CalcWeekTargetStatus/CalcMonthTargetStatus). Both exclude the 2026-02-02 session: it lies in February, so it is not part of January's planned hours (monthPlannedHours=0.0; until 2026-12 the month window had no upper bound and this read 4.0, which also let an explicit past `now` count sessions of the following month). It is NOT studied (isCompleted=false, end date long after 'now'), so it never counts toward progress or the quota: monthStudiedHours=2.0, same as weekStudiedHours (the 2026-01-06 session is both the only one in the week window and the only STUDIED one all month).",
       "now": "2026-01-08T12:00:00",
       "settings": {
         "weeklyGoalMinHours": 25,
@@ -373,7 +373,7 @@
         "weekQuotaPercent": 5.797101449275362,
         "weekQuotaWarning": true,
         "weekQuotaMissingHours": 23.0,
-        "monthPlannedHours": 4.0,
+        "monthPlannedHours": 0.0,
         "monthStudiedHours": 2.0,
         "monthQuotaPercent": 1.3377926421404682,
         "monthQuotaWarning": true,
@@ -1749,7 +1749,7 @@
     },
     {
       "name": "month_comparison_like_for_like_31st_vs_28_day_february",
-      "description": "Owner decision 2026-11-29: 'this month' is compared with the SAME day range of the previous month (days 1..today.Day, capped at that month's length), never with the whole finished month. 'now' is 2026-03-31, February has 28 days, so the whole of February is the comparison range: currentMonthHours=3.0 (2h on 03-10 + 1h today), previousMonthHours=4.0 (3h on 02-15 + 1h on 02-28), delta -1.0. The planned session on 04-06 is outside both months' studied totals and the week; it shows as planned hours of the month window (monthPlannedHours=2.0, the month window has no upper bound) and never counts toward progress.",
+      "description": "Owner decision 2026-11-29: 'this month' is compared with the SAME day range of the previous month (days 1..today.Day, capped at that month's length), never with the whole finished month. 'now' is 2026-03-31, February has 28 days, so the whole of February is the comparison range: currentMonthHours=3.0 (2h on 03-10 + 1h today), previousMonthHours=4.0 (3h on 02-15 + 1h on 02-28), delta -1.0. The planned session on 04-06 is outside both months' studied totals, the week and the month window (which ends with March, StudyMetrics.CalcMonthTargetStatus): monthPlannedHours=0.0 (until 2026-12 the month window had no upper bound and this read 2.0, an April session counted as March's planned hours).",
       "now": "2026-03-31T12:00:00",
       "settings": {
         "weeklyGoalMinHours": 25,
@@ -1861,7 +1861,7 @@
         "weekQuotaPercent": 2.898550724637681,
         "weekQuotaWarning": true,
         "weekQuotaMissingHours": 24.0,
-        "monthPlannedHours": 2.0,
+        "monthPlannedHours": 0.0,
         "monthStudiedHours": 3.0,
         "monthQuotaPercent": 2.0066889632107023,
         "monthQuotaWarning": true,

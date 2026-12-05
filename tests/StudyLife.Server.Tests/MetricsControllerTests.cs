@@ -389,6 +389,42 @@ public class MetricsControllerTests
     }
 
     [Fact]
+    public async Task PastNow_CoversExactlyThatMonthAndWeek_NotTheSessionsAfterIt()
+    {
+        // The voice bridge asks now=<last second of the previous month> for "last month in full".
+        // A timer-completed session on 1 December (and a planned one later in December) must not
+        // leak into November's numbers.
+        using var factory = new CustomWebApplicationFactory();
+        var client = factory.CreateClient();
+
+        async Task AddAsync(DateTime start, double hours, bool completed) =>
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
+            {
+                CourseId = 1,
+                CourseName = "Artificial Intelligence",
+                CourseColor = "#111111",
+                StartTime = start,
+                EndTime = start.AddHours(hours),
+                IsCompleted = completed,
+            })).StatusCode);
+        await AddAsync(new DateTime(2026, 11, 2, 9, 0, 0), 2, true);   // Monday of an earlier week
+        await AddAsync(new DateTime(2026, 11, 30, 9, 0, 0), 3, true);  // Monday 30 Nov: today, week and month
+        await AddAsync(new DateTime(2026, 12, 1, 9, 0, 0), 4, true);   // Tuesday 1 Dec: same ISO week, next month
+        await AddAsync(new DateTime(2026, 12, 20, 9, 0, 0), 1, false); // planned, next month
+
+        var dto = (await (await client.GetAsync("/api/metrics/summary?now=2026-11-30T23:59:59"))
+            .Content.ReadFromJsonAsync<MetricsSummaryDto>())!;
+
+        Assert.Equal(5.0, dto.Hours.Month, precision: 6);
+        Assert.Equal(5.0, dto.MonthQuota.Hours, precision: 6);
+        Assert.Equal(0.0, dto.MonthQuota.PlannedHours, precision: 6);
+        Assert.Equal(3.0, dto.Hours.Today, precision: 6);
+        // The week of 30 Nov runs to Sunday 6 Dec: the calendar week, not cut at the month end.
+        // The 1 Dec session is timer-completed, so it is studied time of that week.
+        Assert.Equal(7.0, dto.Hours.Week, precision: 6);
+    }
+
+    [Fact]
     public async Task NonExistentProgram_Returns404()
     {
         using var factory = new CustomWebApplicationFactory();

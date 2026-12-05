@@ -64,8 +64,9 @@ public static partial class StudyMetrics
     /// Builds the <see cref="TargetStatus"/> of a window: sessions starting on a day in
     /// [<paramref name="fromInclusive"/>, <paramref name="toExclusive"/>) split into studied
     /// (<see cref="IsStudied"/>) and planned (everything else). Pass <see cref="DateTime.MaxValue"/>
-    /// for an open upper bound (the month window has none); the window is then the calendar month
-    /// of <paramref name="fromInclusive"/> for the pace.
+    /// for an open upper bound; the window is then the calendar month of
+    /// <paramref name="fromInclusive"/> for the pace. The week and month windows of the app use
+    /// <see cref="CalcWeekTargetStatus"/>/<see cref="CalcMonthTargetStatus"/>, both bounded.
     /// </summary>
     public static TargetStatus CalcTargetStatus(
         IEnumerable<StudySessionDto> sessions, DateTime fromInclusive, DateTime toExclusive,
@@ -81,6 +82,32 @@ public static partial class StudyMetrics
         }
         return new TargetStatus(studied, planned, minHours, maxHours,
             CalcPaceMinHours(fromInclusive, toExclusive, now, minHours));
+    }
+
+    /// <summary>
+    /// The <see cref="TargetStatus"/> of the Monday-Sunday week containing <paramref name="today"/>:
+    /// [<see cref="WeekStartOf"/>, +7 days). The one week window used by the dashboard, the
+    /// metrics API and the weekly nudge.
+    /// </summary>
+    public static TargetStatus CalcWeekTargetStatus(
+        IEnumerable<StudySessionDto> sessions, DateTime today, DateTime now, double minHours, double maxHours)
+    {
+        var weekStart = WeekStartOf(today);
+        return CalcTargetStatus(sessions, weekStart, weekStart.AddDays(7), now, minHours, maxHours);
+    }
+
+    /// <summary>
+    /// The <see cref="TargetStatus"/> of the calendar month containing <paramref name="today"/>:
+    /// [1st, 1st of the next month). Bounded on both ends, so an explicit past `now` (the metrics
+    /// API's "last month in full" query) covers exactly that month and a session of a later month
+    /// (planned, or timer-completed) is never counted in it. Same pace as before: the window is
+    /// the month's real day count.
+    /// </summary>
+    public static TargetStatus CalcMonthTargetStatus(
+        IEnumerable<StudySessionDto> sessions, DateTime today, DateTime now, double minHours, double maxHours)
+    {
+        var monthStart = new DateTime(today.Year, today.Month, 1);
+        return CalcTargetStatus(sessions, monthStart, monthStart.AddMonths(1), now, minHours, maxHours);
     }
 
     /// <summary>
