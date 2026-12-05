@@ -350,13 +350,19 @@ public class AlexaBuiltInClientTests : IClassFixture<CustomWebApplicationFactory
         {
             "/api/courses", "/api/timerstate", "/api/sessions", "/api/sessions/history", "/api/coursegoals",
             "/api/studyprograms", "/api/metrics/summary?program=0", "/api/notes", "/api/notes/search?q=x",
+            "/api/system/version", "/api/auth/whoami",
         })
         {
             var response = await alexa.GetAsync(path);
             Assert.True(response.IsSuccessStatusCode, $"{path} answered {(int)response.StatusCode}");
         }
-        // Not in the skill's scope set: settings, deleting, the owner's account tools.
+        // The one write: dictating a note.
+        var created = await alexa.PostAsJsonAsync("/api/notes", new NoteDto { Title = "Alexa", Content = "dictated" });
+        Assert.True(created.IsSuccessStatusCode, $"POST /api/notes answered {(int)created.StatusCode}");
+        // Not in the skill's scope set: settings, deleting, the owner's account tools, and the
+        // programme detail endpoint the bridge replaced with the metrics summary.
         Assert.Equal(HttpStatusCode.Forbidden, (await alexa.GetAsync("/api/settings")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await alexa.GetAsync("/api/studyprograms/1")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await alexa.DeleteAsync("/api/sessions/1")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await alexa.GetAsync("/api/developer/clients")).StatusCode);
         await ClearKeysAsync();
