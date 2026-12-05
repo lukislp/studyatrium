@@ -351,7 +351,7 @@ button.donut-legend-row.selected .donut-legend-name { color: var(--accent-text);
 
 /* Weekly goal history strip (last N weeks, met/missed dot row) */
 .goal-history-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
-.goal-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border2); background: transparent; transition: var(--transition); cursor: default; }
+.goal-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border2); background: transparent; transition: var(--transition); cursor: default; }
 .goal-dot.met { background: var(--accent); border-color: var(--accent); }
 .goal-history-summary { font-size: 0.8rem; color: var(--text2); }
 

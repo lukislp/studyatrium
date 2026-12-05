@@ -499,13 +499,19 @@ html.sl-modal-open .main-content { overflow: hidden; }
     line-height: 1;
 }
 .mark-dot { display: inline-grid; place-items: center; }
+/* The check is drawn with two borders, not a font glyph: the glyph's metrics (and the fallback font that
+   supplies it) put it off-centre in a small circle, a drawn shape is centred by the grid and scales with
+   the dot. The width/height are relative to the dot, the -8% nudge centres the visual weight of the
+   rotated L (its box is centred, its ink sits lower right). */
 .mark-dot.is-on::after {
-    content: "✓";
-    content: "✓" / "";
-    color: var(--on-accent);
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    line-height: 1;
+    content: "";
+    content: "" / "";
+    box-sizing: border-box;
+    width: 32%;
+    height: 58%;
+    border: solid var(--on-accent);
+    border-width: 0 max(1.5px, 0.11em) max(1.5px, 0.11em) 0;
+    transform: translate(0, -8%) rotate(45deg);
 }
 
 /* Pointer target of at least --target-min (24px, WCAG 2.5.8) for a control that is drawn smaller: an invisible

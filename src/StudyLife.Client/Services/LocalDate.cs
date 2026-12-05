@@ -129,6 +129,17 @@ public static class LocalDate
     public static string Weekday(DayOfWeek day, bool @short) =>
         (@short ? _names.WeekdaysShort : _names.WeekdaysLong)[(int)day];
 
+    /// <summary>
+    /// Localizes a weekday that arrives as the invariant English "ddd" abbreviation ("Mon"), which is how
+    /// the server-built dashboard labels name a day (the server has no per-user language). Anything that
+    /// is not one of the seven abbreviations is returned unchanged.
+    /// </summary>
+    public static string WeekdayFromInvariantAbbreviation(string abbreviation, bool @short = true)
+    {
+        var index = Array.IndexOf(Invariant.WeekdaysShort, abbreviation);
+        return index < 0 ? abbreviation : Weekday((DayOfWeek)index, @short);
+    }
+
     public static string MonthName(DateTime value, bool @short) => MonthName(value.Month, @short);
 
     /// <param name="month">1-12.</param>
