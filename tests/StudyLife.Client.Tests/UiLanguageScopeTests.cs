@@ -118,7 +118,7 @@ public class UiLanguageScopeTests : IDisposable
         var webView = new NativeWebView();
 
         // AppRoot.ApplyLanguageAsync: the system language is prescribed.
-        await UiLanguageStartup.ApplyAsync(webView, i18n.SetCurrentLanguageAsync, hasPriorUse: false, prescribed: system);
+        await UiLanguageStartup.ApplyAsync(webView, i18n.SetCurrentLanguageAsync, prescribed: system);
         // MainLayout.OnInitializedAsync: the language handed to the scope.
         var language = await UiLanguageStartup.GetCurrentCodeAsync(webView, i18n.GetCurrentLanguageAsync);
         var cut = ctx.Render<UiLanguageScope>(p => p.Add(c => c.Language, language).Add(c => c.ChildContent, SummaryCard()));
@@ -135,7 +135,7 @@ public class UiLanguageScopeTests : IDisposable
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
         {
             object? answer = null;
-            if (identifier == "localStorage.setItem" && args is [UiLanguageStartup.StorageKey, string value]) _stored = value;
+            if (identifier == "localStorage.setItem" && args is [UiLanguageStartup.ChoiceKey, string value]) _stored = value;
             else if (identifier == "localStorage.getItem") answer = _stored;
             else if (identifier == "navigator.languages.join") answer = "en-US";
             return ValueTask.FromResult((TValue)answer!);
