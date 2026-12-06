@@ -4,8 +4,12 @@
 // The text alternative of a chart (ChartFigure: summary + data table) must be reachable with TalkBack, not only with
 // VoiceOver. Rendered from the REAL stylesheets with the markup ChartFigure emits. Two checks in Chromium (the engine of
 // Android System WebView): (1) the table, its rows and cells are in the accessibility tree, not ignored, with names;
-// (2) none of them is clipped away to nothing - the .visually-hidden pattern (clip, clip-path, 1px box) leaves a table
-// with real cells whose visible area is empty, which Chrome on Android reports as not visible and TalkBack skips.
+// (2) none of them has an empty visible area or is transparent: the .visually-hidden pattern (clip, clip-path, 1px box),
+// opacity: 0 (the first fix, which TalkBack still skipped) and the off-screen pattern (clipped to nothing by
+// .main-content, html and body, which are overflow: hidden) all leave real cells that Chrome on Android reports as not
+// visible, and TalkBack skips them. The text lies on the chart with transparent ink instead. CDP's accessibility tree
+// cannot tell these cases apart (it reports the nodes as not ignored in all of them), so (2) checks what Chromium
+// derives visibility from: opacity, clipping, box size, checkVisibility(), and the painted pixels.
 
 import { test, expect } from '@playwright/test';
 
@@ -77,6 +81,69 @@ test('the check does catch the visually-hidden pattern (the reason TalkBack coul
   await context.close();
 });
 
+test('the check does catch the off-screen pattern (.main-content and body clip it to nothing)', async ({ browser }) => {
+  const { context, page } = await open(browser, figure('x'));
+  await page.addStyleTag({ content: '.x { position: absolute; top: 0; left: -10000px; width: 100%; }' });
+  const areas = await visibleAreas(page);
+  expect(areas.filter((a) => a.tag === 'TD').every((a) => a.area <= 1)).toBe(true);
+  await context.close();
+});
+
+test('the chart text is opaque, on the chart, unclipped, with real boxes, and its ink is transparent', async ({ browser }) => {
+  const { context, page } = await open(browser, figure('chart-figure-text'));
+  const facts = await page.evaluate(() => {
+    const fig = document.querySelector('.chart-figure').getBoundingClientRect();
+    return [...document.querySelectorAll('figcaption, table, caption, tr, th, td')].map((e) => {
+      const cs = getComputedStyle(e), b = e.getBoundingClientRect();
+      return {
+        tag: e.tagName, text: e.textContent.trim().slice(0, 12), opacity: cs.opacity, visibility: cs.visibility, display: cs.display,
+        clipPath: cs.clipPath, clip: cs.clip, width: b.width, height: b.height, fill: cs.webkitTextFillColor,
+        insideFigureX: b.left >= fig.left - 0.5 && b.right <= fig.right + 0.5,
+        // Chromium's own notion of "rendered and visible", opacity included.
+        visible: e.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }),
+      };
+    });
+  });
+  expect(facts.length).toBe(12);
+  for (const f of facts) {
+    const who = `${f.tag} "${f.text}"`;
+    expect(f.opacity, `${who} is opaque`).toBe('1');
+    expect(f.visibility, who).toBe('visible');
+    expect(f.display, who).not.toBe('none');
+    expect(f.clipPath, `${who} has no clip-path`).toBe('none');
+    expect(f.clip, `${who} has no clip`).toBe('auto');
+    expect(f.width, `${who} has a real width`).toBeGreaterThan(8);
+    expect(f.height, `${who} has a real height`).toBeGreaterThan(8);
+    expect(f.visible, `${who}: checkVisibility`).toBe(true);
+    expect(f.insideFigureX, `${who} lies inside the figure's width`).toBe(true);
+    expect(f.fill, `${who} paints nothing`).toBe('rgba(0, 0, 0, 0)');
+  }
+  // Neither the text nor an ancestor carries a transparency or clip-path of its own up to the document.
+  const ancestors = await page.evaluate(() => {
+    const out = [];
+    for (let e = document.querySelector('table').parentElement; e && e !== document.documentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.opacity !== '1' || cs.clipPath !== 'none') out.push(e.tagName + '.' + e.className);
+    }
+    return out;
+  });
+  expect(ancestors).toEqual([]);
+  await context.close();
+});
+
+test('the chart text changes no pixel of the page and adds no width or height', async ({ browser }) => {
+  const { context, page } = await open(browser, figure('chart-figure-text'));
+  const size = () => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight, document.querySelector('.chart-figure').getBoundingClientRect().height]);
+  // The same page with the text taken out of the layout: the painted result must be identical (compared in memory).
+  const withText = await page.screenshot();
+  const sizeWith = await size();
+  await page.addStyleTag({ content: '.chart-figure-text { display: none !important; }' });
+  const without = await page.screenshot();
+  expect(withText.equals(without), 'pixels identical with and without the chart text').toBe(true);
+  expect(await size()).toEqual(sizeWith);
+  await context.close();
+});
+
 test('the hidden chart text does not take clicks away from the chart or add to the page width', async ({ browser }) => {
   const { context, page } = await open(browser, figure('chart-figure-text'));
   const hit = await page.evaluate(() => {
@@ -85,11 +152,16 @@ test('the hidden chart text does not take clicks away from the chart or add to t
   });
   expect(hit).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  // A wide table (many columns, long words) wraps inside the figure instead of running past the window edge.
+  // A wide table (many columns, long words) wraps inside the figure instead of running past the window edge,
+  // and its extra height neither grows the figure nor the page (contain: layout on the figure).
+  const heights = () => page.evaluate(() => [document.documentElement.scrollHeight, document.querySelector('.chart-figure').getBoundingClientRect().height]);
+  const before = await heights();
   await page.evaluate(() => {
     const tr = document.querySelector('tbody tr');
     for (let i = 0; i < 12; i++) tr.insertAdjacentHTML('beforeend', '<td>Wahrscheinlichkeitsverteilung</td>');
   });
   expect(await page.evaluate(() => document.querySelector('table').getBoundingClientRect().right <= innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await heights()).toEqual(before);
   await context.close();
 });
