@@ -41,6 +41,8 @@ public class SpeedDialFocusTests : ConsentBunitTest
         Services.AddScoped<NotificationService>();
         Services.AddScoped<TelemetryService>();
         Services.AddScoped<LocalDateNames>();
+        Services.AddScoped<TimerService>();
+        Services.AddScoped<TimerAnnouncer>();
         Services.AddSingleton<IFileDownloadService>(new RecordingFileDownloads());
         Services.AddSingleton<IServerLinks>(new HttpServerLinks(new HttpClient { BaseAddress = new Uri("https://studylife.test/") }));
         return Render<MainLayout>(p => p.Add(c => c.Body, (RenderFragment)(b => b.AddContent(0, "page"))));

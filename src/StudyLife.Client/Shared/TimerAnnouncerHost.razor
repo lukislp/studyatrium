@@ -1,0 +1,22 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@inherits LocalizedComponentBase<I18nText.FocusText>
+@implements IDisposable
+@inject TimerAnnouncer Announcer
+
+@* Renders nothing. MainLayout hosts it for the whole signed-in session: it owns the FocusText table
+   (already translated, and kept current when the language is switched live) and hands TimerAnnouncer the
+   way to turn an announcement into a sentence. The announcement is spoken through the layout's polite
+   live region (LiveAnnouncerRegions), so it works on every page. *@
+
+@code {
+    protected override Task OnTextLoadedAsync()
+    {
+        Announcer.Attach(a => TimerAnnouncementText.Describe(a, T));
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => Announcer.Detach();
+}
