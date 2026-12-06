@@ -12,9 +12,9 @@
      (ChartSummary), or the card's own Summary when it has a better sentence;
    - a data table, hidden the same way: the same records the bars are drawn from, one row per bar.
    Nothing inside the drawing is focusable, so a chart is no tab stop; mouse and touch behaviour of the
-   drawing is unchanged. On Android (IClientPlatform.ChartSummaryInTableCaption) the figcaption is dropped when there is a
-   table and its text moves into the table caption ("Title. Summary"): TalkBack does not reach the cells when two hidden
-   texts sit side by side. display:contents (.chart-figure-visual) keeps the drawing a direct layout child
+   drawing is unchanged. On every platform but Apple (IClientPlatform.ChartSummaryInTableCaption) the figcaption is dropped
+   when there is a table and its text moves into the table caption ("Title. Summary"): TalkBack does not reach the cells
+   when two hidden texts sit side by side. Apple (iPhone, iPad, Mac) keeps the figcaption, so VoiceOver is unchanged. display:contents (.chart-figure-visual) keeps the drawing a direct layout child
    of the card, as it was before. The cards build Table and Points in plain C# (ChartTable, ChartPoint). *@
 <figure class="chart-figure">
     @if (CaptionText.Length > 0 && !SummaryInCaption)
@@ -72,10 +72,11 @@
     /// <summary>The table's caption, read before its cells (usually the card's title).</summary>
     [Parameter] public string? Title { get; set; }
 
-    /// <summary>On Android the summary is part of the table's caption and there is no separate figcaption: a second
-    /// hidden text element next to the hidden table makes TalkBack skip the table cells (device-tested, Chrome and
-    /// the app WebView). Only with a table: a lone hidden figcaption is read fine. iOS keeps the figcaption
-    /// (<see cref="IClientPlatform.ChartSummaryInTableCaption"/>), so VoiceOver hears exactly what it heard before.</summary>
+    /// <summary>Everywhere but on Apple platforms the summary is part of the table's caption and there is no separate
+    /// figcaption: a second hidden text element next to the hidden table makes TalkBack skip the table cells
+    /// (device-tested, Chrome and the app WebView). Only with a table: a lone hidden figcaption is read fine. Apple
+    /// platforms keep the figcaption (<see cref="IClientPlatform.ChartSummaryInTableCaption"/>), so VoiceOver hears
+    /// exactly what it heard before.</summary>
     private bool SummaryInCaption => Platform.ChartSummaryInTableCaption && !Table.IsEmpty;
 
     /// <summary>"Title. Summary" with the summary as a second sentence; one part alone stands alone. A title that

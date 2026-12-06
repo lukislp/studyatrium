@@ -3,6 +3,7 @@
 
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using StudyLife.Client.Components.Charts;
 using StudyLife.Client.Components.Dashboard;
 using StudyLife.Client.Components.Stats;
@@ -259,28 +260,69 @@ public class ChartFigureTests : IDisposable
         Assert.Empty(cut.FindAll("table"));
     }
 
-    [Fact]
-    public async Task Where_the_platform_is_not_Android_the_markup_is_unchanged_for_VoiceOver()
+    // Apple (VoiceOver) and an unknown platform keep today's markup byte for byte.
+    private sealed class ApplePlatform : IClientPlatform
     {
-        await using var ctx = new BunitContext().AddChartText();
+        public string Name => "ios";
+    }
 
-        var cut = ctx.RenderSettled<ChartFigure>(p => p
-            .Add(c => c.Table, Weeks).Add(c => c.Title, "Trend").Add(c => c.Summary, "12h in total").AddChildContent(Drawing));
+    [Fact]
+    public async Task On_Apple_or_when_the_platform_is_unknown_the_markup_is_unchanged_for_VoiceOver()
+    {
+        foreach (var platform in new IClientPlatform[] { new ApplePlatform(), new BrowserClientPlatform() })
+        {
+            await using var ctx = new BunitContext().AddChartText(platform);
 
-        Assert.Equal("12h in total", cut.Find("figcaption.chart-figure-text").TextContent);
-        Assert.Equal("Trend", cut.Find("table > caption").TextContent);
+            var cut = ctx.RenderSettled<ChartFigure>(p => p
+                .Add(c => c.Table, Weeks).Add(c => c.Title, "Trend").Add(c => c.Summary, "12h in total").AddChildContent(Drawing));
+
+            Assert.Equal("12h in total", cut.Find("figcaption.chart-figure-text").TextContent);
+            Assert.Equal("Trend", cut.Find("table > caption").TextContent);
+        }
     }
 
     [Theory]
+    // Android phone and tablet
     [InlineData("Mozilla/5.0 (Linux; Android 14; SM-X700) AppleWebKit/537.36 Chrome/126.0 Safari/537.36", true)]
+    // Android tablet with Chrome's "Desktop site" on: a Linux desktop UA without "Android"
+    [InlineData("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", true)]
+    // Windows Chrome, Firefox
+    [InlineData("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36", true)]
+    [InlineData("Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0", true)]
+    // iPhone Safari, iPod, iPad (classic iPad UA and the Macintosh UA of iPadOS Safari)
     [InlineData("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148", false)]
+    [InlineData("Mozilla/5.0 (iPod touch; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148", false)]
+    [InlineData("Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148", false)]
+    [InlineData("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1", false)]
+    // Mac Safari and Mac Chrome
     [InlineData("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.5 Safari/605.1.15", false)]
+    [InlineData("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36", false)]
+    // unknown means the old markup
     [InlineData("", false)]
     [InlineData(null, false)]
-    public void The_browser_platform_is_Android_only_for_an_Android_user_agent(string? userAgent, bool expected)
+    public void The_browser_platform_puts_the_summary_in_the_caption_on_every_user_agent_but_Apple(string? userAgent, bool expected)
     {
-        Assert.Equal(expected, BrowserClientPlatform.IsAndroid(userAgent));
+        Assert.Equal(expected, BrowserClientPlatform.UsesSummaryInCaption(userAgent));
+        Assert.Equal(expected, new BrowserClientPlatform(new FakeUserAgentRuntime(userAgent)).ChartSummaryInTableCaption);
+    }
+
+    [Fact]
+    public void The_browser_platform_without_a_runtime_or_with_a_failing_one_keeps_the_Apple_safe_markup()
+    {
         Assert.False(new BrowserClientPlatform().ChartSummaryInTableCaption);
+        Assert.False(new BrowserClientPlatform(new FakeUserAgentRuntime(null, throws: true)).ChartSummaryInTableCaption);
+    }
+
+    // Stands in for the in-process JS runtime that answers getUserAgent.
+    private sealed class FakeUserAgentRuntime(string? userAgent, bool throws = false) : IJSInProcessRuntime
+    {
+        public TValue Invoke<TValue>(string identifier, params object?[]? args) =>
+            throws ? throw new InvalidOperationException("no browser") : (TValue)(object)userAgent!;
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => throw new NotSupportedException();
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            throw new NotSupportedException();
     }
 
     [Fact]
