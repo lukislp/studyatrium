@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Lukas Körber
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using Microsoft.JSInterop;
+
 namespace StudyLife.Client.Services;
 
 /// <summary>
@@ -58,10 +60,44 @@ public interface IClientPlatform
     /// the size. False in the browser, where the picker stays. Default so older shells keep the picker.
     /// </summary>
     bool TextSizeFromSystem => false;
+
+    /// <summary>
+    /// True where a chart's summary sentence must be part of its data table's caption instead of a
+    /// separate hidden figcaption (ChartFigure decides the markup from this one flag). TalkBack
+    /// (Android) does not reach the table cells as soon as a second hidden text element sits next to
+    /// the hidden table, but reads them when the summary lives in the table's caption. VoiceOver (iOS)
+    /// reads the separate figcaption today and must keep doing so, so this is true on Android only:
+    /// the Android app shells, and the browser on an Android user agent (<see cref="BrowserClientPlatform"/>).
+    /// Default false so iOS, desktop browsers and older shells keep the markup they have.
+    /// </summary>
+    bool ChartSummaryInTableCaption => false;
 }
 
 /// <summary>Default registration in the browser client (Program.cs).</summary>
 public sealed class BrowserClientPlatform : IClientPlatform
 {
+    private readonly IJSRuntime? _js;
+    private bool? _android;
+
+    /// <summary>For tests and prerendering: no browser to ask, so never Android.</summary>
+    public BrowserClientPlatform() { }
+
+    /// <summary>In the browser the runtime is the in-process one, which reads the user agent synchronously.</summary>
+    public BrowserClientPlatform(IJSRuntime js) => _js = js;
+
     public string Name => "web";
+
+    /// <summary>True on an Android user agent (Chrome, Firefox, Samsung Internet and the Android WebView
+    /// all say "Android"). Read once through <c>getUserAgent</c> (interop.js); any failure means "not
+    /// Android", i.e. the markup iOS has.</summary>
+    public bool ChartSummaryInTableCaption => _android ??= IsAndroid(ReadUserAgent());
+
+    public static bool IsAndroid(string? userAgent) =>
+        userAgent?.Contains("Android", StringComparison.Ordinal) == true;
+
+    private string? ReadUserAgent()
+    {
+        try { return (_js as IJSInProcessRuntime)?.Invoke<string>("getUserAgent"); }
+        catch { return null; }
+    }
 }

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lukas Körber
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using Microsoft.Extensions.DependencyInjection;
 using Bunit;
 using StudyLife.Client.Components.Stats;
 using StudyLife.Client.Services;
@@ -234,6 +235,7 @@ public class LocalNumberTests : IDisposable
         await using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddI18nText();
+        ctx.Services.AddSingleton<StudyLife.Client.Services.IClientPlatform>(new StudyLife.Client.Services.BrowserClientPlatform());
 
         var cut = ctx.RenderSettled<StatsCardioFitnessTrendCard>(p => p
             .Add(c => c.ValueFormat, "{0} ml/kg/min")
