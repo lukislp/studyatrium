@@ -28,6 +28,8 @@
 @if (_authenticated)
 {
 <div class="app-shell @(_currentPage)">
+    @* Timer phase and 5/1-minute announcements on every page, through the live region above. *@
+    <TimerAnnouncerHost />
     <SkipLink Target="main-scroll" />
     @if (_pendingWrites > 0)
     {
