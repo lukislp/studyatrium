@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The hidden text alternative of a chart (.chart-figure-text, see chart-text.spec.mjs) must change NOTHING you can see:
-// on the real signed-in pages, the size of every chart figure and the scroll size of the page and of every scrolling
+// on the real signed-in pages (the figure's own scroll extent is not looked at: it is no scroll container), the size of every chart figure and the scroll size of the page and of every scrolling
 // ancestor are identical with the text in place and with it taken out of the layout, at normal and at 200 % text.
 // Runs when SERVER_PUBLISH_DIR points at `dotnet publish src/StudyLife.Server`; skipped otherwise.
 
@@ -17,7 +17,7 @@ const PAGES = ['/', '/auswertung'];
 const geometry = (page) => page.evaluate(() => {
   const r = (e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map((n) => Math.round(n * 10) / 10); };
   const scroll = [];
-  for (let e = document.querySelector('.chart-figure'); e; e = e.parentElement) {
+  for (let e = document.querySelector('.chart-figure').parentElement; e; e = e.parentElement) {
     scroll.push([e.tagName + '.' + e.className, e.scrollWidth, e.scrollHeight]);
   }
   return { figures: [...document.querySelectorAll('.chart-figure')].map(r), scroll, count: document.querySelectorAll('.chart-figure-text').length };
@@ -43,7 +43,7 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
           // A constructed stylesheet (the page's CSP forbids inline <style>).
           await page.evaluate(() => {
             const sheet = new CSSStyleSheet();
-            sheet.replaceSync('.chart-figure-text { display: none !important; }');
+            sheet.replaceSync('.chart-figure-text { display: none !important; } .chart-figure { contain: none !important; position: static !important; }');
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           });
           const without = await geometry(page);
