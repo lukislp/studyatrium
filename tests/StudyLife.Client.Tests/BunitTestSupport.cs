@@ -63,7 +63,7 @@ internal static class BunitTestSupport
     {
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddI18nText();
-        // ChartFigure asks the platform where the summary goes (Android: table caption). Default: a plain browser.
+        // ChartFigure asks the platform where the summary goes (all but Apple: table caption). Default: a browser whose user agent is unknown, i.e. the Apple-safe markup.
         ctx.Services.AddSingleton(platform ?? new BrowserClientPlatform());
         return ctx;
     }

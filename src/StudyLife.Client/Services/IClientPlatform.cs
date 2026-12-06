@@ -65,10 +65,13 @@ public interface IClientPlatform
     /// True where a chart's summary sentence must be part of its data table's caption instead of a
     /// separate hidden figcaption (ChartFigure decides the markup from this one flag). TalkBack
     /// (Android) does not reach the table cells as soon as a second hidden text element sits next to
-    /// the hidden table, but reads them when the summary lives in the table's caption. VoiceOver (iOS)
-    /// reads the separate figcaption today and must keep doing so, so this is true on Android only:
-    /// the Android app shells, and the browser on an Android user agent (<see cref="BrowserClientPlatform"/>).
-    /// Default false so iOS, desktop browsers and older shells keep the markup they have.
+    /// the hidden table, but reads them when the summary lives in the table's caption. VoiceOver (Apple)
+    /// reads the separate figcaption today and must keep doing so, so this is true everywhere but on
+    /// Apple platforms: the browser on any user agent that is not iPhone, iPad, iPod or Mac
+    /// (<see cref="BrowserClientPlatform"/>; Chrome's "Desktop site" on an Android tablet sends a Linux
+    /// desktop user agent without "Android", which is why Android is not detected by name), and the
+    /// native shells, which decide for themselves. VoiceOver output is unchanged.
+    /// Default false so older shells keep the markup they have.
     /// </summary>
     bool ChartSummaryInTableCaption => false;
 }
@@ -77,9 +80,9 @@ public interface IClientPlatform
 public sealed class BrowserClientPlatform : IClientPlatform
 {
     private readonly IJSRuntime? _js;
-    private bool? _android;
+    private bool? _summaryInCaption;
 
-    /// <summary>For tests and prerendering: no browser to ask, so never Android.</summary>
+    /// <summary>For tests and prerendering: no browser to ask, so the Apple-safe markup (false).</summary>
     public BrowserClientPlatform() { }
 
     /// <summary>In the browser the runtime is the in-process one, which reads the user agent synchronously.</summary>
@@ -87,13 +90,26 @@ public sealed class BrowserClientPlatform : IClientPlatform
 
     public string Name => "web";
 
-    /// <summary>True on an Android user agent (Chrome, Firefox, Samsung Internet and the Android WebView
-    /// all say "Android"). Read once through <c>getUserAgent</c> (interop.js); any failure means "not
-    /// Android", i.e. the markup iOS has.</summary>
-    public bool ChartSummaryInTableCaption => _android ??= IsAndroid(ReadUserAgent());
+    /// <summary>True on every user agent except Apple's (see <see cref="IsApple"/>), so TalkBack reaches the
+    /// table cells also when Chrome on an Android tablet runs with "Desktop site" and sends a Linux desktop
+    /// user agent without "Android". Apple platforms keep the separate figcaption: VoiceOver is unchanged.
+    /// Read once through <c>getUserAgent</c> (interop.js); a user agent that cannot be read (null, an
+    /// exception, no in-process JS runtime) means unknown, i.e. false, the markup Apple has.</summary>
+    public bool ChartSummaryInTableCaption => _summaryInCaption ??= UsesSummaryInCaption(ReadUserAgent());
 
-    public static bool IsAndroid(string? userAgent) =>
-        userAgent?.Contains("Android", StringComparison.Ordinal) == true;
+    /// <summary>The rule for a known user agent: everything but Apple. An unreadable (null or empty) user agent
+    /// is unknown and keeps the old markup.</summary>
+    public static bool UsesSummaryInCaption(string? userAgent) =>
+        !string.IsNullOrEmpty(userAgent) && !IsApple(userAgent);
+
+    /// <summary>iPhone, iPad, iPod and Mac. iPadOS Safari reports a Macintosh user agent, so that counts as Apple.</summary>
+    public static bool IsApple(string? userAgent) =>
+        userAgent is not null
+        && (userAgent.Contains("iPhone", StringComparison.Ordinal)
+            || userAgent.Contains("iPad", StringComparison.Ordinal)
+            || userAgent.Contains("iPod", StringComparison.Ordinal)
+            || userAgent.Contains("Macintosh", StringComparison.Ordinal)
+            || userAgent.Contains("Mac OS X", StringComparison.Ordinal));
 
     private string? ReadUserAgent()
     {
