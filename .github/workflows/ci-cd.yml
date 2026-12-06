@@ -308,7 +308,7 @@ jobs:
         run: python3 tools/check-licences.py
 
   # ---------------------------------------------------------------------
-  # Accessibility guard: axe-core against the public pages of the published client
+  # Accessibility guard: axe-core against the public and the signed-in pages
   # ---------------------------------------------------------------------
   # The sign-in and registration pages need no API or account, so the published Blazor client is
   # served as plain static files (tests/a11y/serve.mjs, canned answers for the two start-up calls)
@@ -380,7 +380,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
-      - name: axe-core on /login and /register, reflow at a large text size
+      - name: axe-core on the public and signed-in pages, reflow at a large text size
         working-directory: tests/a11y
         run: npx playwright test
         env:
