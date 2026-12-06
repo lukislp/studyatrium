@@ -40,9 +40,14 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
           await page.waitForTimeout(500);
           const withText = await geometry(page);
           expect(withText.count, 'the page has charts with the hidden text').toBeGreaterThan(0);
-          const handle = await page.addStyleTag({ content: '.chart-figure-text { display: none !important; }' });
+          // A constructed stylesheet (the page's CSP forbids inline <style>).
+          await page.evaluate(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync('.chart-figure-text { display: none !important; }');
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+          });
           const without = await geometry(page);
-          await handle.evaluate((e) => e.remove());
+          await page.evaluate(() => { document.adoptedStyleSheets = document.adoptedStyleSheets.slice(0, -1); });
           expect(withText.figures).toEqual(without.figures);
           expect(withText.scroll).toEqual(without.scroll);
         });
