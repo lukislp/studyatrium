@@ -12,8 +12,8 @@
 
 import { test, expect } from '@playwright/test';
 import { elementsOutsideWindow } from './reflow-check.mjs';
+import { demoUrl, openDemo } from './demo-session.mjs';
 
-const demoUrl = process.env.DEMO_BASE_URL;
 test.skip(!demoUrl, 'needs the demo server (SERVER_PUBLISH_DIR)');
 
 const SCALE = 2;
@@ -23,23 +23,6 @@ const DEVICES = {
   iPad: { width: 1024, height: 1366 },
 };
 const PAGES = ['/', '/calendar', '/focus', '/notes', '/planner', '/auswertung', '/setup', '/weekplan', '/report'];
-
-// One signed-in page per device: the demo instance signs the visitor in on /login by itself.
-async function openDemo(browser, viewport) {
-  const context = await browser.newContext({
-    baseURL: demoUrl,
-    viewport,
-    locale: 'de-DE',
-    serviceWorkers: 'block',
-    // The server runs behind a TLS proxy in every deployment and redirects plain HTTP; the proxy's header says
-    // the request came in over HTTPS (loopback is a trusted proxy, ForwardedHeadersConfig).
-    extraHTTPHeaders: { 'X-Forwarded-Proto': 'https' },
-  });
-  const page = await context.newPage();
-  await page.goto('/login');
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 60_000 });
-  return { context, page };
-}
 
 // Opens a page at text scale 2 and waits until its data has arrived (no skeleton left) and the layout is final.
 async function show(page, path) {
@@ -56,7 +39,7 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
   test.describe(`${device} ${viewport.width}x${viewport.height} at text scale ${SCALE}`, () => {
     // One signed-in page for the device (a failed test restarts the worker, which signs in again).
     let session;
-    test.beforeAll(async ({ browser }) => { session = await openDemo(browser, viewport); });
+    test.beforeAll(async ({ browser }) => { session = await openDemo(browser, { viewport }); });
     test.afterAll(async () => { await session?.context.close(); });
 
     for (const path of PAGES) {
