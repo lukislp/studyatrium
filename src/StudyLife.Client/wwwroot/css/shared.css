@@ -532,8 +532,24 @@ html.sl-modal-open .main-content { overflow: hidden; }
 
 /* A chart with a text alternative (Components/Charts/ChartFigure.razor): the drawing is aria-hidden and
    display:contents keeps it a direct layout child of the card, so the figure changes no spacing. */
-.chart-figure { margin: 0; min-width: 0; }
+.chart-figure { position: relative; margin: 0; min-width: 0; }
 .chart-figure-visual { display: contents; }
+
+/* The text alternative of a chart (summary and data table) is invisible but NOT clipped away. The usual
+   .visually-hidden pattern (1px box, clip, clip-path) clips every descendant to nothing; Chrome on Android
+   then reports the table's rows and cells as not visible, and TalkBack skips them (VoiceOver does not care).
+   Here the text keeps its real box, laid over the chart at opacity 0, and takes no pointer events, so the
+   drawing underneath still reacts to mouse and touch. */
+.chart-figure-text {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    max-width: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+}
 
 /* A texture for the 2nd to 6th series of a chart (ChartPatterns.ClassFor), so two series that have the same
    lightness in grayscale still differ (WCAG 1.4.1). Drawn by a pseudo-element on top of the series colour,

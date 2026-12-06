@@ -7,21 +7,21 @@
 @* The one place a chart gets its text alternative (WCAG 1.1.1, 1.3.1). A chart is drawn with divs whose
    values lived only in a title attribute, which a screen reader never reads; here the drawing is hidden
    from assistive technology (aria-hidden) and replaced by two real texts:
-   - a figcaption, visually hidden: how many values there are and where the highest and the lowest are
+   - a figcaption, hidden from the eye but reachable (.chart-figure-text): how many values there are and where the highest and the lowest are
      (ChartSummary), or the card's own Summary when it has a better sentence;
-   - a data table, visually hidden: the same records the bars are drawn from, one row per bar.
+   - a data table, hidden the same way: the same records the bars are drawn from, one row per bar.
    Nothing inside the drawing is focusable, so a chart is no tab stop; mouse and touch behaviour of the
    drawing is unchanged. display:contents (.chart-figure-visual) keeps the drawing a direct layout child
    of the card, as it was before. The cards build Table and Points in plain C# (ChartTable, ChartPoint). *@
 <figure class="chart-figure">
     @if (CaptionText.Length > 0)
     {
-        <figcaption class="visually-hidden">@CaptionText</figcaption>
+        <figcaption class="chart-figure-text">@CaptionText</figcaption>
     }
     <div class="chart-figure-visual" aria-hidden="true">@ChildContent</div>
     @if (!Table.IsEmpty)
     {
-        <table class="visually-hidden chart-figure-table">
+        <table class="chart-figure-text chart-figure-table">
             @if (!string.IsNullOrEmpty(Title))
             {
                 <caption>@Title</caption>
