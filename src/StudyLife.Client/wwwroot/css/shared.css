@@ -535,11 +535,18 @@ html.sl-modal-open .main-content { overflow: hidden; }
 .chart-figure { position: relative; contain: layout; margin: 0; min-width: 0; }
 .chart-figure-visual { display: contents; }
 
-/* The text alternative of a chart (summary and data table) is invisible but NOT clipped away. The usual
-   .visually-hidden pattern (1px box, clip, clip-path) clips every descendant to nothing; Chrome on Android
-   then reports the table's rows and cells as not visible, and TalkBack skips them (VoiceOver does not care).
-   Here the text keeps its real box, laid over the chart at opacity 0, and takes no pointer events, so the
-   drawing underneath still reacts to mouse and touch. contain: layout on the figure keeps the text's box out of the\r\n   scroll size of every ancestor (a long table may be taller than the chart), so nothing on the page moves. */
+/* The text alternative of a chart (summary and data table) is ON the chart, fully opaque, with real boxes, but
+   its ink is transparent: nothing of it is painted. Chrome on Android (the engine of Android System WebView)
+   reports nodes with no visible area as not visible, and TalkBack skips them (VoiceOver does not care). That
+   rules out every other way of hiding it:
+   - .visually-hidden (1px box, clip, clip-path): every descendant is clipped to nothing;
+   - opacity: 0 (the first fix, #723): still skipped on a tablet;
+   - off-screen (left: -10000px): .main-content (overflow-x: hidden) and html/body (overflow: hidden) clip it
+     to an empty area, the same as the clip pattern, and horizontal scrolling cannot reach it.
+   Here the box lies inside the figure (the chart's own area), inside every clipping ancestor, and takes no
+   pointer events, so the drawing underneath still reacts to mouse and touch. contain: layout on the figure keeps
+   the box out of the scroll size of every ancestor (a long table may be taller than the chart), so nothing on
+   the page moves. forced-color-adjust: none keeps Windows High Contrast from painting the text. */
 .chart-figure-text {
     position: absolute;
     inset-block-start: 0;
@@ -548,7 +555,10 @@ html.sl-modal-open .main-content { overflow: hidden; }
     table-layout: fixed;
     overflow-wrap: anywhere;
     margin: 0;
-    opacity: 0;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    forced-color-adjust: none;
     pointer-events: none;
     user-select: none;
 }
