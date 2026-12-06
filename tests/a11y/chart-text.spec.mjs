@@ -85,5 +85,11 @@ test('the hidden chart text does not take clicks away from the chart or add to t
   });
   expect(hit).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // A wide table (many columns, long words) wraps inside the figure instead of running past the window edge.
+  await page.evaluate(() => {
+    const tr = document.querySelector('tbody tr');
+    for (let i = 0; i < 12; i++) tr.insertAdjacentHTML('beforeend', '<td>Wahrscheinlichkeitsverteilung</td>');
+  });
+  expect(await page.evaluate(() => document.querySelector('table').getBoundingClientRect().right <= innerWidth)).toBe(true);
   await context.close();
 });

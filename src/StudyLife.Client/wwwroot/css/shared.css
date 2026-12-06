@@ -544,7 +544,9 @@ html.sl-modal-open .main-content { overflow: hidden; }
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
-    max-width: 100%;
+    width: 100%;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
     margin: 0;
     opacity: 0;
     pointer-events: none;
