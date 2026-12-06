@@ -156,8 +156,8 @@ public class ChartFigureTests : IDisposable
         Assert.NotNull(figure.QuerySelector("table"));
         Assert.Equal("Trend", figure.QuerySelector("table > caption")!.TextContent);
         // Caption and table are for assistive technology only; the drawing is hidden from it.
-        Assert.Contains("visually-hidden", figure.QuerySelector("figcaption")!.ClassName);
-        Assert.Contains("visually-hidden", figure.QuerySelector("table")!.ClassName);
+        Assert.Contains("chart-figure-text", figure.QuerySelector("figcaption")!.ClassName);
+        Assert.Contains("chart-figure-text", figure.QuerySelector("table")!.ClassName);
         var visual = figure.QuerySelector(".chart-figure-visual")!;
         Assert.Equal("true", visual.GetAttribute("aria-hidden"));
         Assert.Equal("drawn", visual.QuerySelector(".bars")!.TextContent);
