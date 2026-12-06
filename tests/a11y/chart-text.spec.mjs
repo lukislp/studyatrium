@@ -165,3 +165,41 @@ test('the hidden chart text does not take clicks away from the chart or add to t
   expect(await heights()).toEqual(before);
   await context.close();
 });
+
+// Android (TalkBack): a second hidden text element next to the hidden table makes it skip the cells (device-tested), so
+// there ChartFigure puts the summary into the table's caption and renders no figcaption (IClientPlatform.ChartSummaryInTableCaption).
+// This is the markup it emits then.
+const androidFigure = `${sheets}<main class="main-content"><div class="card"><h3>Studienzeit</h3>
+<figure class="chart-figure">
+<div class="chart-figure-visual" aria-hidden="true"><div style="height:120px">bars</div></div>
+<table class="chart-figure-text chart-figure-table"><caption>Studienzeit. Höchster Wert: Montag, 2 h</caption>
+<thead><tr><th scope="col">Tag</th><th scope="col">Stunden</th></tr></thead>
+<tbody><tr><th scope="row">Montag</th><td>2 h</td></tr><tr><th scope="row">Dienstag</th><td>3 h</td></tr></tbody></table></figure></div></main>`;
+
+test('Android markup: the figure holds exactly one hidden text element, the table, and its name contains the summary', async ({ browser }) => {
+  const { context, page } = await open(browser, androidFigure);
+  expect(await page.locator('.chart-figure .chart-figure-text').count(), 'one hidden text element in the figure').toBe(1);
+  expect(await page.locator('.chart-figure figcaption').count(), 'no figcaption next to the table').toBe(0);
+  const cdp = await context.newCDPSession(page);
+  const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+  const live = nodes.filter((n) => !n.ignored);
+  const table = live.find((n) => n.role?.value === 'table');
+  expect(table?.name?.value, 'table name').toBe('Studienzeit. Höchster Wert: Montag, 2 h');
+  expect(table.name.value).toContain('Höchster Wert');
+  expect(live.filter((n) => n.role?.value === 'row').length).toBe(3);
+  for (const [role, name] of [['columnheader', 'Tag'], ['rowheader', 'Montag'], ['cell', '2 h'], ['cell', '3 h']]) {
+    expect(live.some((n) => n.role?.value === role && n.name?.value === name), `${role} "${name}"`).toBe(true);
+  }
+  await context.close();
+});
+
+test('Android markup: the caption changes no pixel and adds no height to the figure or page', async ({ browser }) => {
+  const { context, page } = await open(browser, androidFigure);
+  const size = () => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight, document.querySelector('.chart-figure').getBoundingClientRect().height]);
+  const withText = await page.screenshot();
+  const sizeWith = await size();
+  await page.addStyleTag({ content: '.chart-figure-text { display: none !important; }' });
+  expect((await page.screenshot()).equals(withText), 'pixels identical with and without the chart text').toBe(true);
+  expect(await size()).toEqual(sizeWith);
+  await context.close();
+});

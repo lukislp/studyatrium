@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using StudyLife.Client.Services;
 using Toolbelt.Blazor.Extensions.DependencyInjection;
 using I18nTextService = Toolbelt.Blazor.I18nText.I18nText;
 
@@ -58,10 +59,12 @@ internal static class BunitTestSupport
     /// <summary>Registers what a chart card needs: its ChartFigure injects the I18nText loader (the text table of the
     /// summary and the column titles). Without a browser the table stays empty, so the figure shows the keys.
     /// The loader is disposed asynchronously, so a test that uses this context is `await using` and async.</summary>
-    internal static BunitContext AddChartText(this BunitContext ctx)
+    internal static BunitContext AddChartText(this BunitContext ctx, IClientPlatform? platform = null)
     {
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddI18nText();
+        // ChartFigure asks the platform where the summary goes (Android: table caption). Default: a plain browser.
+        ctx.Services.AddSingleton(platform ?? new BrowserClientPlatform());
         return ctx;
     }
 

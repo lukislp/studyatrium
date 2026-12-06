@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lukas Körber
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using Microsoft.Extensions.DependencyInjection;
 using Bunit;
 using StudyLife.Client.Components;
 using StudyLife.Client.Components.Dashboard;
@@ -19,6 +20,7 @@ public class HealthSourceLabelTests : ConsentBunitTest
     {
         Ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddI18nText();
+        Services.AddSingleton<StudyLife.Client.Services.IClientPlatform>(new StudyLife.Client.Services.BrowserClientPlatform());
     }
 
     [Fact]

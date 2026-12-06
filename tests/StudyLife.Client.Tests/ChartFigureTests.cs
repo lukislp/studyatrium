@@ -194,6 +194,95 @@ public class ChartFigureTests : IDisposable
         Assert.Equal("12h in total", own.Find("figcaption").TextContent);
     }
 
+    // Android (TalkBack): a second hidden text next to the hidden table makes it skip the cells, so there the
+    // summary is part of the table's caption. iOS/desktop keep the separate figcaption (VoiceOver unchanged).
+    private sealed class AndroidPlatform : IClientPlatform
+    {
+        public string Name => "android";
+        public bool ChartSummaryInTableCaption => true;
+    }
+
+    private static readonly AndroidPlatform Android = new();
+
+    [Fact]
+    public async Task On_Android_the_summary_is_part_of_the_table_caption_and_there_is_no_figcaption()
+    {
+        await using var ctx = new BunitContext().AddChartText(Android);
+
+        var cut = ctx.RenderSettled<ChartFigure>(p => p
+            .Add(c => c.Table, Weeks).Add(c => c.Points, WeekPoints).Add(c => c.Title, "Trend").Add(c => c.Summary, "12h in total").AddChildContent(Drawing));
+
+        var figure = cut.Find("figure");
+        Assert.Empty(cut.FindAll("figcaption"));
+        Assert.Equal("Trend. 12h in total", figure.QuerySelector("table > caption")!.TextContent);
+        // exactly one hidden text element: the table
+        Assert.Single(figure.QuerySelectorAll(".chart-figure-text"));
+        Assert.Contains("chart-figure-text", figure.QuerySelector("table")!.ClassName);
+    }
+
+    [Theory]
+    [InlineData("Trend", "12h in total", "Trend. 12h in total")]
+    [InlineData("Trend.", "12h in total", "Trend. 12h in total")]
+    [InlineData("趋势。", "共12小时", "趋势。 共12小时")]
+    [InlineData(null, "12h in total", "12h in total")]
+    [InlineData("Trend", "", "Trend")]
+    public async Task On_Android_the_caption_joins_title_and_summary_without_stray_punctuation(string? title, string summary, string expected)
+    {
+        await using var ctx = new BunitContext().AddChartText(Android);
+
+        var cut = ctx.RenderSettled<ChartFigure>(p => p
+            .Add(c => c.Table, Weeks).Add(c => c.Title, title).Add(c => c.Summary, summary).AddChildContent(Drawing));
+
+        // Without a summary of its own and without points there is no summary text at all.
+        Assert.Equal(expected, cut.Find("table > caption").TextContent);
+    }
+
+    [Fact]
+    public async Task On_Android_without_title_and_summary_the_table_has_no_caption()
+    {
+        await using var ctx = new BunitContext().AddChartText(Android);
+
+        var cut = ctx.RenderSettled<ChartFigure>(p => p.Add(c => c.Table, Weeks).AddChildContent(Drawing));
+
+        Assert.Empty(cut.FindAll("caption"));
+        Assert.Empty(cut.FindAll("figcaption"));
+    }
+
+    [Fact]
+    public async Task On_Android_a_chart_without_a_table_keeps_a_single_hidden_summary_figcaption()
+    {
+        await using var ctx = new BunitContext().AddChartText(Android);
+
+        var cut = ctx.RenderSettled<ChartFigure>(p => p.Add(c => c.Summary, "12h in total").AddChildContent(Drawing));
+
+        Assert.Equal("12h in total", cut.Find("figcaption.chart-figure-text").TextContent);
+        Assert.Empty(cut.FindAll("table"));
+    }
+
+    [Fact]
+    public async Task Where_the_platform_is_not_Android_the_markup_is_unchanged_for_VoiceOver()
+    {
+        await using var ctx = new BunitContext().AddChartText();
+
+        var cut = ctx.RenderSettled<ChartFigure>(p => p
+            .Add(c => c.Table, Weeks).Add(c => c.Title, "Trend").Add(c => c.Summary, "12h in total").AddChildContent(Drawing));
+
+        Assert.Equal("12h in total", cut.Find("figcaption.chart-figure-text").TextContent);
+        Assert.Equal("Trend", cut.Find("table > caption").TextContent);
+    }
+
+    [Theory]
+    [InlineData("Mozilla/5.0 (Linux; Android 14; SM-X700) AppleWebKit/537.36 Chrome/126.0 Safari/537.36", true)]
+    [InlineData("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148", false)]
+    [InlineData("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.5 Safari/605.1.15", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void The_browser_platform_is_Android_only_for_an_Android_user_agent(string? userAgent, bool expected)
+    {
+        Assert.Equal(expected, BrowserClientPlatform.IsAndroid(userAgent));
+        Assert.False(new BrowserClientPlatform().ChartSummaryInTableCaption);
+    }
+
     [Fact]
     public async Task Without_points_or_summary_there_is_no_caption_and_without_rows_there_is_no_table()
     {
