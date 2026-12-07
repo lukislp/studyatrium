@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Ten serwer otrzymuje żądania umiejętności i odpowiada na nie twoimi danymi, tylko w zakresie wymienionym powyżej.",
   "AlexaPrivacyLink": "Polityka prywatności: most głosowy",
   "TermsLink": "Warunki korzystania",
-  "AlexaTermsNote": "Korzystanie z Alexy podlega warunkom korzystania wydawcy.",
+  "AlexaTermsNote": "Umiejętność Alexa podlega warunkom korzystania wydawcy.",
   "RelayTermsNote": "Powiadomienia push przez przekaźnik wydawcy podlegają warunkom korzystania."
 }

@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Den här servern tar emot skillens förfrågningar och besvarar dem med dina data, bara inom områdena ovan.",
   "AlexaPrivacyLink": "Integritetspolicy: röstbryggan",
   "TermsLink": "Användarvillkor",
-  "AlexaTermsNote": "Användning av Alexa omfattas av utgivarens användarvillkor.",
+  "AlexaTermsNote": "Alexa-skillen omfattas av utgivarens användarvillkor.",
   "RelayTermsNote": "Push via utgivarens relay omfattas av användarvillkoren."
 }

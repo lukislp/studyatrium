@@ -30,11 +30,23 @@
     <span aria-hidden="true"> · </span>
     <a href="@Links.AccessibilityUrl" target="_blank" rel="noopener noreferrer"
        aria-label="@Label(Texts.AccessibilityStatement)">@Texts.AccessibilityStatement</a>
-    @if (TermsUrl is not null)
+    @if (ShowTerms)
     {
-        <span aria-hidden="true"> · </span>
-        <a href="@TermsUrl" target="_blank" rel="noopener noreferrer"
-           aria-label="@Label(Texts.TermsOfUse)">@Texts.TermsOfUse</a>
+        @if (Links.HasOperatorTerms)
+        {
+            <span aria-hidden="true"> · </span>
+            <a href="@Links.OperatorTermsUrl" target="_blank" rel="noopener noreferrer"
+               aria-label="@Label(Texts.OperatorTermsOfUse)">@Texts.OperatorTermsOfUse</a>
+            <span aria-hidden="true"> · </span>
+            <a href="@Links.AppTermsUrl" target="_blank" rel="noopener noreferrer"
+               aria-label="@Label(Texts.AppTermsOfUse)">@Texts.AppTermsOfUse</a>
+        }
+        else
+        {
+            <span aria-hidden="true"> · </span>
+            <a href="@Links.AppTermsUrl" target="_blank" rel="noopener noreferrer"
+               aria-label="@Label(Texts.TermsOfUse)">@Texts.TermsOfUse</a>
+        }
     }
 }
 
@@ -42,9 +54,10 @@
     [Parameter] public LegalLinks Links { get; set; } = default!;
     [Parameter] public AboutText Texts { get; set; } = default!;
 
-    /// <summary>The terms of use to link; null (the default) leaves the link out. Only the About section
-    /// passes it: the terms are not part of the public footer (sign-in, registration, shared links, 404).</summary>
-    [Parameter] public string? TermsUrl { get; set; }
+    /// <summary>Whether to add the terms of use (the operator's and the app's, or just the app's); false
+    /// by default. Only the About section sets it: the terms are not part of the public footer
+    /// (sign-in, registration, shared links, 404).</summary>
+    [Parameter] public bool ShowTerms { get; set; }
 
     // The operator's own imprint is just "Imprint"; the publisher's default says whose it is.
     private string ImprintText => Links.HasOperatorImprint || string.IsNullOrEmpty(Texts.PublisherImprint)

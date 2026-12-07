@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Ce serveur reçoit les requêtes du skill et y répond à partir de tes données, uniquement dans les domaines indiqués ci-dessus.",
   "AlexaPrivacyLink": "Politique de confidentialité : le pont vocal",
   "TermsLink": "Conditions d'utilisation",
-  "AlexaTermsNote": "L'utilisation d'Alexa est soumise aux conditions d'utilisation de l'éditeur.",
+  "AlexaTermsNote": "Le skill Alexa est soumis aux conditions d'utilisation de l'éditeur.",
   "RelayTermsNote": "Les notifications push via le relais de l'éditeur sont soumises aux conditions d'utilisation."
 }

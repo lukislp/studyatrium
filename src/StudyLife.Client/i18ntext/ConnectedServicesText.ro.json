@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Acest server primește cererile skill-ului și le răspunde din datele tale, doar în domeniile enumerate mai sus.",
   "AlexaPrivacyLink": "Politica de confidențialitate: puntea vocală",
   "TermsLink": "Termeni de utilizare",
-  "AlexaTermsNote": "Utilizarea Alexa este supusă termenilor de utilizare ai editorului.",
+  "AlexaTermsNote": "Skill-ul Alexa este supus termenilor de utilizare ai editorului.",
   "RelayTermsNote": "Notificările push prin releul editorului sunt supuse termenilor de utilizare."
 }

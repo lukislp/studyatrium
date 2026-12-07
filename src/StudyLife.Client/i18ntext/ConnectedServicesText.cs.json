@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Tento server přijímá požadavky dovednosti a odpovídá na ně z tvých dat, jen v oblastech uvedených výše.",
   "AlexaPrivacyLink": "Zásady ochrany osobních údajů: hlasový most",
   "TermsLink": "Podmínky použití",
-  "AlexaTermsNote": "Používání Alexy se řídí podmínkami použití vydavatele.",
+  "AlexaTermsNote": "Skill pro Alexu se řídí podmínkami použití vydavatele.",
   "RelayTermsNote": "Push oznámení přes relay vydavatele se řídí podmínkami použití."
 }

@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Questo server riceve le richieste della skill e risponde con i tuoi dati, solo negli ambiti elencati sopra.",
   "AlexaPrivacyLink": "Informativa sulla privacy: il ponte vocale",
   "TermsLink": "Condizioni d'uso",
-  "AlexaTermsNote": "L'uso di Alexa è soggetto alle condizioni d'uso dell'editore.",
+  "AlexaTermsNote": "La skill Alexa è soggetta alle condizioni d'uso dell'editore.",
   "RelayTermsNote": "Le notifiche push tramite il relay dell'editore sono soggette alle condizioni d'uso."
 }

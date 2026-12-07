@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Šis serveris saņem prasmes pieprasījumus un atbild uz tiem no taviem datiem, tikai augstāk minētajās jomās.",
   "AlexaPrivacyLink": "Privātuma politika: balss tilts",
   "TermsLink": "Lietošanas noteikumi",
-  "AlexaTermsNote": "Alexa lietošanai piemēro izdevēja lietošanas noteikumus.",
+  "AlexaTermsNote": "Alexa prasmei piemēro izdevēja lietošanas noteikumus.",
   "RelayTermsNote": "Push paziņojumiem, kas tiek sūtīti caur izdevēja relay pakalpojumu, piemēro lietošanas noteikumus."
 }

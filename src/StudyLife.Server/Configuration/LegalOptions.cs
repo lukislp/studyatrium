@@ -21,7 +21,7 @@ public sealed class LegalOptions
     /// <summary>The imprint (legal notice) of whoever runs this server.</summary>
     public string? ImprintUrl { get; set; }
 
-    /// <summary>Terms of use shown under Setup, About instead of the publisher's (optional).</summary>
+    /// <summary>Terms of use shown under Setup, About next to the publisher's (optional).</summary>
     public string? TermsUrl { get; set; }
 
     /// <summary>The value to publish for a setting: trimmed, null when unset.</summary>

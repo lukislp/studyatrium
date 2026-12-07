@@ -34,6 +34,8 @@ public class VoiceControlNamesTests
         { "AboutText", "PublisherImprint" },
         { "AboutText", "AccessibilityStatement" },
         { "AboutText", "TermsOfUse" },
+        { "AboutText", "OperatorTermsOfUse" },
+        { "AboutText", "AppTermsOfUse" },
         { "ConnectedServicesText", "TermsLink" },
     };
 

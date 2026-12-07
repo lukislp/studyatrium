@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Ez a szerver fogadja a skill kéréseit, és az adataidból válaszol rájuk, csak a fent felsorolt területeken.",
   "AlexaPrivacyLink": "Adatvédelmi tájékoztató: a hanghíd",
   "TermsLink": "Felhasználási feltételek",
-  "AlexaTermsNote": "Az Alexa használatára a kiadó felhasználási feltételei vonatkoznak.",
+  "AlexaTermsNote": "Az Alexa-skillre a kiadó felhasználási feltételei vonatkoznak.",
   "RelayTermsNote": "A kiadó relay szolgáltatásán keresztüli push értesítésekre a felhasználási feltételek vonatkoznak."
 }

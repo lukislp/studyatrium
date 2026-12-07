@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Deze server ontvangt de verzoeken van de skill en beantwoordt ze met jouw gegevens, alleen binnen de hierboven genoemde onderdelen.",
   "AlexaPrivacyLink": "Privacyverklaring: de spraakbrug",
   "TermsLink": "Gebruiksvoorwaarden",
-  "AlexaTermsNote": "Het gebruik van Alexa valt onder de gebruiksvoorwaarden van de uitgever.",
+  "AlexaTermsNote": "De Alexa-skill valt onder de gebruiksvoorwaarden van de uitgever.",
   "RelayTermsNote": "Push via de relay van de uitgever valt onder de gebruiksvoorwaarden."
 }

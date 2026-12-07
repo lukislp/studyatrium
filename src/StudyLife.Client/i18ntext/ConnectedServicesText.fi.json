@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Tämä palvelin vastaanottaa taidon pyynnöt ja vastaa niihin tiedoistasi, vain yllä luetelluissa asioissa.",
   "AlexaPrivacyLink": "Tietosuojaseloste: puhesilta",
   "TermsLink": "Käyttöehdot",
-  "AlexaTermsNote": "Alexan käyttöön sovelletaan julkaisijan käyttöehtoja.",
+  "AlexaTermsNote": "Alexa-skilliin sovelletaan julkaisijan käyttöehtoja.",
   "RelayTermsNote": "Julkaisijan relay-palvelun kautta lähetettäviin push-ilmoituksiin sovelletaan käyttöehtoja."
 }

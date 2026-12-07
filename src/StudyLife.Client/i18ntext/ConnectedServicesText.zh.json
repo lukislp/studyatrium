@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "本服务器接收该技能的请求，并只在你数据中上述范围内的内容作答。",
   "AlexaPrivacyLink": "隐私政策：语音桥接服务",
   "TermsLink": "使用条款",
-  "AlexaTermsNote": "使用 Alexa 须遵守发布者的使用条款。",
+  "AlexaTermsNote": "Alexa 技能须遵守发布者的使用条款。",
   "RelayTermsNote": "通过发布者中继发送推送须遵守使用条款。"
 }

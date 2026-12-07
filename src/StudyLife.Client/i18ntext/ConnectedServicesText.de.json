@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Dieser Server bekommt die Anfragen des Skills und beantwortet sie aus deinen Daten, nur in den oben genannten Bereichen.",
   "AlexaPrivacyLink": "Datenschutzerklärung: die Sprachbrücke",
   "TermsLink": "Nutzungsbedingungen",
-  "AlexaTermsNote": "Die Nutzung von Alexa unterliegt den Nutzungsbedingungen des Herausgebers.",
+  "AlexaTermsNote": "Der Alexa-Skill unterliegt den Nutzungsbedingungen des Herausgebers.",
   "RelayTermsNote": "Push über das Relay des Herausgebers unterliegt den Nutzungsbedingungen."
 }

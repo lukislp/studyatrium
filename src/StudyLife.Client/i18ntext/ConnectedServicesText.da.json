@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Denne server modtager skillens forespørgsler og besvarer dem med dine data, kun inden for de områder, der står ovenfor.",
   "AlexaPrivacyLink": "Privatlivspolitik: stemmebroen",
   "TermsLink": "Brugsvilkår",
-  "AlexaTermsNote": "Brug af Alexa er underlagt udgiverens brugsvilkår.",
+  "AlexaTermsNote": "Alexa-skillen er underlagt udgiverens brugsvilkår.",
   "RelayTermsNote": "Push via udgiverens relay er underlagt brugsvilkårene."
 }

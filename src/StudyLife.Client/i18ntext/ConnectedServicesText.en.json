@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "This server receives the skill’s requests and answers them from your data, only within the areas listed above.",
   "AlexaPrivacyLink": "Privacy policy: the voice bridge",
   "TermsLink": "Terms of use",
-  "AlexaTermsNote": "Using Alexa is subject to the publisher's terms of use.",
+  "AlexaTermsNote": "The Alexa skill is subject to the publisher's terms of use.",
   "RelayTermsNote": "Push via the publisher's relay is subject to the terms of use."
 }

@@ -69,6 +69,6 @@
   "AlexaPrivacyServer": "Ovaj poslužitelj prima zahtjeve vještine i odgovara na njih iz tvojih podataka, samo u gore navedenim područjima.",
   "AlexaPrivacyLink": "Pravila privatnosti: glasovni most",
   "TermsLink": "Uvjeti korištenja",
-  "AlexaTermsNote": "Korištenje Alexe podliježe uvjetima korištenja izdavača.",
+  "AlexaTermsNote": "Alexa skill podliježe uvjetima korištenja izdavača.",
   "RelayTermsNote": "Push obavijesti putem releja izdavača podliježu uvjetima korištenja."
 }
