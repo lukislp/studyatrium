@@ -85,7 +85,7 @@ jobs:
         -config replacer.full_list(0).replacement=https
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           # Audit, not block: ZAP fetches its add-on index at startup, and a scanner that
           # silently loses rules to a blocked endpoint is worse than one that is observed.
