@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Próiseálann Amazon do ghuth agus coinníonn sé, faoina rialacha féin, an taifeadadh, an tras-scríbhinn, a d’aithin sé (téacs nótaí agus téarmaí cuardaigh san áireamh), na freagraí labhartha agus comharthaí an naisc. Ní fheiceann Amazon seoladh an fhreastalaí seo ná an eochair API i ngnáththéacs riamh: tá an dá cheann criptithe sna comharthaí sin.",
   "AlexaPrivacyBridge": "Seolann droichead gutha StudyAtrium iarratais na scile ar aghaidh chuig an bhfreastalaí seo. Ritheann sé ar AWS in Éirinn, agus Cloudflare os a chomhair. Ní stórálann an droichead aon rud agus ní scríobhann sé aon loga; níl an eochair API ann ach criptithe sna comharthaí atá ag Amazon. Ní gheallann sé seo aon rud faoina gcoinníonn Cloudflare agus AWS ar a dtaobh féin.",
   "AlexaPrivacyServer": "Faigheann an freastalaí seo iarratais na scile agus freagraíonn sé iad ó do shonraí, sna réimsí thuasluaite amháin.",
-  "AlexaPrivacyLink": "Beartas príobháideachais: an droichead gutha"
+  "AlexaPrivacyLink": "Beartas príobháideachais: an droichead gutha",
+  "TermsLink": "Coinníollacha úsáide",
+  "AlexaTermsNote": "Tá scil Alexa faoi réir choinníollacha úsáide an fhoilsitheora.",
+  "RelayTermsNote": "Tá fógraí brú trí athsheachadán an fhoilsitheora faoi réir na gcoinníollacha úsáide."
 }

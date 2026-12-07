@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon przetwarza twój głos i przechowuje według własnych zasad nagranie, transkrypcję, rozpoznane treści (także tekst notatek i wyszukiwane hasła), wypowiedziane odpowiedzi oraz tokeny połączenia. Amazon nigdy nie widzi jawnie adresu tego serwera ani klucza API: oba są zaszyfrowane w tych tokenach.",
   "AlexaPrivacyBridge": "Most głosowy StudyAtrium przekazuje żądania umiejętności do tego serwera. Działa w AWS w Irlandii, a przed nim stoi Cloudflare. Most niczego nie przechowuje i nie prowadzi dziennika; klucz API istnieje tylko w postaci zaszyfrowanej w tokenach przechowywanych przez Amazon. Nic tu nie jest obiecywane co do tego, co Cloudflare i AWS przechowują po swojej stronie.",
   "AlexaPrivacyServer": "Ten serwer otrzymuje żądania umiejętności i odpowiada na nie twoimi danymi, tylko w zakresie wymienionym powyżej.",
-  "AlexaPrivacyLink": "Polityka prywatności: most głosowy"
+  "AlexaPrivacyLink": "Polityka prywatności: most głosowy",
+  "TermsLink": "Warunki korzystania",
+  "AlexaTermsNote": "Umiejętność Alexa podlega warunkom korzystania wydawcy.",
+  "RelayTermsNote": "Powiadomienia push przez przekaźnik wydawcy podlegają warunkom korzystania."
 }

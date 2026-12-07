@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon verwerkt je stem en bewaart volgens eigen regels de opname, de transcriptie, wat het herkende (ook notitietekst en zoektermen), de uitgesproken antwoorden en de tokens van de koppeling. Het adres van deze server en de API-sleutel ziet Amazon nooit in leesbare vorm: beide zitten versleuteld in die tokens.",
   "AlexaPrivacyBridge": "De StudyAtrium-spraakbrug stuurt de verzoeken van de skill door naar deze server. Ze draait bij AWS in Ierland, met Cloudflare ervoor. De brug slaat niets op en schrijft geen logboek; de API-sleutel bestaat alleen versleuteld in de tokens die Amazon bewaart. Hier wordt niets beloofd over wat Cloudflare en AWS aan hun kant bewaren.",
   "AlexaPrivacyServer": "Deze server ontvangt de verzoeken van de skill en beantwoordt ze met jouw gegevens, alleen binnen de hierboven genoemde onderdelen.",
-  "AlexaPrivacyLink": "Privacyverklaring: de spraakbrug"
+  "AlexaPrivacyLink": "Privacyverklaring: de spraakbrug",
+  "TermsLink": "Gebruiksvoorwaarden",
+  "AlexaTermsNote": "De Alexa-skill valt onder de gebruiksvoorwaarden van de uitgever.",
+  "RelayTermsNote": "Push via de relay van de uitgever valt onder de gebruiksvoorwaarden."
 }

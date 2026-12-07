@@ -1,6 +1,6 @@
 # Privacy policy template for self-hosted StudyAtrium servers
 
-**This is a template, not legal advice.** If you run a StudyAtrium server for anyone besides yourself (family, friends, a class, a company), you are the controller under the GDPR for the data on that server. The publisher's policy at legal.lktec.org covers the app, not your installation. Copy this text to a page you control, replace every `TODO`, delete what does not apply, have the result checked if you can, and publish its address as `Legal__PrivacyUrl` (see the README, "Your own privacy policy and imprint"). Put your imprint at `Legal__ImprintUrl` if you need one.
+**This is a template, not legal advice.** If you run a StudyAtrium server for anyone besides yourself (family, friends, a class, a company), you are the controller under the GDPR for the data on that server. The publisher's policy at legal.lktec.org covers the app, not your installation. Copy this text to a page you control, replace every `TODO`, delete what does not apply, have the result checked if you can, and publish its address as `Legal__PrivacyUrl` (see the README, "Your own privacy policy and imprint"). Put your imprint at `Legal__ImprintUrl` if you need one. The app also links the publisher's terms of use (legal.lktec.org, for the push relay and the Alexa voice bridge); your own terms, published as `Legal__TermsUrl`, are shown next to it under Setup, About as "Operator terms of use" (the publisher's become "App terms of use").
 
 Where this template says "we", it means you, the operator.
 

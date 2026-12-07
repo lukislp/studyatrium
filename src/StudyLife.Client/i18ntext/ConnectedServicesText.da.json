@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon behandler din stemme og gemmer efter egne regler optagelsen, udskriften, det genkendte (også notetekst og søgeord), de talte svar og tilknytningens tokens. Amazon ser aldrig denne servers adresse eller API-nøglen i klartekst: Begge ligger krypteret i disse tokens.",
   "AlexaPrivacyBridge": "StudyAtrium-stemmebroen sender skillens forespørgsler videre til denne server. Den kører hos AWS i Irland med Cloudflare foran. Broen gemmer intet og skriver ingen log; API-nøglen findes kun krypteret i de tokens, Amazon har. Her loves intet om, hvad Cloudflare og AWS gemmer på deres side.",
   "AlexaPrivacyServer": "Denne server modtager skillens forespørgsler og besvarer dem med dine data, kun inden for de områder, der står ovenfor.",
-  "AlexaPrivacyLink": "Privatlivspolitik: stemmebroen"
+  "AlexaPrivacyLink": "Privatlivspolitik: stemmebroen",
+  "TermsLink": "Brugsvilkår",
+  "AlexaTermsNote": "Alexa-skillen er underlagt udgiverens brugsvilkår.",
+  "RelayTermsNote": "Push via udgiverens relay er underlagt brugsvilkårene."
 }

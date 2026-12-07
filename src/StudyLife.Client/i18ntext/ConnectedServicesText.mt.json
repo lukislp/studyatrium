@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon tipproċessa l-vuċi tiegħek u żżomm, skont ir-regoli tagħha, ir-reġistrazzjoni, it-traskrizzjoni, dak li għarfet (inkluż it-test tan-noti u t-termini tat-tfittxija), it-tweġibiet mitkellma u t-tokens tar-rabta. Amazon qatt ma tara b’mod ċar l-indirizz ta’ dan is-server jew iċ-ċavetta API: it-tnejn huma kriptati f’dawk it-tokens.",
   "AlexaPrivacyBridge": "Il-pont tal-vuċi ta’ StudyAtrium jgħaddi t-talbiet tas-skill lil dan is-server. Jaħdem fuq AWS fl-Irlanda, b’Cloudflare quddiemu. Il-pont ma jaħżen xejn u ma jiktebx log; iċ-ċavetta API teżisti biss kriptata fit-tokens li għandha Amazon. Hawn ma jiġi mwiegħed xejn dwar x’iżommu Cloudflare u AWS min-naħa tagħhom.",
   "AlexaPrivacyServer": "Dan is-server jirċievi t-talbiet tas-skill u jwieġeb għalihom mid-data tiegħek, biss fl-oqsma msemmija hawn fuq.",
-  "AlexaPrivacyLink": "Politika tal-privatezza: il-pont tal-vuċi"
+  "AlexaPrivacyLink": "Politika tal-privatezza: il-pont tal-vuċi",
+  "TermsLink": "Termini ta' użu",
+  "AlexaTermsNote": "L-iskill ta' Alexa huwa suġġett għat-termini ta' użu tal-pubblikatur.",
+  "RelayTermsNote": "In-notifiki push permezz tar-relay tal-pubblikatur huma suġġetti għat-termini ta' użu."
 }

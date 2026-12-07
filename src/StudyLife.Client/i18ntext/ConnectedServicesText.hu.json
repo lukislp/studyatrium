@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Az Amazon feldolgozza a hangodat, és saját szabályai szerint megőrzi a felvételt, az átiratot, a felismert tartalmat (a jegyzetek szövegét és a keresőkifejezéseket is), az elhangzott válaszokat és az összekapcsolás tokenjeit. A szerver címét és az API-kulcsot az Amazon soha nem látja olvasható formában: mindkettő titkosítva van ezekben a tokenekben.",
   "AlexaPrivacyBridge": "A StudyAtrium hanghíd továbbítja a skill kéréseit erre a szerverre. Az AWS-en fut Írországban, előtte a Cloudflare áll. A híd semmit nem tárol és nem naplóz; az API-kulcs csak titkosítva létezik az Amazonnál lévő tokenekben. Itt semmit nem ígérünk arról, mit őriz meg a Cloudflare és az AWS a saját oldalán.",
   "AlexaPrivacyServer": "Ez a szerver fogadja a skill kéréseit, és az adataidból válaszol rájuk, csak a fent felsorolt területeken.",
-  "AlexaPrivacyLink": "Adatvédelmi tájékoztató: a hanghíd"
+  "AlexaPrivacyLink": "Adatvédelmi tájékoztató: a hanghíd",
+  "TermsLink": "Felhasználási feltételek",
+  "AlexaTermsNote": "Az Alexa-skillre a kiadó felhasználási feltételei vonatkoznak.",
+  "RelayTermsNote": "A kiadó relay szolgáltatásán keresztüli push értesítésekre a felhasználási feltételek vonatkoznak."
 }

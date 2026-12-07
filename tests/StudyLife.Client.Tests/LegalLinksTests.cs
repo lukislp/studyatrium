@@ -36,6 +36,51 @@ public class LegalLinksTests
         Assert.Equal(LegalLinks.PublisherImprint, links.ImprintUrl);
     }
 
+    [Theory]
+    [InlineData("de", "https://legal.lktec.org/studyatrium/terms/")]
+    [InlineData("de-AT", "https://legal.lktec.org/studyatrium/terms/")]
+    [InlineData("en", "https://legal.lktec.org/en/studyatrium/terms/")]
+    [InlineData("fr", "https://legal.lktec.org/en/studyatrium/terms/")]
+    [InlineData("zh", "https://legal.lktec.org/en/studyatrium/terms/")]
+    [InlineData(null, "https://legal.lktec.org/en/studyatrium/terms/")]
+    public void The_terms_of_use_follow_the_language(string? language, string expected)
+    {
+        Assert.Equal(expected, TermsOfUseLink.For(language));
+        Assert.Equal(expected, LegalLinks.Publisher(language).AppTermsUrl);
+        Assert.Equal(expected, LegalLinks.Resolve(language, new LegalLinksDto()).AppTermsUrl);
+    }
+
+    [Fact]
+    public void Operator_terms_url_is_separate_from_the_app_terms()
+    {
+        var links = LegalLinks.Resolve("de", new LegalLinksDto { TermsUrl = "https://op.example.org/terms" });
+
+        Assert.True(links.HasOperatorTerms);
+        Assert.Equal("https://op.example.org/terms", links.OperatorTermsUrl);
+        Assert.Equal(TermsOfUseLink.German, links.AppTermsUrl);
+    }
+
+    [Fact]
+    public void Without_operator_terms_there_is_only_the_publishers()
+    {
+        var links = LegalLinks.Resolve("en", new LegalLinksDto());
+
+        Assert.False(links.HasOperatorTerms);
+        Assert.Null(links.OperatorTermsUrl);
+    }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("http://evil.example.org/")]
+    [InlineData("not a url")]
+    public void An_unusable_terms_address_is_ignored(string url)
+    {
+        var links = LegalLinks.Resolve("en", new LegalLinksDto { TermsUrl = url });
+
+        Assert.False(links.HasOperatorTerms);
+        Assert.Equal(TermsOfUseLink.English, links.AppTermsUrl);
+    }
+
     [Fact]
     public void Operator_imprint_wins_over_the_publishers()
     {
@@ -109,6 +154,9 @@ public class LegalLinksRenderingTests : BunitContext
         LicenceMeaning = "m",
         PrivacyPolicy = "Privacy policy",
         AccessibilityStatement = "Accessibility",
+        TermsOfUse = "Terms of use",
+        OperatorTermsOfUse = "Operator terms of use",
+        AppTermsOfUse = "App terms of use",
         Imprint = "Imprint",
         PublisherImprint = "Imprint of the app publisher",
         OperatorPrivacyPolicy = "Operator privacy policy",
@@ -152,6 +200,34 @@ public class LegalLinksRenderingTests : BunitContext
         Assert.False(links.ContainsKey("Imprint"));
         Assert.DoesNotContain("Operator privacy policy", cut.Markup);
         Assert.DoesNotContain("App privacy policy", cut.Markup);
+    }
+
+    [Theory]
+    [InlineData("de", "https://legal.lktec.org/studyatrium/terms/")]
+    [InlineData("en", "https://legal.lktec.org/en/studyatrium/terms/")]
+    public void About_links_the_publishers_terms_of_use(string language, string expected)
+    {
+        var about = RenderCard(LegalLinks.Publisher(language));
+        AssertExternal(about.FindAll("a").Single(a => a.TextContent.Trim() == "Terms of use"), expected);
+    }
+
+    [Fact]
+    public void About_shows_the_operators_terms_next_to_the_apps()
+    {
+        var about = RenderCard(LegalLinks.Resolve("en", new LegalLinksDto { TermsUrl = "https://op.example.org/terms" }));
+        var links = about.FindAll("a").ToDictionary(a => a.TextContent.Trim());
+        AssertExternal(links["Operator terms of use"], "https://op.example.org/terms");
+        AssertExternal(links["App terms of use"], TermsOfUseLink.English);
+        Assert.False(links.ContainsKey("Terms of use"));
+    }
+
+    [Fact]
+    public void Anchors_leave_the_terms_out_unless_asked_for()
+    {
+        var cut = Render<LegalLinkAnchors>(p => p
+            .Add(c => c.Texts, Texts)
+            .Add(c => c.Links, LegalLinks.Resolve("en", new LegalLinksDto { TermsUrl = "https://op.example.org/terms" })));
+        Assert.DoesNotContain("terms of use", cut.Markup, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

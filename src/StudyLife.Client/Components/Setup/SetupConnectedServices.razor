@@ -24,10 +24,10 @@
     <SetupServicesOverviewCard View="_view" T="t" />
     @if (_view is { } view)
     {
-        <SetupPushRelayCard View="view.Relay" T="t" />
+        <SetupPushRelayCard View="view.Relay" T="t" TermsUrl="@_termsUrl" />
         <SetupAlexaCard View="AlexaSkillView.From(view.AlexaOffered, _clientKeys)" T="t"
                         ServerAddress="@ServerLinks.BaseAddress.AbsoluteUri" PrivacyUrl="@_privacyUrl"
-                        OnUnlink="UnlinkAlexaAsync" />
+                        TermsUrl="@_termsUrl" OnUnlink="UnlinkAlexaAsync" />
     }
 }
 
@@ -44,6 +44,7 @@
     private SetupOverviewDto? _appliedOverview;
     private List<ClientApiKeyListItemDto>? _clientKeys;
     private string _privacyUrl = PrivacyPolicyLink.English;
+    private string _termsUrl = TermsOfUseLink.English;
     private bool _unlinking;
 
     protected override async Task OnInitializedAsync()
@@ -51,7 +52,9 @@
         if (OverviewTask is not null) Overview = await OverviewTask;
         _appliedOverview = Overview;
         _text = await I18nText.GetTextTableAsync<ConnectedServicesText>(this);
-        _privacyUrl = PrivacyPolicyLink.VoiceBridgeFor(await I18nText.GetCurrentLanguageAsync());
+        var language = await I18nText.GetCurrentLanguageAsync();
+        _privacyUrl = PrivacyPolicyLink.VoiceBridgeFor(language);
+        _termsUrl = TermsOfUseLink.For(language);
         _device = await ReadDeviceStatusAsync();
         _clientKeys = Overview?.ClientKeys ?? await FetchClientKeysAsync();
         Apply(Overview?.Capabilities ?? await FetchCapabilitiesAsync());

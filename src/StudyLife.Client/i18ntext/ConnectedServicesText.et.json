@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon töötleb su häält ja säilitab oma reeglite järgi salvestuse, transkriptsiooni, tuvastatu (ka märkmete teksti ja otsingusõnad), öeldud vastused ja lingi märgid. Selle serveri aadressi ega API-võtit ei näe Amazon kunagi avatekstina: mõlemad on neis märkides krüpteeritud.",
   "AlexaPrivacyBridge": "StudyAtriumi häälesild edastab oskuse päringud sellele serverile. See töötab AWS-is Iirimaal, selle ees on Cloudflare. Sild ei salvesta midagi ega kirjuta logi; API-võti on olemas ainult krüpteeritult Amazoni hoitavates märkides. Siin ei lubata midagi selle kohta, mida Cloudflare ja AWS enda poolel säilitavad.",
   "AlexaPrivacyServer": "See server saab oskuse päringud ja vastab neile sinu andmetest, ainult ülal loetletud valdkondades.",
-  "AlexaPrivacyLink": "Privaatsuspoliitika: häälesild"
+  "AlexaPrivacyLink": "Privaatsuspoliitika: häälesild",
+  "TermsLink": "Kasutustingimused",
+  "AlexaTermsNote": "Alexa oskusele kohalduvad väljaandja kasutustingimused.",
+  "RelayTermsNote": "Väljaandja releed kasutavale tõuketeavitusele kohalduvad kasutustingimused."
 }

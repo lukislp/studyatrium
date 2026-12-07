@@ -22,6 +22,19 @@ public sealed record LegalLinks(string AppPrivacyUrl, string? OperatorPrivacyUrl
     /// pages do not replace it.</summary>
     public string AccessibilityUrl { get; init; } = AccessibilityStatementLink.English;
 
+    /// <summary>The publisher's terms of use (for the push relay and the Alexa voice bridge), German or
+    /// English like the privacy policy. Always linked under Setup, About; the notes on the Alexa and push
+    /// cards use <see cref="TermsOfUseLink"/> directly.</summary>
+    public string AppTermsUrl { get; init; } = TermsOfUseLink.English;
+
+    /// <summary>The operator's own terms of use (Legal:TermsUrl), null when not configured. Shown as a
+    /// separate link next to the publisher's, like the operator's privacy policy.</summary>
+    public string? OperatorTermsUrl { get; init; }
+
+    /// <summary>True when the operator has terms of use of their own: then they and the app's terms are
+    /// two separate links.</summary>
+    public bool HasOperatorTerms => OperatorTermsUrl is not null;
+
     /// <summary>True when the operator has a privacy policy of their own: then it and the app's
     /// policy are two separate links.</summary>
     public bool HasOperatorPrivacy => OperatorPrivacyUrl is not null;
@@ -43,6 +56,8 @@ public sealed record LegalLinks(string AppPrivacyUrl, string? OperatorPrivacyUrl
         LegalUrl.TryParse(configured?.ImprintUrl, out var imprint) ? imprint!.AbsoluteUri : PublisherImprint)
     {
         AccessibilityUrl = AccessibilityStatementLink.For(language),
+        AppTermsUrl = TermsOfUseLink.For(language),
+        OperatorTermsUrl = LegalUrl.TryParse(configured?.TermsUrl, out var terms) ? terms!.AbsoluteUri : null,
     };
 }
 

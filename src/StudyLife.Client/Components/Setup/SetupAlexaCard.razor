@@ -58,6 +58,14 @@
             </ol>
         }
 
+        @if (View.Offered)
+        {
+            <p class="ss-desc alexa-terms-note">
+                @T.AlexaTermsNote
+                <a href="@TermsUrl" target="_blank" rel="noopener noreferrer">@T.TermsLink</a>
+            </p>
+        }
+
         @if (_failed)
         {
             <FormMessage Kind="FormMessageKind.Error" Text="@T.AlexaUnlinkFailed" />
@@ -102,6 +110,9 @@
 
     /// <summary>The voice bridge section of the publisher's privacy policy.</summary>
     [Parameter, EditorRequired] public string PrivacyUrl { get; set; } = "";
+
+    /// <summary>The publisher's terms of use (the voice bridge is the publisher's service).</summary>
+    [Parameter, EditorRequired] public string TermsUrl { get; set; } = "";
 
     /// <summary>Revokes one link; true when the server confirmed it (the caller then drops the row).</summary>
     [Parameter, EditorRequired] public Func<AlexaLink, Task<bool>> OnUnlink { get; set; } = default!;

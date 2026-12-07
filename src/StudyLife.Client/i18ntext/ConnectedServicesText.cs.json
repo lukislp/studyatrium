@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon zpracovává tvůj hlas a podle vlastních pravidel uchovává nahrávku, přepis, rozpoznaný obsah (včetně textu poznámek a hledaných výrazů), vyslovené odpovědi a tokeny propojení. Adresu tohoto serveru ani klíč API Amazon nikdy nevidí v čitelné podobě: obojí je v těchto tokenech zašifrováno.",
   "AlexaPrivacyBridge": "Hlasový most StudyAtrium předává požadavky dovednosti tomuto serveru. Běží v AWS v Irsku, před ním stojí Cloudflare. Most nic neukládá a nezapisuje žádný protokol; klíč API existuje jen zašifrovaný v tokenech, které drží Amazon. Nic se zde neslibuje o tom, co Cloudflare a AWS uchovávají na své straně.",
   "AlexaPrivacyServer": "Tento server přijímá požadavky dovednosti a odpovídá na ně z tvých dat, jen v oblastech uvedených výše.",
-  "AlexaPrivacyLink": "Zásady ochrany osobních údajů: hlasový most"
+  "AlexaPrivacyLink": "Zásady ochrany osobních údajů: hlasový most",
+  "TermsLink": "Podmínky použití",
+  "AlexaTermsNote": "Skill pro Alexu se řídí podmínkami použití vydavatele.",
+  "RelayTermsNote": "Push oznámení přes relay vydavatele se řídí podmínkami použití."
 }

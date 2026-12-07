@@ -46,6 +46,7 @@ public class InstanceController(IInstanceIdProvider instanceId, IOptionsMonitor<
             {
                 PrivacyUrl = LegalOptions.Normalize(legalLinks.PrivacyUrl),
                 ImprintUrl = LegalOptions.Normalize(legalLinks.ImprintUrl),
+                TermsUrl = LegalOptions.Normalize(legalLinks.TermsUrl),
             },
         };
     }

@@ -794,6 +794,7 @@ public class LegalLinksDto
 {
     public string? PrivacyUrl { get; set; }
     public string? ImprintUrl { get; set; }
+    public string? TermsUrl { get; set; }
 }
 
 /// <summary>Body of POST /api/auth/register/begin (phase 2, passkey login).</summary>
