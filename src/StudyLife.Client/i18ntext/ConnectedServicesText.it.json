@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon elabora la tua voce e conserva, secondo le proprie regole, la registrazione, la trascrizione, ciò che ha riconosciuto (compresi il testo delle note e i termini di ricerca), le risposte pronunciate e i token del collegamento. Amazon non vede mai in chiaro l’indirizzo di questo server né la chiave API: entrambi sono cifrati dentro quei token.",
   "AlexaPrivacyBridge": "Il ponte vocale StudyAtrium inoltra le richieste della skill a questo server. Funziona su AWS in Irlanda, con Cloudflare davanti. Il ponte non salva nulla e non scrive log; la chiave API esiste solo cifrata nei token conservati da Amazon. Qui non si promette nulla su ciò che Cloudflare e AWS conservano dalla loro parte.",
   "AlexaPrivacyServer": "Questo server riceve le richieste della skill e risponde con i tuoi dati, solo negli ambiti elencati sopra.",
-  "AlexaPrivacyLink": "Informativa sulla privacy: il ponte vocale"
+  "AlexaPrivacyLink": "Informativa sulla privacy: il ponte vocale",
+  "TermsLink": "Condizioni d'uso",
+  "AlexaTermsNote": "L'uso di Alexa è soggetto alle condizioni d'uso dell'editore.",
+  "RelayTermsNote": "Le notifiche push tramite il relay dell'editore sono soggette alle condizioni d'uso."
 }

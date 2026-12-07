@@ -33,6 +33,8 @@ public class VoiceControlNamesTests
         { "AboutText", "Imprint" },
         { "AboutText", "PublisherImprint" },
         { "AboutText", "AccessibilityStatement" },
+        { "AboutText", "TermsOfUse" },
+        { "ConnectedServicesText", "TermsLink" },
     };
 
     [Theory]

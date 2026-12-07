@@ -30,11 +30,21 @@
     <span aria-hidden="true"> · </span>
     <a href="@Links.AccessibilityUrl" target="_blank" rel="noopener noreferrer"
        aria-label="@Label(Texts.AccessibilityStatement)">@Texts.AccessibilityStatement</a>
+    @if (TermsUrl is not null)
+    {
+        <span aria-hidden="true"> · </span>
+        <a href="@TermsUrl" target="_blank" rel="noopener noreferrer"
+           aria-label="@Label(Texts.TermsOfUse)">@Texts.TermsOfUse</a>
+    }
 }
 
 @code {
     [Parameter] public LegalLinks Links { get; set; } = default!;
     [Parameter] public AboutText Texts { get; set; } = default!;
+
+    /// <summary>The terms of use to link; null (the default) leaves the link out. Only the About section
+    /// passes it: the terms are not part of the public footer (sign-in, registration, shared links, 404).</summary>
+    [Parameter] public string? TermsUrl { get; set; }
 
     // The operator's own imprint is just "Imprint"; the publisher's default says whose it is.
     private string ImprintText => Links.HasOperatorImprint || string.IsNullOrEmpty(Texts.PublisherImprint)

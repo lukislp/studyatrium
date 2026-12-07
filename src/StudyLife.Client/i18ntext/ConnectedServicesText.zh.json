@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon 会处理你的语音，并按它自己的保留政策保存录音、转写文本、识别结果（包括笔记内容和搜索词）、语音回答以及关联所用的令牌。Amazon 始终看不到此服务器的地址或明文的 API 密钥：两者都加密在这些令牌中。",
   "AlexaPrivacyBridge": "StudyAtrium 语音桥接服务会把技能的请求转发到本服务器。它运行在爱尔兰的 AWS 上，前面是 Cloudflare。桥接服务不存储任何内容，也不写日志；API 密钥仅以加密形式存在于 Amazon 持有的令牌中。对于 Cloudflare 和 AWS 各自保留的内容，此处不做任何承诺。",
   "AlexaPrivacyServer": "本服务器接收该技能的请求，并只在你数据中上述范围内的内容作答。",
-  "AlexaPrivacyLink": "隐私政策：语音桥接服务"
+  "AlexaPrivacyLink": "隐私政策：语音桥接服务",
+  "TermsLink": "使用条款",
+  "AlexaTermsNote": "使用 Alexa 须遵守发布者的使用条款。",
+  "RelayTermsNote": "通过发布者中继发送推送须遵守使用条款。"
 }

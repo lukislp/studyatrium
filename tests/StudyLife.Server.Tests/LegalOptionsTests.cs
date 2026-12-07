@@ -53,6 +53,16 @@ public class LegalOptionsTests
 
         var imprint = Assert.Throws<OptionsValidationException>(() => Load(("Legal:ImprintUrl", url)));
         Assert.Contains("Legal:ImprintUrl", imprint.Message);
+
+        var terms = Assert.Throws<OptionsValidationException>(() => Load(("Legal:TermsUrl", url)));
+        Assert.Contains("Legal:TermsUrl", terms.Message);
+    }
+
+    [Fact]
+    public void A_valid_terms_address_is_accepted_and_blank_counts_as_unset()
+    {
+        Assert.Equal("https://example.org/terms", LegalOptions.Normalize(Load(("Legal:TermsUrl", " https://example.org/terms ")).TermsUrl));
+        Assert.Null(LegalOptions.Normalize(Load(("Legal:TermsUrl", " ")).TermsUrl));
     }
 
     [Fact]
@@ -82,6 +92,7 @@ public class InstanceLegalDefaultTests : IClassFixture<CustomWebApplicationFacto
         Assert.NotNull(body!.Legal);
         Assert.Null(body.Legal!.PrivacyUrl);
         Assert.Null(body.Legal.ImprintUrl);
+        Assert.Null(body.Legal.TermsUrl);
     }
 }
 
@@ -98,6 +109,7 @@ public class InstanceLegalConfiguredTests : IClassFixture<InstanceLegalConfigure
                 {
                     ["Legal:PrivacyUrl"] = "https://operator.example.org/privacy",
                     ["Legal:ImprintUrl"] = " https://operator.example.org/imprint ",
+                    ["Legal:TermsUrl"] = "https://operator.example.org/terms",
                 }));
         }
     }
@@ -115,6 +127,7 @@ public class InstanceLegalConfiguredTests : IClassFixture<InstanceLegalConfigure
 
         Assert.Equal("https://operator.example.org/privacy", body!.Legal!.PrivacyUrl);
         Assert.Equal("https://operator.example.org/imprint", body.Legal.ImprintUrl);
+        Assert.Equal("https://operator.example.org/terms", body.Legal.TermsUrl);
     }
 }
 

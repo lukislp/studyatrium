@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon obrađuje tvoj glas i prema vlastitim pravilima čuva snimku, transkript, prepoznati sadržaj (uključujući tekst bilješki i pojmove pretraživanja), izgovorene odgovore i tokene veze. Adresu ovog poslužitelja i API ključ Amazon nikad ne vidi u čitljivom obliku: oboje je šifrirano u tim tokenima.",
   "AlexaPrivacyBridge": "Glasovni most StudyAtrium prosljeđuje zahtjeve vještine ovom poslužitelju. Radi u AWS-u u Irskoj, a ispred njega je Cloudflare. Most ništa ne sprema i ne vodi zapisnik; API ključ postoji samo šifriran u tokenima koje drži Amazon. Ovdje se ništa ne obećava o tome što Cloudflare i AWS čuvaju na svojoj strani.",
   "AlexaPrivacyServer": "Ovaj poslužitelj prima zahtjeve vještine i odgovara na njih iz tvojih podataka, samo u gore navedenim područjima.",
-  "AlexaPrivacyLink": "Pravila privatnosti: glasovni most"
+  "AlexaPrivacyLink": "Pravila privatnosti: glasovni most",
+  "TermsLink": "Uvjeti korištenja",
+  "AlexaTermsNote": "Korištenje Alexe podliježe uvjetima korištenja izdavača.",
+  "RelayTermsNote": "Push obavijesti putem releja izdavača podliježu uvjetima korištenja."
 }

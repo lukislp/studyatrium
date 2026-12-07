@@ -74,6 +74,7 @@ public class StoreReviewVisibilityTests : ConsentBunitTest
         cut.WaitForAssertion(() =>
         {
             var hrefs = cut.Find("footer.public-legal").QuerySelectorAll("a").Select(a => a.GetAttribute("href")).ToList();
+            Assert.DoesNotContain(hrefs, h => h!.Contains("/terms", StringComparison.Ordinal)); // not in the public footer
             Assert.StartsWith("https://legal.lktec.org/", hrefs[0]);
             Assert.Equal(LegalLinks.PublisherImprint, hrefs[1]);
             Assert.Contains(hrefs[2], new[] { AccessibilityStatementLink.German, AccessibilityStatementLink.English });

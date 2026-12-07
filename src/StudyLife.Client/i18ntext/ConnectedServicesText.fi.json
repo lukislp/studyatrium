@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon käsittelee puheesi ja säilyttää omien sääntöjensä mukaan tallenteen, litteroinnin, tunnistetut tiedot (myös muistiinpanojen tekstin ja hakusanat), puhutut vastaukset ja linkityksen tunnukset. Amazon ei koskaan näe tämän palvelimen osoitetta tai API-avainta selväkielisenä: molemmat ovat salattuina näissä tunnuksissa.",
   "AlexaPrivacyBridge": "StudyAtriumin puhesilta välittää taidon pyynnöt tälle palvelimelle. Se toimii AWS:ssä Irlannissa, ja sen edessä on Cloudflare. Silta ei tallenna mitään eikä kirjoita lokia; API-avain on olemassa vain salattuna Amazonin hallussa olevissa tunnuksissa. Tässä ei luvata mitään siitä, mitä Cloudflare ja AWS säilyttävät omalla puolellaan.",
   "AlexaPrivacyServer": "Tämä palvelin vastaanottaa taidon pyynnöt ja vastaa niihin tiedoistasi, vain yllä luetelluissa asioissa.",
-  "AlexaPrivacyLink": "Tietosuojaseloste: puhesilta"
+  "AlexaPrivacyLink": "Tietosuojaseloste: puhesilta",
+  "TermsLink": "Käyttöehdot",
+  "AlexaTermsNote": "Alexan käyttöön sovelletaan julkaisijan käyttöehtoja.",
+  "RelayTermsNote": "Julkaisijan relay-palvelun kautta lähetettäviin push-ilmoituksiin sovelletaan käyttöehtoja."
 }

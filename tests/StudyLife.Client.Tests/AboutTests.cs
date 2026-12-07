@@ -304,6 +304,7 @@ public class SetupAboutCardTests : BunitContext
         LicenceMeaning = "You may share it.",
         PrivacyPolicy = "Privacy policy",
         AccessibilityStatement = "Accessibility",
+        TermsOfUse = "Terms of use",
         NoticesHeading = "Third-party notices",
         NoticesDesc = "Components.",
         ShowNotices = "Show notices",

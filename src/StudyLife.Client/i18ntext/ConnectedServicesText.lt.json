@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon apdoroja tavo balsą ir pagal savo taisykles saugo įrašą, transkripciją, atpažintą informaciją (taip pat pastabų tekstą ir paieškos žodžius), ištartus atsakymus ir susiejimo žetonus. Šio serverio adreso ir API rakto Amazon niekada nemato atviru tekstu: abu yra užšifruoti tuose žetonuose.",
   "AlexaPrivacyBridge": "StudyAtrium balso tiltas perduoda įgūdžio užklausas šiam serveriui. Jis veikia AWS Airijoje, priešais jį yra Cloudflare. Tiltas nieko nesaugo ir nerašo žurnalo; API raktas egzistuoja tik užšifruotas Amazon laikomuose žetonuose. Čia nieko nežadama apie tai, ką Cloudflare ir AWS saugo savo pusėje.",
   "AlexaPrivacyServer": "Šis serveris gauna įgūdžio užklausas ir į jas atsako tavo duomenimis, tik aukščiau išvardytose srityse.",
-  "AlexaPrivacyLink": "Privatumo politika: balso tiltas"
+  "AlexaPrivacyLink": "Privatumo politika: balso tiltas",
+  "TermsLink": "Naudojimo sąlygos",
+  "AlexaTermsNote": "Alexa naudojimui taikomos leidėjo naudojimo sąlygos.",
+  "RelayTermsNote": "Push pranešimams per leidėjo relay paslaugą taikomos naudojimo sąlygos."
 }

@@ -30,6 +30,13 @@
                 </div>
             </dl>
         }
+        @if (View.ServerUsesRelay)
+        {
+            <p class="ss-desc relay-terms-note">
+                @T.RelayTermsNote
+                <a href="@TermsUrl" target="_blank" rel="noopener noreferrer">@T.TermsLink</a>
+            </p>
+        }
     </ChildContent>
     <Privacy>
         <ul>
@@ -48,6 +55,9 @@
 @code {
     [Parameter, EditorRequired] public PushRelayView View { get; set; } = default!;
     [Parameter, EditorRequired] public ConnectedServicesText T { get; set; } = default!;
+
+    /// <summary>The publisher's terms of use (the relay is the publisher's service).</summary>
+    [Parameter, EditorRequired] public string TermsUrl { get; set; } = "";
 
     // Only the types this server sends, and none while it does not use the relay.
     private IReadOnlyList<string> Types

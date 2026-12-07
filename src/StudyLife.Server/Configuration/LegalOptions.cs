@@ -7,7 +7,7 @@ using StudyLife.Shared;
 namespace StudyLife.Server.Configuration;
 
 /// <summary>
-/// The operator's own legal pages (env <c>Legal__PrivacyUrl</c>, <c>Legal__ImprintUrl</c>). Both are
+/// The operator's own legal pages (env <c>Legal__PrivacyUrl</c>, <c>Legal__ImprintUrl</c>, <c>Legal__TermsUrl</c>). All are
 /// optional: unset means the client keeps linking the publisher's privacy policy and imprint. They
 /// reach the client through GET /api/instance. See docs/operator-privacy-template.md.
 /// </summary>
@@ -20,6 +20,9 @@ public sealed class LegalOptions
 
     /// <summary>The imprint (legal notice) of whoever runs this server.</summary>
     public string? ImprintUrl { get; set; }
+
+    /// <summary>Terms of use shown under Setup, About instead of the publisher's (optional).</summary>
+    public string? TermsUrl { get; set; }
 
     /// <summary>The value to publish for a setting: trimmed, null when unset.</summary>
     public static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -34,6 +37,7 @@ public sealed class LegalOptionsValidator : IValidateOptions<LegalOptions>
         var failures = new List<string>();
         Check(failures, "Legal:PrivacyUrl", options.PrivacyUrl);
         Check(failures, "Legal:ImprintUrl", options.ImprintUrl);
+        Check(failures, "Legal:TermsUrl", options.TermsUrl);
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
 

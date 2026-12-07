@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon apstrādā tavu balsi un saskaņā ar saviem noteikumiem glabā ierakstu, atšifrējumu, atpazīto (arī piezīmju tekstu un meklēšanas vārdus), izrunātās atbildes un saites marķierus. Šī servera adresi un API atslēgu Amazon nekad neredz atklātā veidā: abas ir šifrētas šajos marķieros.",
   "AlexaPrivacyBridge": "StudyAtrium balss tilts pārsūta prasmes pieprasījumus uz šo serveri. Tas darbojas AWS Īrijā, tam priekšā ir Cloudflare. Tilts neko neglabā un neraksta žurnālu; API atslēga pastāv tikai šifrēta marķieros, ko glabā Amazon. Šeit nekas netiek solīts par to, ko Cloudflare un AWS glabā savā pusē.",
   "AlexaPrivacyServer": "Šis serveris saņem prasmes pieprasījumus un atbild uz tiem no taviem datiem, tikai augstāk minētajās jomās.",
-  "AlexaPrivacyLink": "Privātuma politika: balss tilts"
+  "AlexaPrivacyLink": "Privātuma politika: balss tilts",
+  "TermsLink": "Lietošanas noteikumi",
+  "AlexaTermsNote": "Alexa lietošanai piemēro izdevēja lietošanas noteikumus.",
+  "RelayTermsNote": "Push paziņojumiem, kas tiek sūtīti caur izdevēja relay pakalpojumu, piemēro lietošanas noteikumus."
 }

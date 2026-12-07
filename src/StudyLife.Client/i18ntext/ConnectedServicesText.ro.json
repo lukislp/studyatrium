@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon îți procesează vocea și păstrează, după propriile reguli, înregistrarea, transcrierea, ce a recunoscut (inclusiv textul notițelor și termenii căutați), răspunsurile rostite și tokenurile conexiunii. Amazon nu vede niciodată în clar adresa acestui server sau cheia API: ambele sunt criptate în aceste tokenuri.",
   "AlexaPrivacyBridge": "Puntea vocală StudyAtrium transmite cererile skill-ului către acest server. Rulează în AWS în Irlanda, cu Cloudflare în față. Puntea nu stochează nimic și nu scrie jurnale; cheia API există doar criptată în tokenurile pe care le deține Amazon. Aici nu se promite nimic despre ce păstrează Cloudflare și AWS de partea lor.",
   "AlexaPrivacyServer": "Acest server primește cererile skill-ului și le răspunde din datele tale, doar în domeniile enumerate mai sus.",
-  "AlexaPrivacyLink": "Politica de confidențialitate: puntea vocală"
+  "AlexaPrivacyLink": "Politica de confidențialitate: puntea vocală",
+  "TermsLink": "Termeni de utilizare",
+  "AlexaTermsNote": "Utilizarea Alexa este supusă termenilor de utilizare ai editorului.",
+  "RelayTermsNote": "Notificările push prin releul editorului sunt supuse termenilor de utilizare."
 }

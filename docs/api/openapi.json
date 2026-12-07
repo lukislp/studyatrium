@@ -9321,6 +9321,12 @@
               "null",
               "string"
             ]
+          },
+          "termsUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

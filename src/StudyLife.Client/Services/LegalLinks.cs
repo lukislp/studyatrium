@@ -22,6 +22,12 @@ public sealed record LegalLinks(string AppPrivacyUrl, string? OperatorPrivacyUrl
     /// pages do not replace it.</summary>
     public string AccessibilityUrl { get; init; } = AccessibilityStatementLink.English;
 
+    /// <summary>The terms of use linked under Setup, About: the publisher's (for the push relay and the
+    /// Alexa voice bridge) unless the operator configured their own (Legal:TermsUrl). The notes on the
+    /// Alexa and push cards always use <see cref="TermsOfUseLink"/>, because those services are the
+    /// publisher's.</summary>
+    public string TermsUrl { get; init; } = TermsOfUseLink.English;
+
     /// <summary>True when the operator has a privacy policy of their own: then it and the app's
     /// policy are two separate links.</summary>
     public bool HasOperatorPrivacy => OperatorPrivacyUrl is not null;
@@ -43,6 +49,9 @@ public sealed record LegalLinks(string AppPrivacyUrl, string? OperatorPrivacyUrl
         LegalUrl.TryParse(configured?.ImprintUrl, out var imprint) ? imprint!.AbsoluteUri : PublisherImprint)
     {
         AccessibilityUrl = AccessibilityStatementLink.For(language),
+        TermsUrl = LegalUrl.TryParse(configured?.TermsUrl, out var terms)
+            ? terms!.AbsoluteUri
+            : TermsOfUseLink.For(language),
     };
 }
 

@@ -36,6 +36,39 @@ public class LegalLinksTests
         Assert.Equal(LegalLinks.PublisherImprint, links.ImprintUrl);
     }
 
+    [Theory]
+    [InlineData("de", "https://legal.lktec.org/studyatrium/terms/")]
+    [InlineData("de-AT", "https://legal.lktec.org/studyatrium/terms/")]
+    [InlineData("en", "https://legal.lktec.org/en/studyatrium/terms/")]
+    [InlineData("fr", "https://legal.lktec.org/en/studyatrium/terms/")]
+    [InlineData("zh", "https://legal.lktec.org/en/studyatrium/terms/")]
+    [InlineData(null, "https://legal.lktec.org/en/studyatrium/terms/")]
+    public void The_terms_of_use_follow_the_language(string? language, string expected)
+    {
+        Assert.Equal(expected, TermsOfUseLink.For(language));
+        Assert.Equal(expected, LegalLinks.Publisher(language).TermsUrl);
+        Assert.Equal(expected, LegalLinks.Resolve(language, new LegalLinksDto()).TermsUrl);
+    }
+
+    [Fact]
+    public void Operator_terms_url_replaces_the_publishers_terms()
+    {
+        var links = LegalLinks.Resolve("de", new LegalLinksDto { TermsUrl = "https://op.example.org/terms" });
+
+        Assert.Equal("https://op.example.org/terms", links.TermsUrl);
+    }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("http://evil.example.org/")]
+    [InlineData("not a url")]
+    public void An_unusable_terms_address_falls_back_to_the_publishers(string url)
+    {
+        var links = LegalLinks.Resolve("en", new LegalLinksDto { TermsUrl = url });
+
+        Assert.Equal(TermsOfUseLink.English, links.TermsUrl);
+    }
+
     [Fact]
     public void Operator_imprint_wins_over_the_publishers()
     {
@@ -109,6 +142,7 @@ public class LegalLinksRenderingTests : BunitContext
         LicenceMeaning = "m",
         PrivacyPolicy = "Privacy policy",
         AccessibilityStatement = "Accessibility",
+        TermsOfUse = "Terms of use",
         Imprint = "Imprint",
         PublisherImprint = "Imprint of the app publisher",
         OperatorPrivacyPolicy = "Operator privacy policy",
@@ -152,6 +186,31 @@ public class LegalLinksRenderingTests : BunitContext
         Assert.False(links.ContainsKey("Imprint"));
         Assert.DoesNotContain("Operator privacy policy", cut.Markup);
         Assert.DoesNotContain("App privacy policy", cut.Markup);
+    }
+
+    [Theory]
+    [InlineData("de", "https://legal.lktec.org/studyatrium/terms/")]
+    [InlineData("en", "https://legal.lktec.org/en/studyatrium/terms/")]
+    public void About_links_the_publishers_terms_of_use(string language, string expected)
+    {
+        var about = RenderCard(LegalLinks.Publisher(language));
+        AssertExternal(about.FindAll("a").Single(a => a.TextContent.Trim() == "Terms of use"), expected);
+    }
+
+    [Fact]
+    public void About_shows_the_operators_terms_when_configured()
+    {
+        var about = RenderCard(LegalLinks.Resolve("en", new LegalLinksDto { TermsUrl = "https://op.example.org/terms" }));
+        AssertExternal(about.FindAll("a").Single(a => a.TextContent.Trim() == "Terms of use"), "https://op.example.org/terms");
+    }
+
+    [Fact]
+    public void Anchors_leave_the_terms_out_unless_asked_for()
+    {
+        var cut = Render<LegalLinkAnchors>(p => p
+            .Add(c => c.Texts, Texts)
+            .Add(c => c.Links, LegalLinks.Publisher("en")));
+        Assert.DoesNotContain("Terms of use", cut.Markup);
     }
 
     [Fact]

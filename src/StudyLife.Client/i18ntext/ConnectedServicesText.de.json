@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon verarbeitet deine Sprache und speichert nach eigenen Regeln die Aufnahme, die Abschrift, das Erkannte (auch Notiztext und Suchbegriffe), die gesprochenen Antworten und die Tokens der Verknüpfung. Die Adresse dieses Servers und den API-Schlüssel sieht Amazon nie im Klartext: Beide stecken verschlüsselt in diesen Tokens.",
   "AlexaPrivacyBridge": "Die StudyAtrium-Sprachbrücke leitet die Anfragen des Skills an diesen Server weiter. Sie läuft bei AWS in Irland, davor steht Cloudflare. Die Brücke speichert nichts und schreibt kein Protokoll; den API-Schlüssel gibt es nur verschlüsselt in den Tokens, die Amazon hält. Was Cloudflare und AWS auf ihrer Seite speichern, wird hier nicht zugesagt.",
   "AlexaPrivacyServer": "Dieser Server bekommt die Anfragen des Skills und beantwortet sie aus deinen Daten, nur in den oben genannten Bereichen.",
-  "AlexaPrivacyLink": "Datenschutzerklärung: die Sprachbrücke"
+  "AlexaPrivacyLink": "Datenschutzerklärung: die Sprachbrücke",
+  "TermsLink": "Nutzungsbedingungen",
+  "AlexaTermsNote": "Die Nutzung von Alexa unterliegt den Nutzungsbedingungen des Herausgebers.",
+  "RelayTermsNote": "Push über das Relay des Herausgebers unterliegt den Nutzungsbedingungen."
 }

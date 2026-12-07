@@ -541,6 +541,48 @@ public class ConnectedServicesTests : ConsentBunitTest
         Assert.StartsWith("https://legal.lktec.org/", details.QuerySelector("a")!.GetAttribute("href"));
     }
 
+    [Fact]
+    public void AlexaCard_NotesTheTermsOfUse_WhileTheServerOffersTheSkill()
+    {
+        var cut = RenderArea(Capabilities(relay: false, alexa: true), new NoNativePush());
+        var note = cut.WaitForElement("#alexa .alexa-terms-note");
+
+        Assert.Contains("AlexaTermsNote", note.TextContent);
+        var link = note.QuerySelector("a")!;
+        Assert.Equal("TermsLink", link.TextContent.Trim());
+        Assert.Contains(link.GetAttribute("href"), new[] { TermsOfUseLink.German, TermsOfUseLink.English });
+        Assert.Equal("_blank", link.GetAttribute("target"));
+        Assert.Contains("noopener", link.GetAttribute("rel"));
+    }
+
+    [Fact]
+    public void AlexaCard_WithoutTheSkill_HasNoTermsNote()
+    {
+        var cut = RenderArea(Capabilities(relay: false, alexa: false), new NoNativePush());
+        cut.WaitForElement("#alexa");
+
+        Assert.Empty(cut.FindAll("#alexa .alexa-terms-note"));
+    }
+
+    [Fact]
+    public void RelayCard_NotesTheTermsOfUse_WhileTheServerUsesTheRelay()
+    {
+        var cut = RenderArea(Capabilities(relay: true), new NoNativePush());
+        var note = cut.WaitForElement("#push-relay .relay-terms-note");
+
+        Assert.Contains("RelayTermsNote", note.TextContent);
+        Assert.Contains(note.QuerySelector("a")!.GetAttribute("href"), new[] { TermsOfUseLink.German, TermsOfUseLink.English });
+    }
+
+    [Fact]
+    public void RelayCard_WithoutTheRelay_HasNoTermsNote()
+    {
+        var cut = RenderArea(Capabilities(relay: false), new NoNativePush());
+        cut.WaitForElement("#push-relay");
+
+        Assert.Empty(cut.FindAll("#push-relay .relay-terms-note"));
+    }
+
     [Theory]
     [InlineData("de", "https://legal.lktec.org/studyatrium/#voice-bridge")]
     [InlineData("en", "https://legal.lktec.org/en/studyatrium/#voice-bridge")]

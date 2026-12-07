@@ -67,5 +67,8 @@
   "AlexaPrivacyAmazon": "Amazon behandlar din röst och sparar enligt egna regler inspelningen, transkriptionen, det som känts igen (även anteckningstext och sökord), de talade svaren och länkens token. Amazon ser aldrig den här serverns adress eller API-nyckeln i klartext: båda ligger krypterade i dessa token.",
   "AlexaPrivacyBridge": "StudyAtriums röstbrygga skickar skillens förfrågningar vidare till den här servern. Den körs hos AWS på Irland med Cloudflare framför. Bryggan sparar ingenting och skriver ingen logg; API-nyckeln finns bara krypterad i de token som Amazon har. Här utlovas inget om vad Cloudflare och AWS sparar på sin sida.",
   "AlexaPrivacyServer": "Den här servern tar emot skillens förfrågningar och besvarar dem med dina data, bara inom områdena ovan.",
-  "AlexaPrivacyLink": "Integritetspolicy: röstbryggan"
+  "AlexaPrivacyLink": "Integritetspolicy: röstbryggan",
+  "TermsLink": "Användarvillkor",
+  "AlexaTermsNote": "Användning av Alexa omfattas av utgivarens användarvillkor.",
+  "RelayTermsNote": "Push via utgivarens relay omfattas av användarvillkoren."
 }
