@@ -375,7 +375,7 @@ def render_notices(inventory: list[dict], policy: dict, texts_dir: Path) -> str:
         "This file lists the third-party software that the StudyAtrium server runs and sends to the",
         "browser (the web build and the Docker image built from this repository), including the",
         "tools the project is built with that appear in the NuGet graph.",
-        "StudyAtrium itself (github.com/lukislp/studylife) is copyright Lukas Koerber under",
+        "StudyAtrium itself (github.com/lukislp/studyatrium) is copyright Lukas Koerber under",
         "AGPL-3.0-only (see LICENSE). No third-party NuGet package in this list is under a GPL,",
         "AGPL or LGPL licence.",
         "",

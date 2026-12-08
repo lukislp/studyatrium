@@ -88,7 +88,7 @@ public class MarketplaceBrowserModalTests : ConsentBunitTest
     {
         var server = new ScriptedServer()
             .OnJson("GET api/auth/demo", new { demo = false })
-            .OnJson("GET repos/lukislp/studylife-marketplace/contents/listings",
+            .OnJson("GET repos/lukislp/studyatrium-marketplace/contents/listings",
                 listings.Select((_, i) => new { name = $"l{i}.json", download_url = $"https://raw.test/l{i}.json" }).ToArray());
         for (var i = 0; i < listings.Length; i++)
             server.OnJson($"GET l{i}.json", listings[i]);

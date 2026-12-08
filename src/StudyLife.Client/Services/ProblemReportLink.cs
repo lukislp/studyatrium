@@ -30,7 +30,7 @@ public sealed record ProblemReportContext(
 /// </summary>
 public static class ProblemReportLink
 {
-    public const string Repository = "lukislp/studylife";
+    public const string Repository = "lukislp/studyatrium";
     public const string TemplateFile = "bug_report.yml";
 
     // Field ids of the issue form.
