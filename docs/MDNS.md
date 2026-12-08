@@ -167,7 +167,7 @@ mDNS is link-local multicast: it does not cross VLANs or subnets on its own.
 
 ## What Home Assistant offers
 
-With the matching Home Assistant integration installed ([studylife-hacs](https://github.com/lukislp/studylife-hacs)),
+With the matching Home Assistant integration installed ([studyatrium-hacs](https://github.com/lukislp/studyatrium-hacs)),
 the server shows up under *Settings, Devices & services* as a discovered StudyAtrium server. Home
 Assistant reads the `url` from the announcement, so you only confirm it and enter the per-user API
 key from the Setup page (see the README's Security section) - the key is never part of the

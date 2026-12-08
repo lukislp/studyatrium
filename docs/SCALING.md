@@ -1965,7 +1965,7 @@ outside the machine/repo (password manager, encrypted external storage).
 
 **Migrated off GitLab entirely (2026-08).** CI/CD and the GitOps source/registry all moved to
 GitHub Actions + GHCR (`ghcr.io/lukislp/studylife-server`, public package) - `Flux`'s
-`GitRepository`/`ImageRepository` now point at `github.com/lukislp/studylife` / GHCR instead of
+`GitRepository`/`ImageRepository` now point at `github.com/lukislp/studyatrium` / GHCR instead of
 the self-hosted GitLab instance, and the `agentk`/KAS setup described below is no longer in use.
 Kept in this section as historical incident documentation (the race-condition postmortem and KAS
 troubleshooting steps below are still generally useful pattern knowledge for any GitOps/CI setup,
@@ -2277,10 +2277,10 @@ Flux-managed continuous deployment too, without standing up a second Flux instal
 this natively: multiple `GitRepository` sources can coexist under the same `flux-system`
 install, each with its own `ImageRepository`/`ImagePolicy`/`ImageUpdateAutomation`/`Kustomization`
 chain - `k8s/flux/06`-`10-studylife-ai-*.yaml` mirror `01`-`05` exactly, just pointing at
-`github.com/lukislp/studylife-ai.git` instead of this repo. It reuses the existing
+`github.com/lukislp/studyatrium-ai.git` instead of this repo. It reuses the existing
 `studylife-git-auth` secret rather than a new PAT [owner: user] - a classic GitHub PAT
 (`public_repo` scope) is never scoped to a single repo by GitHub design anyway, so it already
-covered `lukislp/studylife-ai` too; the trade-off (both `GitRepository` sources now share one
+covered `lukislp/studyatrium-ai` too; the trade-off (both `GitRepository` sources now share one
 credential - rotating/revoking it affects both at once) was accepted deliberately for this
 personal homelab setup, not something a stricter multi-tenant setup should copy unexamined.
 

@@ -21,7 +21,7 @@ right under the AGPL.
 ## Official channels
 
 - App Store: <https://apps.apple.com/app/id6825451536>
-- Source: <https://github.com/lukislp/studylife> (server and web client) and
+- Source: <https://github.com/lukislp/studyatrium> (server and web client) and
   <https://github.com/lukislp/studylife-app> (app)
 - Questions: email koerber.lukas@t-online.de, the contact also used in
   [SECURITY.md](SECURITY.md).
