@@ -169,7 +169,7 @@ spec:
           # Tag AND digest on purpose: the digest is what gets pulled, the tag is the human- and
           # Renovate-readable version. Renovate's kubernetes manager (renovate.json) moves both
           # together from here, so updates stay a reviewable pull request.
-          image: redis:8.12.1-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434
+          image: redis:8.12.2-alpine@sha256:eb37f58646a901dc7727cf448cae36daaefaba79de33b5058dab79aa4c04aefb
           # Redis AUTH (audit O6 round 2, enabled 2026-09 via the zero-downtime ACL path in
           # docs/SCALING.md "Redis AUTH"): requirepass locks the default user, masterauth lets
           # each replica keep authenticating to its master (replication runs over the regular
@@ -314,7 +314,7 @@ spec:
         # and cheap, so a false positive costs nothing; a rolling restart never triggers it
         # (five nodes stay up and gossip the new address). Peer count must match .spec.replicas.
         - name: cluster-mender
-          image: redis:8.12.1-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434
+          image: redis:8.12.2-alpine@sha256:eb37f58646a901dc7727cf448cae36daaefaba79de33b5058dab79aa4c04aefb
           command:
             - sh
             - -c
