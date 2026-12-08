@@ -3,7 +3,7 @@
 What the project intends to work on over the next twelve months (until the end of 2027). This is
 a statement of direction from the maintainer, not a promise with dates. Priorities can change,
 and the reasons get recorded in the linked issues or PRs. Feature requests and comments are
-welcome in [Discussions](https://github.com/lukislp/studylife/discussions).
+welcome in [Discussions](https://github.com/lukislp/studyatrium/discussions).
 
 Everything below comes from open items that are already documented in this repository. Each item
 links to the place that explains it.

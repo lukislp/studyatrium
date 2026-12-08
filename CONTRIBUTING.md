@@ -189,7 +189,7 @@ library is not on nuget.org yet. The server references it as a project, so a clo
 submodule before anything builds:
 
 ```bash
-git clone --recurse-submodules https://github.com/lukislp/studylife.git
+git clone --recurse-submodules https://github.com/lukislp/studyatrium.git
 # or, in an existing clone:
 git submodule update --init
 ```

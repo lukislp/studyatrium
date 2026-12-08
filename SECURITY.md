@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately through GitHub's private vulnerability reporting:
-https://github.com/lukislp/studylife/security/advisories/new
+https://github.com/lukislp/studyatrium/security/advisories/new
 
 If you cannot use GitHub, email the maintainer at koerber.lukas@t-online.de with "SECURITY" in
 the subject line instead.
@@ -53,7 +53,7 @@ within 7 days, comment on the advisory again or send an email.
 manifests, CI workflows) and the public demo at https://studylife-demo.lktec.org.
 
 **Out of scope here:**
-- the add-on repositories (studylife-ai, studylife-hacs, studylife-mcp, ...). Report those to the
+- the add-on repositories (studyatrium-ai, studyatrium-hacs, studyatrium-mcp, ...). Report those to the
   respective project, unless the flaw is on StudyAtrium's side of the integration;
 - publicly known vulnerabilities in third-party dependencies, which Dependabot already tracks;
 - findings that need an already-compromised host or cluster node.
@@ -77,20 +77,20 @@ signing key that could leak. You need
 
 ```sh
 cosign verify ghcr.io/lukislp/studylife-server:<version> \
-  --certificate-identity-regexp '^https://github\.com/lukislp/studylife/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
+  --certificate-identity-regexp '^https://github\.com/lukislp/studyatrium/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 The image also carries an SBOM and SLSA build provenance as BuildKit attestations, which
 `docker buildx imagetools inspect ghcr.io/lukislp/studylife-server:<version>` lists.
 
-**`server.zip`** from a [GitHub Release](https://github.com/lukislp/studylife/releases): download
+**`server.zip`** from a [GitHub Release](https://github.com/lukislp/studyatrium/releases): download
 `server.zip` and `server.zip.sigstore.json` from the same release, then run:
 
 ```sh
 cosign verify-blob server.zip \
   --bundle server.zip.sigstore.json \
-  --certificate-identity-regexp '^https://github\.com/lukislp/studylife/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
+  --certificate-identity-regexp '^https://github\.com/lukislp/studyatrium/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -98,8 +98,14 @@ The GitHub build provenance for `server.zip` is attached as `server.zip.intoto.j
 GitHub CLI can check it too:
 
 ```sh
-gh attestation verify server.zip --repo lukislp/studylife
+gh attestation verify server.zip --repo lukislp/studyatrium
 ```
+
+The repository was renamed from `lukislp/studylife` to `lukislp/studyatrium` on 2026-12-08.
+Releases up to and including **v4.21.0** were signed under the old name, so their certificate
+identity starts with `https://github.com/lukislp/studylife/`. To verify one of them, use
+`lukislp/studylife` in the identity regexp above (or `lukislp/(studylife|studyatrium)` to accept
+both), and `--repo lukislp/studylife` for `gh attestation verify`.
 
 Recent releases carry both files, with one exception: **v3.24.0** has only
 `server.zip`, and that file is not a build of the v3.24.0 tag. A release race on 2026-11-04 (run

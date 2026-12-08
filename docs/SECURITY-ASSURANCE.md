@@ -248,9 +248,9 @@ restart.
 
 | Add-on | TLS listener | Certificate | Tests |
 |---|---|---|---|
-| [studylife-ai](https://github.com/lukislp/studylife-ai) | `src/studylife_ai/tls.py`: second and third `uvicorn.Server` in the same process, public routes on `8443`, `/internal` on `8444` (`TLS_CERT_FILE`/`TLS_KEY_FILE`) | `k8s/07-tls-certificate.yaml` | `tests/test_tls.py` |
-| [studylife-webhooks](https://github.com/lukislp/studylife-webhooks) | `src/studylife_webhooks/tls.py`: second `uvicorn.Server`, `8443` (`STUDYLIFE_WEBHOOKS_TLS_CERT_FILE`/`_KEY_FILE`) | `k8s/05-tls-certificate.yaml` | `tests/test_tls.py` |
-| [studylife-developers](https://github.com/lukislp/studylife-developers) | `Services/ServerTls.cs`: Kestrel HTTPS endpoint on `8443`, TLS 1.2/1.3 (`ServerTls__CertPath`/`KeyPath`) | `k8s/07-tls-certificate.yaml` | `ServerTlsTests` |
+| [studyatrium-ai](https://github.com/lukislp/studyatrium-ai) | `src/studylife_ai/tls.py`: second and third `uvicorn.Server` in the same process, public routes on `8443`, `/internal` on `8444` (`TLS_CERT_FILE`/`TLS_KEY_FILE`) | `k8s/07-tls-certificate.yaml` | `tests/test_tls.py` |
+| [studyatrium-webhooks](https://github.com/lukislp/studyatrium-webhooks) | `src/studylife_webhooks/tls.py`: second `uvicorn.Server`, `8443` (`STUDYLIFE_WEBHOOKS_TLS_CERT_FILE`/`_KEY_FILE`) | `k8s/05-tls-certificate.yaml` | `tests/test_tls.py` |
+| [studyatrium-developers](https://github.com/lukislp/studyatrium-developers) | `Services/ServerTls.cs`: Kestrel HTTPS endpoint on `8443`, TLS 1.2/1.3 (`ServerTls__CertPath`/`KeyPath`) | `k8s/07-tls-certificate.yaml` | `ServerTlsTests` |
 
 **What stays plain HTTP inside the cluster, and why.**
 

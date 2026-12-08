@@ -52,7 +52,7 @@ public sealed record AboutBuild(AboutBuildKind Kind, string? Version, SourceLink
 /// </summary>
 public static class AboutSource
 {
-    public const string ServerRepository = "https://github.com/lukislp/studylife";
+    public const string ServerRepository = "https://github.com/lukislp/studyatrium";
     public const string AppRepository = "https://github.com/lukislp/studylife-app";
 
     private static readonly Regex CommitHash =

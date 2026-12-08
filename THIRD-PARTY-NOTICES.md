@@ -6,7 +6,7 @@
 This file lists the third-party software that the StudyAtrium server runs and sends to the
 browser (the web build and the Docker image built from this repository), including the
 tools the project is built with that appear in the NuGet graph.
-StudyAtrium itself (github.com/lukislp/studylife) is copyright Lukas Koerber under
+StudyAtrium itself (github.com/lukislp/studyatrium) is copyright Lukas Koerber under
 AGPL-3.0-only (see LICENSE). No third-party NuGet package in this list is under a GPL,
 AGPL or LGPL licence.
 
@@ -479,7 +479,7 @@ SOFTWARE.
 ### DM Sans and DM Mono (web fonts, src/StudyLife.Client/wwwroot/fonts)
 
 Licence: OFL-1.1
-Source: https://github.com/lukislp/studylife/tree/main/src/StudyLife.Client/wwwroot/fonts
+Source: https://github.com/lukislp/studyatrium/tree/main/src/StudyLife.Client/wwwroot/fonts
 
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
 Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)

@@ -78,7 +78,7 @@ internal sealed class MarketplaceListingsCache
 public sealed class MarketplaceClient(HttpClient http, IJSRuntime js)
 {
     private const string Owner = "lukislp";
-    private const string Repo = "studylife-marketplace";
+    private const string Repo = "studyatrium-marketplace";
 
     // Add-ons don't get published often - a fresh fetch once a day is plenty, and keeps every
     // Setup-page visit from re-hitting GitHub's API (60 req/hour unauthenticated, shared across

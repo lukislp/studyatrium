@@ -46,7 +46,7 @@ public static class ApiKeyScopes
     public static readonly Endpoint Whoami = new("Auth", "Whoami");
 
     /// <summary>
-    /// Home Assistant (github.com/lukislp/studylife-hacs, not in this repo - fetched and read
+    /// Home Assistant (github.com/lukislp/studyatrium-hacs, not in this repo - fetched and read
     /// directly from GitHub for this audit). `custom_components/studylife/api.py` polls
     /// sessions/settings/notes/coursegoals/courses/studyprograms/timerstate every scan interval
     /// (plus the active custom programme's studyprograms/{id} detail, added for audit finding D4),
@@ -139,7 +139,7 @@ public static class ApiKeyScopes
     ];
 
     /// <summary>
-    /// studylife-focusguard (github.com/lukislp/studylife-focusguard) - the distraction-blocker
+    /// FocusGuard (Guard in github.com/lukislp/studyatrium-focus) - the distraction-blocker
     /// browser extension. THE narrowest slot of all: it polls TimerState.Get to decide whether a
     /// focus session is currently running (block or don't) and never reads or writes anything
     /// else - no notes, no sessions, no settings. A leaked FocusGuard key therefore reveals only
@@ -165,7 +165,7 @@ public static class ApiKeyScopes
     ];
 
     /// <summary>
-    /// studylife-tray (github.com/lukislp/studylife-tray) - the Windows system tray companion
+    /// studyatrium-tray (github.com/lukislp/studyatrium-tray) - the Windows system tray companion
     /// app. Identical scope/shape to FocusGuard/FocusTunes: a native app, not a browser extension,
     /// but it only ever polls TimerState.Get to show the current session status in the tray icon.
     /// </summary>
@@ -194,7 +194,7 @@ public static class ApiKeyScopes
     ];
 
     /// <summary>
-    /// studylife-developers (github.com/lukislp/studylife-developers) - the add-on developer
+    /// studyatrium-developers (github.com/lukislp/studyatrium-developers) - the add-on developer
     /// portal. A toggle-not-reveal key like Ai's (see AuthUserEntity.DeveloperApiKeyHash),
     /// scoped EXCLUSIVELY to managing the owning user's own OAuthClientEntity registrations -
     /// never any study data, and deliberately separate from PubliclyGrantable, which is what an

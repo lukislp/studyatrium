@@ -23,7 +23,7 @@ happens.
   request itself: CI must be green, and the maintainer merges.
 - **Bigger changes** (new features, new external dependencies, API or data-model changes,
   anything that affects add-ons or self-hosters) start as an issue or a
-  [discussion](https://github.com/lukislp/studylife/discussions), so the direction can be agreed
+  [discussion](https://github.com/lukislp/studyatrium/discussions), so the direction can be agreed
   before the work starts. Anyone can comment, and the maintainer makes the final call and states
   the reason in the issue.
 - **Architecture decisions** get written down next to the code they affect: in

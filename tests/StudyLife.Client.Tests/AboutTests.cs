@@ -22,7 +22,7 @@ public class AboutSourceTests
     {
         var link = AboutSource.Resolve(AboutSource.ServerRepository, $"3.26.5+{Hash}");
 
-        Assert.Equal($"https://github.com/lukislp/studylife/tree/{Hash}", link.Url);
+        Assert.Equal($"https://github.com/lukislp/studyatrium/tree/{Hash}", link.Url);
         Assert.Equal(SourceLinkKind.Commit, link.Kind);
         Assert.True(link.IsExact);
     }
@@ -32,7 +32,7 @@ public class AboutSourceTests
     {
         var link = AboutSource.Resolve(AboutSource.ServerRepository, "3.26.5+ABCDEF1");
 
-        Assert.Equal("https://github.com/lukislp/studylife/tree/abcdef1", link.Url);
+        Assert.Equal("https://github.com/lukislp/studyatrium/tree/abcdef1", link.Url);
     }
 
     [Fact]
@@ -42,9 +42,9 @@ public class AboutSourceTests
     }
 
     [Theory]
-    [InlineData("3.26.5", "https://github.com/lukislp/studylife/tree/v3.26.5")]
-    [InlineData("3.27.0-rc.1", "https://github.com/lukislp/studylife/tree/v3.27.0-rc.1")]
-    [InlineData("3.26.5+", "https://github.com/lukislp/studylife/tree/v3.26.5")]
+    [InlineData("3.26.5", "https://github.com/lukislp/studyatrium/tree/v3.26.5")]
+    [InlineData("3.27.0-rc.1", "https://github.com/lukislp/studyatrium/tree/v3.27.0-rc.1")]
+    [InlineData("3.26.5+", "https://github.com/lukislp/studyatrium/tree/v3.26.5")]
     public void Release_without_a_commit_links_the_tag(string version, string url)
     {
         var link = AboutSource.Resolve(AboutSource.ServerRepository, version);
@@ -79,7 +79,7 @@ public class AboutSourceTests
 
         Assert.DoesNotContain("evil", link.Url);
         Assert.DoesNotContain("zzz", link.Url);
-        Assert.Equal("https://github.com/lukislp/studylife/tree/v3.26.5", link.Url);
+        Assert.Equal("https://github.com/lukislp/studyatrium/tree/v3.26.5", link.Url);
     }
 
     [Fact]
@@ -343,7 +343,7 @@ public class SetupAboutCardTests : BunitContext
         cut.WaitForAssertion(() => Assert.Contains("v3.26.5", cut.Markup));
         var links = cut.FindAll("a").ToDictionary(a => a.TextContent.Trim(), a => a);
         var source = cut.FindAll("a").First(a => a.TextContent.Contains("Source code"));
-        Assert.Equal("https://github.com/lukislp/studylife/tree/0123456789abcdef0123456789abcdef01234567", source.GetAttribute("href"));
+        Assert.Equal("https://github.com/lukislp/studyatrium/tree/0123456789abcdef0123456789abcdef01234567", source.GetAttribute("href"));
         Assert.Equal("_blank", source.GetAttribute("target"));
         Assert.Contains("noopener", source.GetAttribute("rel"));
         Assert.Contains("AGPL-3.0-only", cut.Markup);

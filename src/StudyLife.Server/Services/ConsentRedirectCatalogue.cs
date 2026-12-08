@@ -20,7 +20,7 @@ public static class ConsentRedirectCatalogue
     public const string FocusStoreExtensionId = "bhjoeghhdmaoepmbklbcbdkfnjbgclbh";
 
     /// <summary>The stable ID unpacked studylife-focus builds get from the key in their manifest
-    /// (lukislp/studylife-focus#151). The store package is published without that key and keeps
+    /// (lukislp/studyatrium-focus#151). The store package is published without that key and keeps
     /// <see cref="FocusStoreExtensionId"/>.</summary>
     public const string FocusUnpackedExtensionId = "hhgnenpnafffiadgabcclncnbfdopnlp";
 

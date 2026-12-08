@@ -112,7 +112,7 @@ reason = "Same project and licence as Toolbelt.Blazor.I18nText. A compile-time a
 [[component]]
 name = "DM Sans and DM Mono (web fonts, src/StudyLife.Client/wwwroot/fonts)"
 license = "OFL-1.1"
-url = "https://github.com/lukislp/studylife/tree/main/src/StudyLife.Client/wwwroot/fonts"
+url = "https://github.com/lukislp/studyatrium/tree/main/src/StudyLife.Client/wwwroot/fonts"
 copyright = [
   "Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)",
   "Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)",
