@@ -1064,7 +1064,7 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign the multi-arch manifest (Sigstore keyless) and verify
         env:
-          IDENTITY_REGEXP: '^https://github\.com/lukislp/studylife/\.github/workflows/ci-cd\.yml@refs/heads/main$'
+          IDENTITY_REGEXP: '^https://github\.com/lukislp/(studylife|studyatrium)/\.github/workflows/ci-cd\.yml@refs/heads/main$'
         run: |
           DIGEST="$(docker buildx imagetools inspect "${{ env.IMAGE }}:${{ env.NEXT_VERSION }}" --format '{{json .Manifest.Digest}}' | tr -d '"')"
           cosign sign --yes "${{ env.IMAGE }}@${DIGEST}"
@@ -1199,7 +1199,7 @@ jobs:
   # applied to server.zip, plus GitHub build provenance. Both bundles are uploaded next to the
   # asset so a download can be verified offline:
   #   cosign verify-blob --bundle server.zip.sigstore.json \
-  #     --certificate-identity-regexp '^https://github.com/lukislp/studylife/' \
+  #     --certificate-identity-regexp '^https://github.com/lukislp/(studylife|studyatrium)/' \
   #     --certificate-oidc-issuer https://token.actions.githubusercontent.com server.zip
   release-assets:
     needs: [get-version, release]
@@ -1273,7 +1273,7 @@ jobs:
         run: |
           cosign sign-blob --yes --bundle publish/server.zip.sigstore.json publish/server.zip
           cosign verify-blob --bundle publish/server.zip.sigstore.json \
-            --certificate-identity-regexp '^https://github.com/lukislp/studylife/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
+            --certificate-identity-regexp '^https://github.com/lukislp/(studylife|studyatrium)/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             publish/server.zip
           gh release upload "$TAG" publish/server.zip.sigstore.json --clobber --repo "$GITHUB_REPOSITORY"
