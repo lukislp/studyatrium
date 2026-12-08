@@ -15,8 +15,6 @@
 > extensions, CLI, VS Code, Telegram, Alexa, an e-paper display, webhooks) that all talk to
 > this one API.
 
-https://github.com/user-attachments/assets/629aa127-8794-4bbb-89ac-f55b7af93165
-
 
 [<img src="docs/app-store-badges/download-on-the-app-store-en-us.svg" alt="Download on the App Store" height="40">](https://apps.apple.com/app/id6825451536)  
 **[StudyAtrium on the App Store](https://apps.apple.com/app/id6825451536)** - free iPhone, iPad and Apple Watch app that connects to your own server ([source](https://github.com/lukislp/studylife-app); [developer page](https://apps.apple.com/developer/id6825451538)).
@@ -140,7 +138,9 @@ always pixel-identical.
 
 **Product tour (1 min)**: focus timer, exam planner, dashboard, notes with dictation and read-aloud, the AI assistant, the command palette and passkey sign-in.
 
-https://github.com/user-attachments/assets/0498d54b-f7e3-4854-b7cf-8eea538dd112
+
+
+https://github.com/user-attachments/assets/bf74e506-8362-4a4b-8779-dfb731015ce5
 
 
 ### Accounts & Login
