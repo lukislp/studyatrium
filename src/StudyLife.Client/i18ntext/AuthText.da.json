@@ -77,6 +77,7 @@
   "RegisterClosed": "Registrering er i øjeblikket lukket.",
   "RegisterInviteRequiredHint": "Der kræves et invitationslink for at registrere sig. Brug det link, du har fået.",
   "RegisterInviteInvalid": "Dette invitationslink er ugyldigt, udløbet eller allerede brugt.",
+  "RegisterDeviceBoundRequired": "Denne server accepterer kun adgangsnøgler, der er gemt på en sikkerhedsnøgle eller bundet til denne enhed. Brug en hardware-sikkerhedsnøgle.",
   "PasskeysRevokeOthers": "Log ud på alle andre enheder",
   "PasskeysRevokeOthersDone": "Alle andre enheder er blevet logget ud."
 }

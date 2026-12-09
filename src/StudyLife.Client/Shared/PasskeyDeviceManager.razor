@@ -423,6 +423,7 @@
             };
             var complete = await Http.PostAsync("api/auth/register/complete",
                 new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"));
+            if (await PasskeyRegistrationRefusal.IsDeviceBoundRequiredAsync(complete)) { _error = T.RegisterDeviceBoundRequired ?? T.PasskeysActionFailed; return; }
             if (!complete.IsSuccessStatusCode) { _error = T.PasskeysActionFailed; return; }
             // New additional passkeys are ALWAYS "pending" at first (see AuthController.RegisterComplete) -
             // even from this same, already-logged-in device, so that a stolen/reused session

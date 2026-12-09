@@ -77,6 +77,7 @@
   "RegisterClosed": "Die Registrierung ist derzeit geschlossen.",
   "RegisterInviteRequiredHint": "Für die Registrierung wird ein Einladungslink benötigt. Bitte verwende den Link, den du erhalten hast.",
   "RegisterInviteInvalid": "Dieser Einladungslink ist ungültig, abgelaufen oder wurde bereits verwendet.",
+  "RegisterDeviceBoundRequired": "Dieser Server akzeptiert nur Passkeys, die auf einem Sicherheitsschlüssel oder fest an dieses Gerät gebunden gespeichert sind. Verwende einen Hardware-Sicherheitsschlüssel.",
   "PasskeysRevokeOthers": "Auf allen anderen Geräten abmelden",
   "PasskeysRevokeOthersDone": "Alle anderen Geräte wurden abgemeldet."
 }

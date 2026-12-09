@@ -77,6 +77,7 @@
   "RegisterClosed": "当前未开放注册。",
   "RegisterInviteRequiredHint": "注册需要邀请链接。请使用你收到的链接。",
   "RegisterInviteInvalid": "此邀请链接无效、已过期或已被使用。",
+  "RegisterDeviceBoundRequired": "此服务器仅接受存储在安全密钥上或绑定到此设备的通行密钥。请使用硬件安全密钥。",
   "PasskeysRevokeOthers": "在所有其他设备上退出登录",
   "PasskeysRevokeOthersDone": "所有其他设备已退出登录。"
 }

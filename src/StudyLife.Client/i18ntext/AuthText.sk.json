@@ -77,6 +77,7 @@
   "RegisterClosed": "Registrácia je momentálne uzavretá.",
   "RegisterInviteRequiredHint": "Na registráciu je potrebný pozvánkový odkaz. Použi odkaz, ktorý si dostal/a.",
   "RegisterInviteInvalid": "Tento pozvánkový odkaz je neplatný, vypršal alebo už bol použitý.",
+  "RegisterDeviceBoundRequired": "Tento server prijíma iba prístupové kľúče uložené na bezpečnostnom kľúči alebo viazané na toto zariadenie. Použite hardvérový bezpečnostný kľúč.",
   "PasskeysRevokeOthers": "Odhlásiť sa na všetkých ostatných zariadeniach",
   "PasskeysRevokeOthersDone": "Všetky ostatné zariadenia boli odhlásené."
 }

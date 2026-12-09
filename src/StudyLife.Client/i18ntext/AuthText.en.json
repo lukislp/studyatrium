@@ -77,6 +77,7 @@
   "RegisterClosed": "Registration is currently closed.",
   "RegisterInviteRequiredHint": "An invite link is required to register. Please use the link you were given.",
   "RegisterInviteInvalid": "This invite link is invalid, expired, or has already been used.",
+  "RegisterDeviceBoundRequired": "This server only accepts passkeys stored on a security key or bound to this device. Use a hardware security key.",
   "PasskeysRevokeOthers": "Sign out on all other devices",
   "PasskeysRevokeOthersDone": "All other devices have been signed out."
 }

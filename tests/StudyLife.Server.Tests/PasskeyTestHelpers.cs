@@ -21,6 +21,10 @@ internal sealed class FakePasskey : IDisposable
     private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
     public byte[] CredentialId { get; } = RandomNumberGenerator.GetBytes(32);
+
+    /// <summary>Whether the simulated authenticator reports the BE (backup eligible) flag, i.e. acts like
+    /// a synced passkey (iCloud Keychain, Google Password Manager ...). Default: device-bound.</summary>
+    public bool BackupEligible { get; init; }
     public string CredentialIdBase64Url => ToBase64Url(CredentialId);
 
     /// <summary>user.id from the registration options - the authenticator returns it
@@ -53,7 +57,8 @@ internal sealed class FakePasskey : IDisposable
         // authData: rpIdHash(32) | flags(1) | signCount(4, BE) | attestedCredentialData
         // flags 0x45 = UserPresent | UserVerified | AttestedCredentialDataIncluded
         var attestedCredentialData = BuildAttestedCredentialData();
-        var authData = BuildAuthenticatorData(rpId, flags: 0x45, signCount, attestedCredentialData);
+        // + 0x08 BackupEligible for a synced passkey (BS stays 0: eligible but not yet backed up is valid)
+        var authData = BuildAuthenticatorData(rpId, flags: (byte)(BackupEligible ? 0x4D : 0x45), signCount, attestedCredentialData);
 
         var writer = new CborWriter(CborConformanceMode.Lax);
         writer.WriteStartMap(3);

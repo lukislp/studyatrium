@@ -77,6 +77,7 @@
   "RegisterClosed": "O registo está atualmente fechado.",
   "RegisterInviteRequiredHint": "É necessário um link de convite para se registar. Utiliza o link que te foi fornecido.",
   "RegisterInviteInvalid": "Este link de convite é inválido, expirou ou já foi utilizado.",
+  "RegisterDeviceBoundRequired": "Este servidor só aceita chaves de acesso guardadas numa chave de segurança ou associadas a este dispositivo. Use uma chave de segurança de hardware.",
   "PasskeysRevokeOthers": "Terminar sessão em todos os outros dispositivos",
   "PasskeysRevokeOthersDone": "Todos os outros dispositivos foram desconectados."
 }

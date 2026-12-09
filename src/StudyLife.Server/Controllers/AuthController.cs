@@ -72,13 +72,16 @@ public partial class AuthController : ControllerBase
     // request, so a configuration reload has to keep taking effect the same way.
     private readonly IOptionsMonitor<Fido2Options> _fido2Options;
     private readonly IOptionsMonitor<ConsentOptions> _consentOptions;
+    // Instance policy for NEW passkeys (Passkeys:RequireDeviceBound) - the rule lives in the policy.
+    private readonly IPasskeyPolicy _passkeyPolicy;
 
     public AuthController(StudyLifeDb db, IDistributedCache cache, IConfiguration config,
         SystemSecretsService systemSecrets, IOwnershipService ownership, IRegistrationGateService registrationGate,
         ConsentRedirectPolicy consentRedirects, IAuthInviteService invites, IAuthRecoveryService recovery,
         IAuthAccountService account, Services.Account.IAccountDeletionService accountDeletion,
         Services.SignIn.IPasswordCredentialService passwords, Services.Account.ISessionStepUpService stepUp,
-        IOptionsMonitor<Fido2Options> fido2Options, IOptionsMonitor<ConsentOptions> consentOptions)
+        IOptionsMonitor<Fido2Options> fido2Options, IOptionsMonitor<ConsentOptions> consentOptions,
+        IPasskeyPolicy passkeyPolicy)
     {
         _db = db;
         _cache = cache;
@@ -95,6 +98,7 @@ public partial class AuthController : ControllerBase
         _stepUp = stepUp;
         _fido2Options = fido2Options;
         _consentOptions = consentOptions;
+        _passkeyPolicy = passkeyPolicy;
     }
 
     // WebAuthn challenge cache on IDistributedCache instead of IMemoryCache: with multiple

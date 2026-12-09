@@ -607,6 +607,7 @@ builder.Services.AddSingleton<AuthSessionCache>();
 // Registration gate (audit finding A10) - Registration:Mode (env Registration__Mode); see
 // RegistrationGateService for the open/invite/closed semantics and the bootstrap bypass.
 builder.Services.AddScoped<IRegistrationGateService, RegistrationGateService>();
+builder.Services.AddSingleton<IPasskeyPolicy, PasskeyPolicy>();
 // The way to a native device: alerts and Live Activity pushes through the push relay - on by
 // default, switched off with PushRelay:Enabled=false (see RelayDevicePush). Web push/VAPID is
 // unaffected. PushDispatcher (alerts) and LiveActivityDispatcher (the worker's Live Activity

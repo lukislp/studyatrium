@@ -177,6 +177,11 @@ public partial class AuthController
             AttestationPreference = AttestationConveyancePreference.None,
         });
 
+        // Device-bound-only instance: steer the browser to security keys (hints are advisory, the
+        // refusal at Complete is what enforces). Setting Hints also sets authenticatorAttachment=cross-platform.
+        if (_passkeyPolicy.RequireDeviceBound)
+            options.Hints = [PublicKeyCredentialHint.SecurityKey];
+
         var optionsId = Guid.NewGuid().ToString("N");
         await CacheSetAsync(RegistrationCacheKey(optionsId),
             new PendingRegistration(options, displayName, forAuthUserId, requiresSessionAtComplete, linkCode, inviteToken, instanceClaimedAtBegin), ChallengeLifetime);
@@ -230,6 +235,13 @@ public partial class AuthController
         {
             return BadRequest("Passkey attestation could not be verified.");
         }
+
+        // Instance passkey policy (Passkeys:RequireDeviceBound): refuse a synced (backup eligible)
+        // credential BEFORE anything is written - no transaction opened, nothing stored. Applies to every
+        // registration path (first account, additional, linked, invite); login is never evaluated.
+        if (_passkeyPolicy.Evaluate(credential.IsBackupEligible) == PasskeyPolicyDecision.DeviceBoundRequired)
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new RegistrationGateErrorDto { Reason = RegistrationGateReasons.DeviceBoundRequired });
 
         var now = DateTime.UtcNow;
 

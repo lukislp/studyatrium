@@ -77,6 +77,7 @@
   "RegisterClosed": "Registracija je trenutno zaprta.",
   "RegisterInviteRequiredHint": "Za registracijo je potrebna povezava za povabilo. Uporabi povezavo, ki si jo prejel/a.",
   "RegisterInviteInvalid": "Ta povezava za povabilo je neveljavna, potekla ali že uporabljena.",
+  "RegisterDeviceBoundRequired": "Ta strežnik sprejema samo ključe za dostop, shranjene na varnostnem ključu ali vezane na to napravo. Uporabite strojni varnostni ključ.",
   "PasskeysRevokeOthers": "Odjava na vseh drugih napravah",
   "PasskeysRevokeOthersDone": "Vse druge naprave so bile odjavljene."
 }

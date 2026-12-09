@@ -77,6 +77,7 @@
   "RegisterClosed": "Les inscriptions sont actuellement fermées.",
   "RegisterInviteRequiredHint": "Un lien d'invitation est requis pour s'inscrire. Merci d'utiliser le lien qui vous a été communiqué.",
   "RegisterInviteInvalid": "Ce lien d'invitation est invalide, expiré ou déjà utilisé.",
+  "RegisterDeviceBoundRequired": "Ce serveur n'accepte que les clés d'accès stockées sur une clé de sécurité ou liées à cet appareil. Utilisez une clé de sécurité matérielle.",
   "PasskeysRevokeOthers": "Se déconnecter de tous les autres appareils",
   "PasskeysRevokeOthersDone": "Tous les autres appareils ont été déconnectés."
 }

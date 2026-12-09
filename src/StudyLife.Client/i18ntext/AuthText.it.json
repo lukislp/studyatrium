@@ -77,6 +77,7 @@
   "RegisterClosed": "La registrazione è attualmente chiusa.",
   "RegisterInviteRequiredHint": "Per registrarsi è necessario un link di invito. Usa il link che ti è stato fornito.",
   "RegisterInviteInvalid": "Questo link di invito non è valido, è scaduto o è già stato utilizzato.",
+  "RegisterDeviceBoundRequired": "Questo server accetta solo passkey memorizzate su una chiave di sicurezza o legate a questo dispositivo. Usa una chiave di sicurezza hardware.",
   "PasskeysRevokeOthers": "Esci da tutti gli altri dispositivi",
   "PasskeysRevokeOthersDone": "Tutti gli altri dispositivi sono stati disconnessi."
 }

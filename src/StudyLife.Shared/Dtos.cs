@@ -831,6 +831,15 @@ public class RegistrationGateErrorDto
     public string Reason { get; set; } = "";
 }
 
+/// <summary>Reason strings of <see cref="RegistrationGateErrorDto"/> that are not part of the registration
+/// mode gate: <c>device_bound_required</c> = the instance accepts only device-bound passkeys
+/// (Passkeys__RequireDeviceBound) and the new credential is backup eligible (synced). Returned by
+/// register/complete on every passkey registration path.</summary>
+public static class RegistrationGateReasons
+{
+    public const string DeviceBoundRequired = "device_bound_required";
+}
+
 /// <summary>
 /// Response of POST /api/auth/register/begin, /register/begin-additional, and /login/begin:
 /// the WebAuthn options as a JSON string serialized by Fido2NetLib (OptionsJson) plus a
