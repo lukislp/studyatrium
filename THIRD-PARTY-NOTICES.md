@@ -34,6 +34,9 @@ holder (years are left out) or project URL changes.
 | Microsoft.AspNetCore.Components.WebAssembly | MIT | https://asp.net/ | Client, Server |
 | Microsoft.AspNetCore.Components.WebAssembly.DevServer | MIT | https://asp.net/ | Client |
 | Microsoft.AspNetCore.Components.WebAssembly.Server | MIT | https://asp.net/ | Server |
+| Microsoft.AspNetCore.Cryptography.Internal | MIT | https://asp.net/ | Server |
+| Microsoft.AspNetCore.DataProtection | MIT | https://asp.net/ | Server |
+| Microsoft.AspNetCore.DataProtection.Abstractions | MIT | https://asp.net/ | Server |
 | Microsoft.AspNetCore.DataProtection.StackExchangeRedis | MIT | https://asp.net/ | Server |
 | Microsoft.AspNetCore.Metadata | MIT | https://asp.net/ | Client |
 | Microsoft.AspNetCore.OpenApi | MIT | https://asp.net/ | Server |
@@ -56,26 +59,28 @@ holder (years are left out) or project URL changes.
 | Microsoft.EntityFrameworkCore.Sqlite.Core | MIT | https://docs.microsoft.com/ef/core/ | Server |
 | Microsoft.Extensions.AI.Abstractions | MIT | https://dot.net/ | Server |
 | Microsoft.Extensions.ApiDescription.Server | MIT | https://asp.net/ | Server |
+| Microsoft.Extensions.Caching.Abstractions | MIT | https://dot.net/ | Server |
 | Microsoft.Extensions.Caching.StackExchangeRedis | MIT | https://asp.net/ | Server |
-| Microsoft.Extensions.Configuration | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.Configuration.Abstractions | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.Configuration.Binder | MIT | https://dot.net/ | Client |
+| Microsoft.Extensions.Configuration | MIT | https://dot.net/ | Client, Server |
+| Microsoft.Extensions.Configuration.Abstractions | MIT | https://dot.net/ | Client, Server |
+| Microsoft.Extensions.Configuration.Binder | MIT | https://dot.net/ | Client, Server |
 | Microsoft.Extensions.Configuration.FileExtensions | MIT | https://dot.net/ | Client |
 | Microsoft.Extensions.Configuration.Json | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.DependencyInjection | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.DependencyInjection.Abstractions | MIT | https://dot.net/ | Client |
+| Microsoft.Extensions.DependencyInjection | MIT | https://dot.net/ | Client, Server |
+| Microsoft.Extensions.DependencyInjection.Abstractions | MIT | https://dot.net/ | Client, Server |
 | Microsoft.Extensions.DependencyModel | MIT | https://dot.net/ | Server |
-| Microsoft.Extensions.Diagnostics | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.Diagnostics.Abstractions | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.FileProviders.Abstractions | MIT | https://dot.net/ | Client |
+| Microsoft.Extensions.Diagnostics | MIT | https://dot.net/ | Client, Server |
+| Microsoft.Extensions.Diagnostics.Abstractions | MIT | https://dot.net/ | Client, Server |
+| Microsoft.Extensions.FileProviders.Abstractions | MIT | https://dot.net/ | Client, Server |
 | Microsoft.Extensions.FileProviders.Physical | MIT | https://dot.net/ | Client |
 | Microsoft.Extensions.FileSystemGlobbing | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.Http | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.Logging | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.Logging.Abstractions | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.Options | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.Options.ConfigurationExtensions | MIT | https://dot.net/ | Client |
-| Microsoft.Extensions.Primitives | MIT | https://dot.net/ | Client |
+| Microsoft.Extensions.Hosting.Abstractions | MIT | https://dot.net/ | Server |
+| Microsoft.Extensions.Http | MIT | https://dot.net/ | Client, Server |
+| Microsoft.Extensions.Logging | MIT | https://dot.net/ | Client, Server |
+| Microsoft.Extensions.Logging.Abstractions | MIT | https://dot.net/ | Client, Server |
+| Microsoft.Extensions.Options | MIT | https://dot.net/ | Client, Server |
+| Microsoft.Extensions.Options.ConfigurationExtensions | MIT | https://dot.net/ | Client, Server |
+| Microsoft.Extensions.Primitives | MIT | https://dot.net/ | Client, Server |
 | Microsoft.Extensions.Validation | MIT | https://asp.net/ | Client |
 | Microsoft.IdentityModel.Abstractions | MIT | https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet | Server |
 | Microsoft.IdentityModel.JsonWebTokens | MIT | https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet | Server |
@@ -118,8 +123,11 @@ holder (years are left out) or project URL changes.
 | System.Composition.Hosting | MIT | https://dot.net/ | Server |
 | System.Composition.Runtime | MIT | https://dot.net/ | Server |
 | System.Composition.TypedParts | MIT | https://dot.net/ | Server |
-| System.Diagnostics.DiagnosticSource | MIT | https://dot.net/ | Server |
+| System.Diagnostics.DiagnosticSource | MIT | https://dot.net/ | Client, Server |
+| System.Formats.Asn1 | MIT | https://dot.net/ | Server |
 | System.Numerics.Tensors | MIT | https://dot.net/ | Server |
+| System.Security.Cryptography.Pkcs | MIT | https://dot.net/ | Server |
+| System.Security.Cryptography.Xml | MIT | https://dot.net/ | Server |
 | Toolbelt.Blazor.I18nText | MPL-2.0 | https://github.com/jsakamoto/Toolbelt.Blazor.I18nText/ | Client, Server |
 | Toolbelt.Blazor.I18nText.SourceGenerator | MPL-2.0 | https://github.com/jsakamoto/Toolbelt.Blazor.I18nText/ | Client, Server |
 | WebPush | MIT | https://github.com/web-push-libs/web-push-csharp/ | Server |
@@ -280,7 +288,7 @@ Copyright (c) Marc Gravell
   Packages: Pipelines.Sockets.Unofficial
 
 Copyright (c) Microsoft Corporation
-  Packages: Microsoft.AspNetCore.App.Internal.Assets, Microsoft.AspNetCore.Authorization, Microsoft.AspNetCore.Components, Microsoft.AspNetCore.Components.Analyzers, Microsoft.AspNetCore.Components.Forms, Microsoft.AspNetCore.Components.Web, Microsoft.AspNetCore.Components.WebAssembly, Microsoft.AspNetCore.Components.WebAssembly.DevServer, Microsoft.AspNetCore.Components.WebAssembly.Server, Microsoft.AspNetCore.DataProtection.StackExchangeRedis, Microsoft.AspNetCore.Metadata, Microsoft.AspNetCore.OpenApi, Microsoft.Bcl.Memory, Microsoft.Bcl.TimeProvider, Microsoft.Build.Framework, Microsoft.CodeAnalysis.Analyzers, Microsoft.CodeAnalysis.Common, Microsoft.CodeAnalysis.CSharp, Microsoft.CodeAnalysis.CSharp.Workspaces, Microsoft.CodeAnalysis.Workspaces.Common, Microsoft.CodeAnalysis.Workspaces.MSBuild, Microsoft.Data.Sqlite.Core, Microsoft.EntityFrameworkCore, Microsoft.EntityFrameworkCore.Abstractions, Microsoft.EntityFrameworkCore.Analyzers, Microsoft.EntityFrameworkCore.Design, Microsoft.EntityFrameworkCore.Relational, Microsoft.EntityFrameworkCore.Sqlite, Microsoft.EntityFrameworkCore.Sqlite.Core, Microsoft.Extensions.AI.Abstractions, Microsoft.Extensions.ApiDescription.Server, Microsoft.Extensions.Caching.StackExchangeRedis, Microsoft.Extensions.Configuration, Microsoft.Extensions.Configuration.Abstractions, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.Configuration.FileExtensions, Microsoft.Extensions.Configuration.Json, Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.DependencyModel, Microsoft.Extensions.Diagnostics, Microsoft.Extensions.Diagnostics.Abstractions, Microsoft.Extensions.FileProviders.Abstractions, Microsoft.Extensions.FileProviders.Physical, Microsoft.Extensions.FileSystemGlobbing, Microsoft.Extensions.Http, Microsoft.Extensions.Logging, Microsoft.Extensions.Logging.Abstractions, Microsoft.Extensions.Options, Microsoft.Extensions.Options.ConfigurationExtensions, Microsoft.Extensions.Primitives, Microsoft.Extensions.Validation, Microsoft.IdentityModel.Abstractions, Microsoft.IdentityModel.JsonWebTokens, Microsoft.IdentityModel.Logging, Microsoft.IdentityModel.Tokens, Microsoft.JSInterop, Microsoft.JSInterop.WebAssembly, Microsoft.NET.ILLink.Tasks, Microsoft.NET.Sdk.WebAssembly.Pack, Microsoft.OpenApi, Microsoft.VisualStudio.SolutionPersistence, System.CodeDom, System.Composition, System.Composition.AttributedModel, System.Composition.Convention, System.Composition.Hosting, System.Composition.Runtime, System.Composition.TypedParts, System.Diagnostics.DiagnosticSource, System.Numerics.Tensors
+  Packages: Microsoft.AspNetCore.App.Internal.Assets, Microsoft.AspNetCore.Authorization, Microsoft.AspNetCore.Components, Microsoft.AspNetCore.Components.Analyzers, Microsoft.AspNetCore.Components.Forms, Microsoft.AspNetCore.Components.Web, Microsoft.AspNetCore.Components.WebAssembly, Microsoft.AspNetCore.Components.WebAssembly.DevServer, Microsoft.AspNetCore.Components.WebAssembly.Server, Microsoft.AspNetCore.Cryptography.Internal, Microsoft.AspNetCore.DataProtection, Microsoft.AspNetCore.DataProtection.Abstractions, Microsoft.AspNetCore.DataProtection.StackExchangeRedis, Microsoft.AspNetCore.Metadata, Microsoft.AspNetCore.OpenApi, Microsoft.Bcl.Memory, Microsoft.Bcl.TimeProvider, Microsoft.Build.Framework, Microsoft.CodeAnalysis.Analyzers, Microsoft.CodeAnalysis.Common, Microsoft.CodeAnalysis.CSharp, Microsoft.CodeAnalysis.CSharp.Workspaces, Microsoft.CodeAnalysis.Workspaces.Common, Microsoft.CodeAnalysis.Workspaces.MSBuild, Microsoft.Data.Sqlite.Core, Microsoft.EntityFrameworkCore, Microsoft.EntityFrameworkCore.Abstractions, Microsoft.EntityFrameworkCore.Analyzers, Microsoft.EntityFrameworkCore.Design, Microsoft.EntityFrameworkCore.Relational, Microsoft.EntityFrameworkCore.Sqlite, Microsoft.EntityFrameworkCore.Sqlite.Core, Microsoft.Extensions.AI.Abstractions, Microsoft.Extensions.ApiDescription.Server, Microsoft.Extensions.Caching.Abstractions, Microsoft.Extensions.Caching.StackExchangeRedis, Microsoft.Extensions.Configuration, Microsoft.Extensions.Configuration.Abstractions, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.Configuration.FileExtensions, Microsoft.Extensions.Configuration.Json, Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.DependencyModel, Microsoft.Extensions.Diagnostics, Microsoft.Extensions.Diagnostics.Abstractions, Microsoft.Extensions.FileProviders.Abstractions, Microsoft.Extensions.FileProviders.Physical, Microsoft.Extensions.FileSystemGlobbing, Microsoft.Extensions.Hosting.Abstractions, Microsoft.Extensions.Http, Microsoft.Extensions.Logging, Microsoft.Extensions.Logging.Abstractions, Microsoft.Extensions.Options, Microsoft.Extensions.Options.ConfigurationExtensions, Microsoft.Extensions.Primitives, Microsoft.Extensions.Validation, Microsoft.IdentityModel.Abstractions, Microsoft.IdentityModel.JsonWebTokens, Microsoft.IdentityModel.Logging, Microsoft.IdentityModel.Tokens, Microsoft.JSInterop, Microsoft.JSInterop.WebAssembly, Microsoft.NET.ILLink.Tasks, Microsoft.NET.Sdk.WebAssembly.Pack, Microsoft.OpenApi, Microsoft.VisualStudio.SolutionPersistence, System.CodeDom, System.Composition, System.Composition.AttributedModel, System.Composition.Convention, System.Composition.Hosting, System.Composition.Runtime, System.Composition.TypedParts, System.Diagnostics.DiagnosticSource, System.Formats.Asn1, System.Numerics.Tensors, System.Security.Cryptography.Pkcs, System.Security.Cryptography.Xml
 
 Copyright (c) Mikayla Hutchinson
   Packages: Mono.TextTemplating
