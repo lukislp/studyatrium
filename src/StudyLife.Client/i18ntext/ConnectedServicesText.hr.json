@@ -35,7 +35,7 @@
   "RelayDeviceUnknown": "Ova verzija aplikacije još ne može prikazati je li uređaj registriran na releju.",
   "RelayOperator": "Operater ovog poslužitelja odlučuje koristi li relej. Uređaj slijedi poslužitelj, pa ovdje nema što uključivati.",
   "PrivacyHeading": "Tko što vidi?",
-  "RelayPrivacyContent": "Naslov i tekst obavijesti šifrirani su s kraja na kraj između ovog poslužitelja i tvog uređaja: mogu ih pročitati samo poslužitelj i aplikacija na tvom uređaju.",
+  "RelayPrivacyContent": "Naslov i tekst obavijesti te naziv stranice koju otvara dodir na nju šifrirani su s kraja na kraj između ovog poslužitelja i tvog uređaja: mogu ih pročitati samo poslužitelj i aplikacija na tvom uređaju.",
   "RelayPrivacyMetadata": "Relej, Cloudflare (ispred njega), AWS (gdje radi) i Apple (dostava) vide kada se obavijest šalje, njezinu vrstu, žurnost i veličinu te ID ključa koji ostaje isti za ovaj uređaj i ovaj poslužitelj. Relej i Apple vide i push token uređaja. Cloudflare i relej vide i identifikator ovog poslužitelja, a Cloudflare vidi i njegovu IP adresu. Kada se uređaj registrira, Cloudflare dodatno vidi njegovu IP adresu i push token. Push token žive aktivnosti prolazi nešifriran. Ovdje se ništa ne obećava o tome što ti pružatelji čuvaju na svojoj strani.",
   "RelayPrivacyRelay": "Sam relej ne vodi zapisnik zahtjeva i ne pohranjuje ništa iz zahtjeva.",
   "RelayPrivacyLiveActivity": "Stanje aktivnosti uživo nije šifrirano jer ga sustav prikazuje bez aplikacije.",

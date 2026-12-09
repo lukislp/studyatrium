@@ -35,7 +35,7 @@
   "RelayDeviceUnknown": "此版本的应用还无法显示这台设备是否已在中继上注册。",
   "RelayOperator": "是否使用中继由这台服务器的运营者决定。此设备跟随服务器，因此这里没有可切换的选项。",
   "PrivacyHeading": "谁能看到什么？",
-  "RelayPrivacyContent": "通知的标题和正文在这台服务器与你的设备之间端到端加密：只有服务器和你设备上的应用能读取。",
+  "RelayPrivacyContent": "通知的标题、正文以及点按通知时打开的页面名称在这台服务器与你的设备之间端到端加密：只有服务器和你设备上的应用能读取。",
   "RelayPrivacyMetadata": "中继、Cloudflare（位于中继前端）、AWS（中继所运行的位置）和 Apple（负责投递）可以看到通知何时发送、通知的类型、紧急程度和大小，以及一个对此设备和此服务器始终保持不变的密钥 ID。中继和 Apple 还能看到设备的推送令牌。Cloudflare 和中继还能看到这台服务器的一个标识符，Cloudflare 还能看到它的 IP 地址。设备注册时，Cloudflare 还会看到它的 IP 地址和推送令牌。实时活动的推送令牌不加密传输。这些服务商在各自一侧会保留什么，这里不作任何承诺。",
   "RelayPrivacyRelay": "中继本身不写请求日志，也不保存请求中的任何内容。",
   "RelayPrivacyLiveActivity": "实时活动的状态不加密，因为系统无需应用即可显示它。",

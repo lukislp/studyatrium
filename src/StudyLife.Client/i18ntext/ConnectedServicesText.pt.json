@@ -35,7 +35,7 @@
   "RelayDeviceUnknown": "Esta versão da app ainda não consegue mostrar se este dispositivo está registado no relay.",
   "RelayOperator": "O operador deste servidor decide se usa o relay. Este dispositivo segue o servidor, por isso aqui não há nada para ligar ou desligar.",
   "PrivacyHeading": "Quem vê o quê?",
-  "RelayPrivacyContent": "O título e o texto de uma notificação são cifrados ponto a ponto entre este servidor e o teu dispositivo: só o servidor e a app no teu dispositivo os conseguem ler.",
+  "RelayPrivacyContent": "O título e o texto de uma notificação, e o nome da página que um toque nela abre, são cifrados ponto a ponto entre este servidor e o teu dispositivo: só o servidor e a app no teu dispositivo os conseguem ler.",
   "RelayPrivacyMetadata": "O relay, a Cloudflare (à frente dele), a AWS (onde corre) e a Apple (entrega) veem quando uma notificação é enviada, o seu tipo, urgência e tamanho, e um ID de chave que se mantém igual para este dispositivo e este servidor. O relay e a Apple veem também o token push do dispositivo. A Cloudflare e o relay veem também um identificador deste servidor, e a Cloudflare o seu endereço IP. Quando o dispositivo se regista, a Cloudflare vê ainda o seu endereço IP e o seu token push. O token push de uma Atividade em Tempo Real passa sem cifra. Aqui não se promete nada sobre o que estes fornecedores guardam do lado deles.",
   "RelayPrivacyRelay": "O próprio relay não escreve nenhum registo de pedidos e não guarda nada de um pedido.",
   "RelayPrivacyLiveActivity": "O estado de uma Atividade em Tempo Real não é cifrado, porque o sistema o mostra sem a app.",
