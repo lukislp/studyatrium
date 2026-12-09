@@ -36,7 +36,7 @@ links to the place that explains it.
 ## Product
 
 - Keep the feature set described in the [README](README.md) working across the browser/PWA
-  client, the native app shell ([studylife-app](https://github.com/lukislp/studylife-app)) and
+  client, the native app shell ([studyatrium-app](https://github.com/lukislp/studyatrium-app)) and
   the add-ons, with all 27 languages kept complete.
 - Finish the studylife-ai `/internal` port cut-over (phase B: remove `/internal/*` from the
   public port), see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#studylife-ai-integration-servicesaiproxytokenservicecs-servicesaiproxyclientcs-controllersaiproxycontrollercs).

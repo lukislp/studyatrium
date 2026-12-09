@@ -17,7 +17,7 @@
 
 
 [<img src="docs/app-store-badges/download-on-the-app-store-en-us.svg" alt="Download on the App Store" height="40">](https://apps.apple.com/app/id6825451536)  
-**[StudyAtrium on the App Store](https://apps.apple.com/app/id6825451536)** - free iPhone, iPad and Apple Watch app that connects to your own server ([source](https://github.com/lukislp/studylife-app); [developer page](https://apps.apple.com/developer/id6825451538)).
+**[StudyAtrium on the App Store](https://apps.apple.com/app/id6825451536)** - free iPhone, iPad and Apple Watch app that connects to your own server ([source](https://github.com/lukislp/studyatrium-app); [developer page](https://apps.apple.com/developer/id6825451538)).
 
 **[Live demo](https://studylife-demo.lktec.org)** — read-only, running the actual
 `ghcr.io/lukislp/studylife-server:latest` image published by this repo's own CI/CD pipeline
@@ -40,7 +40,7 @@ it for a fixed time of day (the app's store screenshots use both; see docs/ARCHI
 flowchart LR
     subgraph Clients["Clients"]
         BlazorUI["Blazor WASM UI\n(StudyLife.Client, PWA)"]
-        MauiApp["studylife-app\nMAUI native shell\niOS / Android / Windows / macOS"]
+        MauiApp["studyatrium-app\nMAUI native shell\niOS / Android / Windows / macOS"]
     end
 
     subgraph StudyLife["StudyAtrium (this repo, one image)"]
@@ -127,7 +127,7 @@ of forwarding a stored key (which only ever exists as a hash server-side, see
 [Security](#security)) — studylife-ai verifies that signature locally against a shared secret, no
 round-trip back here. `Worker` reaches studylife-ai the same way for capture enrichment
 (`POST /internal/enrich-capture`), authenticated with a shared secret rather than a per-request
-user token, since it runs outside any user's live session. [studylife-app](https://github.com/lukislp/studylife-app)
+user token, since it runs outside any user's live session. [studyatrium-app](https://github.com/lukislp/studyatrium-app)
 (the native iOS/Android/Windows/macOS shell) is a separate repo that pulls in this repo's entire
 Blazor UI via a project reference — no copy, so the native app and the browser/PWA client are
 always pixel-identical.
@@ -303,7 +303,7 @@ https://github.com/user-attachments/assets/bf74e506-8362-4a4b-8779-dfb731015ce5
 - Offline write queue: sessions and settings saved while offline are replayed once the connection is back
 
 ### Native Apps
-- [StudyAtrium App](https://github.com/lukislp/studylife-app) is a separate .NET MAUI Blazor Hybrid shell (iOS/Android/Mac/Windows) built on top of this repo's Blazor Client, adding native notifications, home screen widgets, Live Activities, Siri Shortcuts, an Apple Watch companion app, and Apple HealthKit integration (HRV-based study readiness, sleep consistency, a movement-break reminder, and a cardio fitness trend chart) - all read-only and processed entirely on-device, never leaving it. In the native apps, Setup also shows which server the app is connected to ("Change server" signs out, removes the copies the app keeps on the device and returns to the first-start screen) and connects Apple Health only when the user taps the button there - the app never asks for Health access at start-up.
+- [StudyAtrium App](https://github.com/lukislp/studyatrium-app) is a separate .NET MAUI Blazor Hybrid shell (iOS/Android/Mac/Windows) built on top of this repo's Blazor Client, adding native notifications, home screen widgets, Live Activities, Siri Shortcuts, an Apple Watch companion app, and Apple HealthKit integration (HRV-based study readiness, sleep consistency, a movement-break reminder, and a cardio fitness trend chart) - all read-only and processed entirely on-device, never leaving it. In the native apps, Setup also shows which server the app is connected to ("Change server" signs out, removes the copies the app keeps on the device and returns to the first-start screen) and connects Apple Health only when the user taps the button there - the app never asks for Health access at start-up.
 
 ---
 
@@ -532,7 +532,7 @@ exactly those scopes, and the resulting key can only reach what it asked for.
 
 | Add-on | What it does | Auth model | Read-only? |
 |---|---|---|---|
-| [studylife-app](https://github.com/lukislp/studylife-app) | .NET MAUI Blazor Hybrid shell (iOS/Android/Mac/Windows) that reuses this repo's Blazor UI; native notifications, widgets, Live Activities, Siri, Apple Watch, HealthKit tiles | Passkey session via the system browser, PKCE-style token handoff | No (it is the app) |
+| [studyatrium-app](https://github.com/lukislp/studyatrium-app) | .NET MAUI Blazor Hybrid shell (iOS/Android/Mac/Windows) that reuses this repo's Blazor UI; native notifications, widgets, Live Activities, Siri, Apple Watch, HealthKit tiles | Passkey session via the system browser, PKCE-style token handoff | No (it is the app) |
 | [studyatrium-hacs](https://github.com/lukislp/studyatrium-hacs) | Home Assistant custom integration: 30+ sensors, calendars, a course picker, six services | Fixed slot `ha`, key generated once on the Setup page | No (creates/edits sessions and goals, switches programs) |
 | [studyatrium-ai](https://github.com/lukislp/studyatrium-ai) | RAG study assistant with citations, LangGraph agent with a confirmation flow, capture enrichment; FastAPI + LiteLLM + Qdrant | Chat: short-lived HMAC proxy token minted per request. Indexing worker: fixed slot `ai`, registered automatically on the Setup toggle. Enrichment: shared secret | No (creates sessions and notes after confirmation) |
 | [studyatrium-mcp](https://github.com/lukislp/studyatrium-mcp) | MCP server for Claude and other MCP clients; stdio or Streamable HTTP with its own OAuth 2.1 server | Fixed slot `mcp` via the `/connect/mcp` consent flow | No (create note, create session; no update/delete) |
