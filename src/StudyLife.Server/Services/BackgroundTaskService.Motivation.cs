@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using StudyLife.Server.Data;
 using StudyLife.Server.Texts;
 using StudyLife.Shared;
+using StudyLife.Server.Services.Push;
 
 namespace StudyLife.Server.Services;
 
@@ -65,7 +66,7 @@ public partial class BackgroundTaskService
         }
 
         var body = PickDailyMotivationQuote(settings.MotivationalStyle, now.Date, settings.Language);
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title = ServerText.Text("motivation.title", settings.Language), body });
+        var payload = PushPayload.Build(ServerText.Text("motivation.title", settings.Language), body, PushDestination.Focus);
 
         _logger.LogInformation("Sende Tages-Motivation '{Key}'", key);
 

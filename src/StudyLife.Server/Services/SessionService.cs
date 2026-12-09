@@ -427,7 +427,7 @@ public class SessionService : ISessionService
         var t = ServerText.For(language);
         var title = t.T("record.title");
         var body = t.T("record.body", duration.TotalHours);
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+        var payload = PushPayload.Build(title, body, PushDestination.Stats);
 
         // Best effort, like BackgroundTaskService.SendAlertAsync - a single failed delivery must
         // not abort the instant feedback for other devices. Every transport bounds its own

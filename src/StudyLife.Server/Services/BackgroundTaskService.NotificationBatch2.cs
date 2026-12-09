@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using StudyLife.Server.Data;
 using StudyLife.Server.Texts;
 using StudyLife.Shared;
+using StudyLife.Server.Services.Push;
 
 namespace StudyLife.Server.Services;
 
@@ -65,7 +66,7 @@ public partial class BackgroundTaskService
         var t = ServerText.For(settings.Language);
         var title = t.T("comeback.title");
         var body = t.T("comeback.body");
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+        var payload = PushPayload.Build(title, body, PushDestination.Focus);
 
         _logger.LogInformation("Sende Comeback-Nudge '{Key}'", key);
 
@@ -173,7 +174,7 @@ public partial class BackgroundTaskService
             var delta = reportMonthHours - priorMonthHours;
             body = t.T("monthly.body", monthName, reportMonthHours, delta, reportMonth.Count, ectsEarned, ectsTotal);
         }
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title = t.T("monthly.title"), body });
+        var payload = PushPayload.Build(t.T("monthly.title"), body, PushDestination.Stats);
 
         _logger.LogInformation("Sende Monatsrückblick '{Key}'", key);
 

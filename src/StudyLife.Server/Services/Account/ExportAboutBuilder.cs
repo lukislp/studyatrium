@@ -146,7 +146,7 @@ internal static class ExportAboutText
     public const string RelayName = "StudyAtrium push relay and Apple Push Notification service";
     public const string RelayReceives =
         "Each notification for the Apple devices listed in account.pushDevices. It goes through the StudyAtrium push relay: " +
-        "its title and text are end-to-end encrypted between this server and your device. This server can read them, because it " +
+        "its title, its text and the name of the page a tap opens (for example \"calendar\") are end-to-end encrypted between this server and your device. This server can read them, because it " +
         "writes them; apart from your device, nobody on the way can. The relay's operator (the publisher of StudyAtrium), its " +
         "providers Cloudflare and Amazon Web Services (AWS; the relay runs in the EU regions Frankfurt and Ireland, Cloudflare " +
         "is a global network) and Apple see metadata: when a notification is sent, its urgency, type and size (in steps of 256 " +

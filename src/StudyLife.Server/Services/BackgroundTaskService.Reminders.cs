@@ -4,6 +4,7 @@
 using Microsoft.EntityFrameworkCore;
 using StudyLife.Server.Data;
 using StudyLife.Server.Texts;
+using StudyLife.Server.Services.Push;
 
 namespace StudyLife.Server.Services;
 
@@ -126,7 +127,7 @@ public partial class BackgroundTaskService
             var title = BuildSessionReminderTitle(reminderAt, settings?.Language);
             resourceCountsByCourseId.TryGetValue(session.CourseId, out var resourceCount);
             var body = BuildSessionReminderBody(session.CourseName, session.Topic, session.StartTime, resourceCount, settings?.Language);
-            var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+            var payload = PushPayload.Build(title, body, PushDestination.Calendar);
 
             _logger.LogInformation("Sende Reminder '{Key}'", key);
 
@@ -198,7 +199,7 @@ public partial class BackgroundTaskService
                     _ => t.T("goal.title.days", reminderAt)
                 };
                 var body = t.T("goal.body", goal.CourseName, goal.TargetDate);
-                var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+                var payload = PushPayload.Build(title, body, PushDestination.Courses);
 
                 var results = await SendAlertAsync(client, subscriptions, payload, "Course goal push failed for subscription {SubscriptionId}");
 
@@ -254,7 +255,7 @@ public partial class BackgroundTaskService
         var t = ServerText.For(settings?.Language);
         var title = t.T("inactivity.title");
         var body = t.T("inactivity.body", daysSince);
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+        var payload = PushPayload.Build(title, body, PushDestination.Focus);
 
         var client = GetPushClient();
         bool dbChanged = false;
@@ -333,7 +334,7 @@ public partial class BackgroundTaskService
 
             var title = t.T("courseInactivity.title", lastCourseSession.CourseName);
             var body = t.T("courseInactivity.body", lastCourseSession.CourseName, daysSinceCourse);
-            var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+            var payload = PushPayload.Build(title, body, PushDestination.Courses);
 
             var results = await SendAlertAsync(client, subscriptions, payload, "Course inactivity push failed for subscription {SubscriptionId}");
 
