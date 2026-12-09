@@ -95,7 +95,7 @@ public class AboutSourceTests
     {
         var link = AboutSource.Resolve(AboutSource.AppRepository, "1.9.5");
 
-        Assert.Equal("https://github.com/lukislp/studylife-app/tree/v1.9.5", link.Url);
+        Assert.Equal("https://github.com/lukislp/studyatrium-app/tree/v1.9.5", link.Url);
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public class AboutSourceTests
 
         Assert.Equal([AboutBuildKind.Server, AboutBuildKind.App], rows.Select(r => r.Kind));
         Assert.Equal("1.9.5", rows[1].Version);
-        Assert.Equal("https://github.com/lukislp/studylife-app/tree/v1.9.5", rows[1].Source.Url);
+        Assert.Equal("https://github.com/lukislp/studyatrium-app/tree/v1.9.5", rows[1].Source.Url);
     }
 
     [Fact]
@@ -385,7 +385,7 @@ public class SetupAboutCardTests : BunitContext
         var cut = RenderCard(Server(), platform);
 
         cut.WaitForAssertion(() => Assert.Contains("v1.9.5", cut.Markup));
-        Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "https://github.com/lukislp/studylife-app/tree/v1.9.5");
+        Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "https://github.com/lukislp/studyatrium-app/tree/v1.9.5");
     }
 
     [Fact]

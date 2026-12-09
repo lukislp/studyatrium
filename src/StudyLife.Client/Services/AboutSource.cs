@@ -53,7 +53,7 @@ public sealed record AboutBuild(AboutBuildKind Kind, string? Version, SourceLink
 public static class AboutSource
 {
     public const string ServerRepository = "https://github.com/lukislp/studyatrium";
-    public const string AppRepository = "https://github.com/lukislp/studylife-app";
+    public const string AppRepository = "https://github.com/lukislp/studyatrium-app";
 
     private static readonly Regex CommitHash =
         new("^[0-9a-fA-F]{7,40}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
