@@ -5,7 +5,7 @@
 
 /* === Calendar === */
 /* At least as tall as the page area (the grid fills what the toolbar leaves), and taller when the toolbar
-   and the grid's minimum height (.cal-outer) need more: the page then scrolls (base.css, .page-calendar). */
+   and the grid's minimum height (.cal-outer, 12rem) need more: the page then scrolls (base.css, .page-calendar). */
 .calendar-page { padding: 1rem 0 1rem 1.5rem; min-height: 100%; flex-shrink: 0; display: flex; flex-direction: column; box-sizing: border-box; }
 
 /* The hour column: wide enough for "23:00" at every text size (the labels are rem sized). */
@@ -119,12 +119,14 @@
 
 /* Outer wrapper: horizontal AND vertical scroll — a single scrollbar all the way on the right */
 .cal-outer {
-    /* Fills the height the toolbar leaves (a 0px basis, not 0%, so it also works while the page grows),
-       but never less than 60 % of the window: a toolbar that grows with the text cannot squeeze the grid
-       to nothing, the page scrolls instead. */
+    /* Fills the height the toolbar leaves (a 0px basis, not 0%, so it also works while the page grows). The
+       minimum is 12rem (at most 60 % of the window): a toolbar that grows with the text cannot squeeze the grid
+       to nothing, the page scrolls instead. It is in rem so it grows with the text size, and it is small enough
+       that at the normal text size the toolbar and the grid fit even a 375x667 phone: the page then does not
+       scroll, only the grid does (a 60dvh minimum made every phone page scroll as a whole). */
     flex: 1 1 0px;
     overflow: auto;
-    min-height: 60dvh;
+    min-height: min(60dvh, 12rem);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--bg2);

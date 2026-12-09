@@ -67,7 +67,8 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
       expect(clipped, 'ancestors of the calendar grid that clip it').toEqual([]);
       // The grid keeps a usable height of its own however tall the toolbar above it grows.
       const grid = await page.locator('.cal-outer').boundingBox();
-      expect(grid.height).toBeGreaterThanOrEqual(viewport.height * 0.4);
+      // (calendar.css: at least 12rem, 360px at this scale, so the grid also fits beside the toolbar at normal text size.)
+      expect(grid.height).toBeGreaterThanOrEqual(12 * 15 * SCALE - 1);
       // The first and the last hour can be scrolled into view.
       for (const label of [page.locator('.cal-hours .hour-label').first(), page.locator('.cal-hours .hour-label').last()]) {
         await label.scrollIntoViewIfNeeded();
