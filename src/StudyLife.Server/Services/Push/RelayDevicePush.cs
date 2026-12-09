@@ -145,7 +145,7 @@ public sealed class RelayDevicePush : IRelayDevicePush, IDisposable
             {
                 using var contentKey = ContentKey.Create(target.ContentKeyId, target.ContentKey.Span);
                 var (title, body) = RelayAlertText.Fit(alert);
-                request = client.CreateAlert(ticket, contentKey, new AlertContent(title, body),
+                request = client.CreateAlert(ticket, contentKey, new AlertContent(title, body, alert.Destination),
                     new Delivery(Urgency.Normal, AlertTtlSeconds));
             }
             catch (ArgumentException ex)

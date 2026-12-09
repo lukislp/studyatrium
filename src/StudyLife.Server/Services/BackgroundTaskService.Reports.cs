@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using StudyLife.Server.Data;
 using StudyLife.Server.Texts;
 using StudyLife.Shared;
+using StudyLife.Server.Services.Push;
 
 namespace StudyLife.Server.Services;
 
@@ -116,7 +117,7 @@ public partial class BackgroundTaskService
         {
             if (!await TryClaimReminderAsync(db, key, now)) continue;
 
-            var payload = System.Text.Json.JsonSerializer.Serialize(new { title = t.T("achievement.title"), body });
+            var payload = PushPayload.Build(t.T("achievement.title"), body, PushDestination.Stats);
 
             _logger.LogInformation("Sende Achievement-Push '{Key}'", key);
 
@@ -208,7 +209,7 @@ public partial class BackgroundTaskService
             var delta = thisWeekHours - lastWeekHours;
             body = t.T("weekly.body", thisWeekHours, delta, streak, topCourse);
         }
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title = t.T("weekly.title"), body });
+        var payload = PushPayload.Build(t.T("weekly.title"), body, PushDestination.Stats);
 
         _logger.LogInformation("Sende Wochenrückblick '{Key}'", key);
 

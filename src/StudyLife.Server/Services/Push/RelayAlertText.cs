@@ -23,11 +23,21 @@ internal static class RelayAlertText
     /// <summary>Length of an envelope id: base64url of 16 bytes.</summary>
     private const int EnvelopeIdChars = 22;
 
-    /// <summary>The plaintext around the two texts: <c>{"body":"","id":"","title":""}</c> plus the id.</summary>
+    /// <summary>The plaintext around the two texts: <c>{"body":"","id":"","title":""}</c> plus the id
+    /// (an alert with a destination adds <see cref="DestinationBytes"/> on top).</summary>
     internal static readonly int FrameBytes = "{\"body\":\"\",\"id\":\"\",\"title\":\"\"}".Length + EnvelopeIdChars;
 
-    /// <summary>What title and body may use together, counted as <see cref="EncodedLength"/>.</summary>
+    /// <summary>What title and body may use together when the alert has no destination, counted as
+    /// <see cref="EncodedLength"/>.</summary>
     internal static readonly int MaxTextBytes = MaxPlaintextBytes - FrameBytes;
+
+    /// <summary>What a destination adds to the plaintext: the member <c>,"dest":""</c> plus the name
+    /// (a name is a-z, 0-9 and "-", one byte each, never escaped).</summary>
+    internal static int DestinationBytes(string? destination)
+        => destination is null ? 0 : ",\"dest\":\"\"".Length + destination.Length;
+
+    /// <summary>What title and body may use together for an alert with this destination.</summary>
+    internal static int MaxTextBytesFor(string? destination) => MaxTextBytes - DestinationBytes(destination);
 
     private const string Ellipsis = "…";
     private const int EllipsisBytes = 3;
@@ -42,8 +52,9 @@ internal static class RelayAlertText
         var title = PushAlertText.Truncate(WellFormed(alert.Title), PushAlertText.MaxTitleLength);
         var body = PushAlertText.Truncate(WellFormed(alert.Body), PushAlertText.MaxBodyLength);
 
-        if (EncodedLength(title) > MaxTextBytes) title = CutToBytes(title, MaxTextBytes);
-        var left = MaxTextBytes - EncodedLength(title);
+        var max = MaxTextBytesFor(alert.Destination);
+        if (EncodedLength(title) > max) title = CutToBytes(title, max);
+        var left = max - EncodedLength(title);
         if (EncodedLength(body) > left) body = CutToBytes(body, left);
         return (title, body);
     }

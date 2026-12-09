@@ -114,8 +114,8 @@ internal sealed class RelayPushHarness : IDisposable
     public RelayDeviceTarget Target => new(Ticket, Key, KeyId);
 
     public Task<DeliveryOutcome> SendAsync(string title = "Session starts in 5 minutes", string body = "Linear Algebra, 14:00",
-        CancellationToken cancellationToken = default)
-        => Push.SendAlertAsync(Target, new PushAlert(title, body), cancellationToken);
+        CancellationToken cancellationToken = default, string? destination = null)
+        => Push.SendAlertAsync(Target, new PushAlert(title, body, destination), cancellationToken);
 
     /// <summary>The envelope as the relay would read it.</summary>
     public static JsonElement Body(SignedEnvelope envelope) => JsonDocument.Parse(envelope.Body).RootElement;
@@ -442,10 +442,19 @@ public class RelayDevicePushTests
     [InlineData("empty")]
     public async Task WorstCaseText_IsNeverRefusedByTheLibrary_AndNeverCutInsideACharacter(string worstCase)
     {
+        // Without a destination, and with the longest one (32 characters): the text gives way for it.
+        foreach (var destination in new string?[] { null, LongestDestination })
+            await AssertWorstCaseFits(worstCase, destination);
+    }
+
+    private const string LongestDestination = "a2345678901234567890123456789012";
+
+    private static async Task AssertWorstCaseFits(string worstCase, string? destination)
+    {
         var (title, body) = WorstCase(worstCase);
         using var harness = new RelayPushHarness();
 
-        var outcome = await harness.SendAsync(title, body);
+        var outcome = await harness.SendAsync(title, body, destination: destination);
 
         // Delivered means the library built, encrypted and signed it: no refusal, no log entry.
         Assert.Equal(DeliveryOutcome.Delivered, outcome);
@@ -457,9 +466,10 @@ public class RelayDevicePushTests
 
         var decrypted = harness.Decrypt(envelope);
         Assert.NotNull(decrypted);
-        var (fitTitle, fitBody) = RelayAlertText.Fit(new PushAlert(title, body));
+        var (fitTitle, fitBody) = RelayAlertText.Fit(new PushAlert(title, body, destination));
         Assert.Equal(fitTitle, decrypted!.Title);
         Assert.Equal(fitBody, decrypted.Body);
+        Assert.Equal(destination, decrypted.Destination);
         foreach (var text in new[] { decrypted.Title!, decrypted.Body! })
         {
             // Well-formed: every surrogate has its partner, so nothing was cut inside a pair
@@ -752,6 +762,31 @@ public class RelayAlertTextTests
         // {"body":"","id":"<22 characters>","title":""}
         Assert.Equal(52, RelayAlertText.FrameBytes);
         Assert.Equal(2508, RelayAlertText.MaxTextBytes);
+    }
+
+    [Fact]
+    public void ADestination_TakesItsMemberOutOfTheTextBudget()
+    {
+        // ,"dest":"<name>": 10 bytes of syntax plus the name (a-z, 0-9, "-": one byte, never escaped).
+        Assert.Equal(0, RelayAlertText.DestinationBytes(null));
+        Assert.Equal(10 + 8, RelayAlertText.DestinationBytes("calendar"));
+        Assert.Equal(10 + 32, RelayAlertText.DestinationBytes(new string('a', 32)));
+        Assert.Equal(2508, RelayAlertText.MaxTextBytesFor(null));
+        Assert.Equal(2508 - 42, RelayAlertText.MaxTextBytesFor(new string('a', 32)));
+    }
+
+    [Fact]
+    public void TextFullOfControlCharacters_FitsWithTheLongestDestination()
+    {
+        var destination = new string('a', 32);
+        var alert = new PushAlert(new string('\u0001', 100), new string('\u0001', 500), destination);
+
+        var (title, body) = RelayAlertText.Fit(alert);
+
+        var plaintext = RelayAlertText.FrameBytes + RelayAlertText.DestinationBytes(destination)
+            + RelayAlertText.EncodedLength(title) + RelayAlertText.EncodedLength(body);
+        Assert.InRange(plaintext, RelayAlertText.MaxPlaintextBytes - 5, RelayAlertText.MaxPlaintextBytes);
+        Assert.EndsWith("…", body);
     }
 
     [Theory]

@@ -11,27 +11,35 @@ public readonly record struct LiveActivityTarget(string Token);
 /// <summary>Visible text of a push: a lock-screen alert, or the audible part of a Live Activity
 /// update (without it an update changes the card silently, which is easy to miss while the app
 /// is closed).</summary>
-public sealed record PushAlert(string Title, string Body)
+/// <param name="Destination">The name of the page a tap opens (<see cref="PushDestination"/>), or null.</param>
+public sealed record PushAlert(string Title, string Body, string? Destination = null)
 {
     /// <summary>Reads the alert from the payload JSON the worker builds for Web Push
-    /// ({"title":...,"body":...}), so both channels share the payload construction. A missing
-    /// title falls back to the app name; a payload that is not JSON is shown raw as the body
-    /// instead of being discarded.</summary>
+    /// ({"title":...,"body":...,"dest":...}, see <see cref="PushPayload"/>), so both channels share
+    /// the payload construction. A missing title falls back to the app name; a payload that is not
+    /// JSON is shown raw as the body instead of being discarded. A destination that is missing,
+    /// not a string or not of the relay's syntax is ignored and the alert is sent without it.</summary>
     public static PushAlert FromPayloadJson(string payloadJson)
     {
         var title = "StudyAtrium";
         var body = "";
+        string? destination = null;
         try
         {
             using var doc = JsonDocument.Parse(payloadJson);
             if (doc.RootElement.TryGetProperty("title", out var t)) title = t.GetString() ?? title;
             if (doc.RootElement.TryGetProperty("body", out var b)) body = b.GetString() ?? "";
+            if (doc.RootElement.TryGetProperty("dest", out var d)
+                && d.ValueKind == JsonValueKind.String
+                && d.GetString() is { } name
+                && PushDestination.IsValid(name))
+                destination = name;
         }
         catch (JsonException)
         {
             body = payloadJson;
         }
-        return new PushAlert(title, body);
+        return new PushAlert(title, body, destination);
     }
 }
 

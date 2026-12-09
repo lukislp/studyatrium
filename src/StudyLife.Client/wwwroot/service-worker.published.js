@@ -140,18 +140,37 @@ self.addEventListener('push', event => {
         tag: 'studylife-session',
         renotify: true,
         requireInteraction: false,
-        data: data.url ? { url: data.url } : {}
+        // Only the destination NAME travels (never a URL); the click maps it through NOTIFICATION_ROUTES.
+        data: typeof data.dest === 'string' ? { dest: data.dest } : {}
     };
 
     event.waitUntil(self.registration.showNotification(title, options));
 });
 
+// The pages a tap on a notification may open, by the destination name the server sends
+// (PushDestination.cs; pinned equal in both workers by PushDestinationServiceWorkerTests). A name
+// that is not listed, or none, gives the plain behaviour: focus the app or open its start page.
+// Opening a page never starts anything.
+const NOTIFICATION_ROUTES = { calendar: '/calendar', focus: '/focus', courses: '/setup', stats: '/auswertung' };
+
 self.addEventListener('notificationclick', event => {
     event.notification.close();
+    const dest = event.notification.data && event.notification.data.dest;
+    const route = Object.prototype.hasOwnProperty.call(NOTIFICATION_ROUTES, dest) ? NOTIFICATION_ROUTES[dest] : null;
     event.waitUntil(
-        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
-            if (clients.length > 0) return clients[0].focus();
-            return self.clients.openWindow('/');
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
+            if (clients.length === 0) return self.clients.openWindow(route || '/');
+            const client = clients[0];
+            if (!route) return client.focus();
+            // The page has no worker-to-page navigation channel; WindowClient.navigate to the
+            // same-origin route is enough (a full load of that route inside the open window).
+            try {
+                const focused = await client.focus();
+                return await (focused || client).navigate(new URL(route, self.location.origin).href);
+            } catch {
+                // navigate() is refused for a window this worker does not control yet.
+                return self.clients.openWindow(route);
+            }
         })
     );
 });

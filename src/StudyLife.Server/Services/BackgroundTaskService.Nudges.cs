@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using StudyLife.Server.Data;
 using StudyLife.Server.Texts;
 using StudyLife.Shared;
+using StudyLife.Server.Services.Push;
 
 namespace StudyLife.Server.Services;
 
@@ -66,7 +67,7 @@ public partial class BackgroundTaskService
         var t = ServerText.For(settings.Language);
         var title = t.T("streakRisk.title");
         var body = t.T("streakRisk.body", streak);
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+        var payload = PushPayload.Build(title, body, PushDestination.Focus);
 
         _logger.LogInformation("Sende Streak-Risiko-Push '{Key}'", key);
 
@@ -126,7 +127,7 @@ public partial class BackgroundTaskService
         var t = ServerText.For(settings.Language);
         var title = t.T("weeklyGoal.title");
         var body = t.T("weeklyGoal.body", studiedHours, settings.WeeklyGoalMinHours);
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+        var payload = PushPayload.Build(title, body, PushDestination.Stats);
 
         _logger.LogInformation("Sende Wochenziel-Nudge '{Key}'", key);
 
@@ -229,7 +230,7 @@ public partial class BackgroundTaskService
 
             var title = t.T("almostDone.title");
             var body = t.T("almostDone.body", course.Name, (int)Math.Round(percent));
-            var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+            var payload = PushPayload.Build(title, body, PushDestination.Courses);
 
             _logger.LogInformation("Sende Fast-geschafft-Push '{Key}'", key);
 
@@ -300,7 +301,7 @@ public partial class BackgroundTaskService
         var title = t.T("bestTime.title");
         // % 24: the last bucket (22-23) ends at midnight, which a TimeOnly writes as 00:00.
         var body = t.T("bestTime.body", new TimeOnly(bucketStartHour, 0), new TimeOnly((bucketStartHour + 2) % 24, 0));
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+        var payload = PushPayload.Build(title, body, PushDestination.Focus);
 
         _logger.LogInformation("Sende Beste-Lernzeit-Push '{Key}'", key);
 
