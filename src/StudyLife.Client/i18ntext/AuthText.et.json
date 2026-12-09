@@ -77,6 +77,7 @@
   "RegisterClosed": "Registreerimine on praegu suletud.",
   "RegisterInviteRequiredHint": "Registreerimiseks on vaja kutselinki. Kasuta linki, mille said.",
   "RegisterInviteInvalid": "See kutselink on kehtetu, aegunud või juba kasutatud.",
+  "RegisterDeviceBoundRequired": "See server aktsepteerib ainult pääsuvõtmeid, mis on salvestatud turvavõtmele või seotud selle seadmega. Kasuta riistvaralist turvavõtit.",
   "PasskeysRevokeOthers": "Logi välja kõigist teistest seadmetest",
   "PasskeysRevokeOthersDone": "Kõik teised seadmed on välja logitud."
 }

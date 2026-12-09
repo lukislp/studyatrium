@@ -77,6 +77,7 @@
   "RegisterClosed": "Tá an clárú dúnta faoi láthair.",
   "RegisterInviteRequiredHint": "Tá nasc cuiridh ag teastáil chun clárú. Bain úsáid as an nasc a fuair tú.",
   "RegisterInviteInvalid": "Tá an nasc cuiridh seo neamhbhailí, imithe in éag, nó úsáidte cheana.",
+  "RegisterDeviceBoundRequired": "Ní ghlacann an freastalaí seo ach le heochracha pas atá stóráilte ar eochair slándála nó faoi cheangal leis an ngléas seo. Úsáid eochair slándála crua-earraí.",
   "PasskeysRevokeOthers": "Logáil amach ar gach gléas eile",
   "PasskeysRevokeOthersDone": "Logáladh amach gach gléas eile."
 }

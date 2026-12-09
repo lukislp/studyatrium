@@ -77,6 +77,7 @@
   "RegisterClosed": "Înregistrarea este momentan închisă.",
   "RegisterInviteRequiredHint": "Este necesar un link de invitație pentru înregistrare. Folosește linkul primit.",
   "RegisterInviteInvalid": "Acest link de invitație este invalid, expirat sau deja folosit.",
+  "RegisterDeviceBoundRequired": "Acest server acceptă doar chei de acces stocate pe o cheie de securitate sau legate de acest dispozitiv. Folosește o cheie de securitate hardware.",
   "PasskeysRevokeOthers": "Deconectare de pe toate celelalte dispozitive",
   "PasskeysRevokeOthersDone": "Toate celelalte dispozitive au fost deconectate."
 }

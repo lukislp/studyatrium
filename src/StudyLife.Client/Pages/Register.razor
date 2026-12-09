@@ -200,6 +200,7 @@
     {
         "invite_invalid" => T.RegisterInviteInvalid ?? T.RegisterFailed,
         "invite_required" => T.RegisterInviteRequiredHint ?? T.RegisterFailed,
+        RegistrationGateReasons.DeviceBoundRequired => T.RegisterDeviceBoundRequired ?? T.RegisterFailed,
         _ => T.RegisterClosed ?? T.RegisterFailed,
     };
 

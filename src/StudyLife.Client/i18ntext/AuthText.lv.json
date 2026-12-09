@@ -77,6 +77,7 @@
   "RegisterClosed": "Reģistrācija pašlaik ir slēgta.",
   "RegisterInviteRequiredHint": "Reģistrācijai nepieciešama uzaicinājuma saite. Izmanto saņemto saiti.",
   "RegisterInviteInvalid": "Šī uzaicinājuma saite nav derīga, ir beigusies vai jau izmantota.",
+  "RegisterDeviceBoundRequired": "Šis serveris pieņem tikai piekļuves atslēgas, kas glabājas drošības atslēgā vai ir piesaistītas šai ierīcei. Izmantojiet aparatūras drošības atslēgu.",
   "PasskeysRevokeOthers": "Izrakstīties visās citās ierīcēs",
   "PasskeysRevokeOthersDone": "Visas citas ierīces ir izrakstītas."
 }

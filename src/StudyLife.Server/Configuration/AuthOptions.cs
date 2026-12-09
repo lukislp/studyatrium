@@ -123,3 +123,17 @@ public sealed class PasswordSignInOptions
 
     public bool Enabled { get; set; } = true;
 }
+
+/// <summary>
+/// Operator policy for NEW passkey registrations (env form <c>Passkeys__RequireDeviceBound=true</c>).
+/// When on, a credential that is backup eligible (synced: iCloud Keychain, Google Password Manager,
+/// password managers ...) is refused at registration with reason <c>device_bound_required</c>;
+/// security keys and non-syncing platform authenticators pass. Existing passkeys keep working and
+/// sign-in is unchanged. Off by default. Not an attestation: the BE flag is self-reported.
+/// </summary>
+public sealed class PasskeyOptions
+{
+    public const string SectionName = "Passkeys";
+
+    public bool RequireDeviceBound { get; set; }
+}

@@ -77,6 +77,7 @@
   "RegisterClosed": "Registratie is momenteel gesloten.",
   "RegisterInviteRequiredHint": "Er is een uitnodigingslink nodig om je te registreren. Gebruik de link die je hebt gekregen.",
   "RegisterInviteInvalid": "Deze uitnodigingslink is ongeldig, verlopen of al gebruikt.",
+  "RegisterDeviceBoundRequired": "Deze server accepteert alleen passkeys die op een beveiligingssleutel zijn opgeslagen of aan dit apparaat zijn gebonden. Gebruik een hardwarematige beveiligingssleutel.",
   "PasskeysRevokeOthers": "Afmelden op alle andere apparaten",
   "PasskeysRevokeOthersDone": "Alle andere apparaten zijn afgemeld."
 }

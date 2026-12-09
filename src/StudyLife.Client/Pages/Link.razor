@@ -129,6 +129,7 @@
             };
             var complete = await Http.PostAsync("api/auth/register/complete",
                 new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"));
+            if (await PasskeyRegistrationRefusal.IsDeviceBoundRequiredAsync(complete)) { _error = T.RegisterDeviceBoundRequired ?? T.LinkConnectFailed; return; }
             if (!complete.IsSuccessStatusCode) { _error = T.LinkInvalidCode; return; }
 
             // No token in the response (Pending=true always on this path) - this device

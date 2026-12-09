@@ -48,6 +48,7 @@ public static class StudyLifeOptionsRegistration
         services.AddOptions<ConsentOptions>().BindConfiguration(ConsentOptions.SectionName);
         services.AddOptions<RegistrationOptions>().BindConfiguration(RegistrationOptions.SectionName);
         services.AddOptions<PasswordSignInOptions>().BindConfiguration(PasswordSignInOptions.SectionName);
+        services.AddOptions<PasskeyOptions>().BindConfiguration(PasskeyOptions.SectionName);
         services.AddOptions<VapidOptions>().BindConfiguration(VapidOptions.SectionName);
         services.AddOptions<StudyLifeAiOptions>().BindConfiguration(StudyLifeAiOptions.SectionName);
         services.AddOptions<StudyLifeWebhooksOptions>().BindConfiguration(StudyLifeWebhooksOptions.SectionName);

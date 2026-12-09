@@ -77,6 +77,7 @@
   "RegisterClosed": "Rekisteröityminen on tällä hetkellä suljettu.",
   "RegisterInviteRequiredHint": "Rekisteröitymiseen tarvitaan kutsulinkki. Käytä linkkiä, jonka sait.",
   "RegisterInviteInvalid": "Tämä kutsulinkki on virheellinen, vanhentunut tai jo käytetty.",
+  "RegisterDeviceBoundRequired": "Tämä palvelin hyväksyy vain pääsyavaimet, jotka on tallennettu suojausavaimeen tai sidottu tähän laitteeseen. Käytä laitteistopohjaista suojausavainta.",
   "PasskeysRevokeOthers": "Kirjaudu ulos kaikilta muilta laitteilta",
   "PasskeysRevokeOthersDone": "Kaikki muut laitteet on kirjattu ulos."
 }
