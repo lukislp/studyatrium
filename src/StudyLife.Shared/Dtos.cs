@@ -153,6 +153,21 @@ public class UserSettingsDto
     public bool? TelemetryConsent { get; set; }
 }
 
+/// <summary>
+/// Response of GET /api/settings/reminders: just the two settings a reminder add-on needs to
+/// honour the user's own lead times, deliberately NOT the full <see cref="UserSettingsDto"/>
+/// (which also carries e.g. the study plan and consent state). Both values are the stored ones,
+/// exactly as in <see cref="UserSettingsDto"/>.
+/// </summary>
+public class ReminderSettingsDto
+{
+    /// <summary>Comma-separated minutes before session start, e.g. "60,15" - the raw stored string
+    /// (see <see cref="UserSettingsDto.SessionReminderMinutes"/>), not parsed.</summary>
+    public string SessionReminderMinutes { get; set; } = "";
+    /// <summary>Whether the user wants session reminders at all.</summary>
+    public bool SessionRemindersEnabled { get; set; }
+}
+
 /// <summary>Body of PUT /api/settings/telemetry-consent: the user's answer to the telemetry
 /// question. A missing field is a 400, never read as "no".</summary>
 public class SetTelemetryConsentRequest
