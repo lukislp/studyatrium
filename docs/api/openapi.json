@@ -4459,6 +4459,35 @@
         }
       }
     },
+    "/api/settings/reminders": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/language": {
       "put": {
         "tags": [
@@ -10915,6 +10944,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ReminderSettingsDto": {
+        "required": [
+          "sessionReminderMinutes",
+          "sessionRemindersEnabled"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionReminderMinutes": {
+            "type": "string"
+          },
+          "sessionRemindersEnabled": {
+            "type": "boolean"
           }
         }
       },

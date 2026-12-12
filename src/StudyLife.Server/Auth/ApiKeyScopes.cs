@@ -284,6 +284,11 @@ public static class ApiKeyScopes
         // unlock state), no study data beyond what the summary already implies. Needed by
         // studylife-display's achievements layout, which connects as a dynamic client.
         new("Metrics", "GetAchievements"),
+        // Settings.Get stays out (it exposes every setting, incl. the progress-share state); this
+        // is its narrow replacement: read-only, exactly two non-sensitive fields (the session
+        // reminder lead times and their on/off switch), so a reminder add-on can honour the
+        // user's own settings instead of a hardcoded schedule.
+        new("Settings", "GetReminders"),
         new("WebhooksProxy", "List"),
         new("WebhooksProxy", "Create"),
         new("WebhooksProxy", "Delete"),

@@ -35,6 +35,7 @@ public static class MarketplaceScopeLabels
         ["StudyPrograms.Get"] = "Read a study programme's detail",
         ["Metrics.GetSummary"] = "Read metrics summary",
         ["Metrics.GetAchievements"] = "Read achievements",
+        ["Settings.GetReminders"] = "Read your session reminder times",
         ["WebhooksProxy.List"] = "List webhook registrations",
         ["WebhooksProxy.Create"] = "Create webhook registrations",
         ["WebhooksProxy.Delete"] = "Delete webhook registrations",
