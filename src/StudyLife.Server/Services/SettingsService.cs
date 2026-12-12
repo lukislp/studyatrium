@@ -27,6 +27,10 @@ public interface ISettingsService
     /// factory behind GET /api/settings. Deliberately does NOT create a row.</summary>
     Task<UserSettingsDto> LoadAsync();
 
+    /// <summary>The narrow projection behind GET /api/settings/reminders - the cache factory for
+    /// it. Same row and same defaults as <see cref="LoadAsync"/>, so the two never disagree.</summary>
+    Task<ReminderSettingsDto> LoadReminderSettingsAsync();
+
     /// <summary>Full-row upsert. <see cref="ServiceOutcome.Conflict"/> carries the CURRENT row
     /// so the caller can rebase - see UserSettingsDto.Version for why the precondition is
     /// optional.</summary>
@@ -60,6 +64,16 @@ public class SettingsService(
         var entity = await db.Settings.AsNoTracking().FirstOrDefaultAsync()
             ?? new UserSettingsEntity();
         return ToDto(entity);
+    }
+
+    public async Task<ReminderSettingsDto> LoadReminderSettingsAsync()
+    {
+        var settings = await LoadAsync();
+        return new ReminderSettingsDto
+        {
+            SessionReminderMinutes = settings.SessionReminderMinutes,
+            SessionRemindersEnabled = settings.SessionRemindersEnabled,
+        };
     }
 
     public async Task<ServiceResult<UserSettingsDto>> SaveAsync(UserSettingsDto dto)

@@ -51,6 +51,17 @@ public class SettingsController : ControllerBase
         return result;
     }
 
+    /// <summary>
+    /// Read-only: only the user's session reminder lead times and on/off switch, for add-ons that
+    /// send their own reminders (Settings.GetReminders, see ApiKeyScopes.PubliclyGrantable). A
+    /// separate cache entry under the same per-user version key as Get, so every settings write
+    /// invalidates it too - and it never holds the share token, which stays out of this DTO.
+    /// </summary>
+    [HttpGet("reminders")]
+    public async Task<ActionResult<ReminderSettingsDto>> GetReminders() =>
+        await _cache.GetOrSetAsync(this, $"reminders:{await _settings.CacheKeyAsync()}", SettingsService.CacheTtl,
+            _settings.LoadReminderSettingsAsync);
+
     [HttpPut]
     public async Task<ActionResult<UserSettingsDto>> Save(UserSettingsDto dto)
     {
