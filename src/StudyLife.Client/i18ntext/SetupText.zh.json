@@ -176,6 +176,7 @@
   "ConfirmDeleteProgramYes": "是，删除",
   "DismissBuiltInProgramButton": "隐藏默认学习项目",
   "ConfirmDismissBuiltInProgramQuestion": "确定永久隐藏内置学习项目？它不会再出现在项目切换器里。",
+  "ConfirmDismissBuiltInProgramYes": "是，隐藏",
   "DismissBuiltInProgramError": "无法隐藏——请先添加你自己的学习项目。",
   "HomeAssistantHeading": "Home Assistant 配对",
   "HomeAssistantDesc": "生成一个专用于 Home Assistant（及类似集成）的个人长期 API 密钥。它不会轮换、不会过期——在你于此处重新生成或撤销之前一直有效。请像对待密码一样保管它。",

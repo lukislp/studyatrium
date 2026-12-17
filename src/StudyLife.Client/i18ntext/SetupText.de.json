@@ -176,6 +176,7 @@
   "ConfirmDeleteProgramYes": "Ja, löschen",
   "DismissBuiltInProgramButton": "Standard-Studiengang ausblenden",
   "ConfirmDismissBuiltInProgramQuestion": "Den eingebauten Studiengang wirklich dauerhaft ausblenden? Er erscheint dann nicht mehr in deiner Auswahl.",
+  "ConfirmDismissBuiltInProgramYes": "Ja, ausblenden",
   "DismissBuiltInProgramError": "Konnte nicht ausgeblendet werden – lege zuerst einen eigenen Studiengang an.",
   "HomeAssistantHeading": "Home-Assistant-Kopplung",
   "HomeAssistantDesc": "Erzeuge einen persönlichen, langlebigen API-Key für Home Assistant (und ähnliche Integrationen). Er rotiert nie und läuft nicht ab — er gilt, bis du ihn hier neu generierst oder widerrufst. Behandle ihn wie ein Passwort.",

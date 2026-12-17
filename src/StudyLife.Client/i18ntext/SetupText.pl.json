@@ -176,6 +176,7 @@
   "ConfirmDeleteProgramYes": "Tak, usuń",
   "DismissBuiltInProgramButton": "Ukryj domyślny program",
   "ConfirmDismissBuiltInProgramQuestion": "Czy na pewno trwale ukryć wbudowany program? Nie pojawi się już w przełączniku.",
+  "ConfirmDismissBuiltInProgramYes": "Tak, ukryj",
   "DismissBuiltInProgramError": "Nie udało się ukryć – najpierw dodaj własny program studiów.",
   "HomeAssistantHeading": "Parowanie z Home Assistant",
   "HomeAssistantDesc": "Wygeneruj osobisty, długoterminowy klucz API dla Home Assistant (i podobnych integracji). Nigdy nie rotuje ani nie wygasa — obowiązuje, dopóki nie wygenerujesz go tutaj ponownie lub nie unieważnisz. Traktuj go jak hasło.",

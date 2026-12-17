@@ -176,6 +176,7 @@
   "ConfirmDeleteProgramYes": "Ναι, διαγραφή",
   "DismissBuiltInProgramButton": "Απόκρυψη προεπιλεγμένου προγράμματος",
   "ConfirmDismissBuiltInProgramQuestion": "Θέλετε πραγματικά να αποκρύψετε οριστικά το ενσωματωμένο πρόγραμμα; Δεν θα εμφανίζεται ξανά στον επιλογέα σας.",
+  "ConfirmDismissBuiltInProgramYes": "Ναι, απόκρυψη",
   "DismissBuiltInProgramError": "Δεν ήταν δυνατή η απόκρυψη – προσθέστε πρώτα το δικό σας πρόγραμμα σπουδών.",
   "HomeAssistantHeading": "Σύζευξη με το Home Assistant",
   "HomeAssistantDesc": "Δημιουργήστε ένα προσωπικό κλειδί API μακράς διάρκειας για το Home Assistant (και παρόμοιες ενσωματώσεις). Δεν εναλλάσσεται ποτέ και δεν λήγει — ισχύει μέχρι να δημιουργήσετε εδώ νέο ή να το ανακαλέσετε. Χειριστείτε το σαν κωδικό πρόσβασης.",

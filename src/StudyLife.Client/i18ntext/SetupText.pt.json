@@ -176,6 +176,7 @@
   "ConfirmDeleteProgramYes": "Sim, eliminar",
   "DismissBuiltInProgramButton": "Ocultar programa padrão",
   "ConfirmDismissBuiltInProgramQuestion": "Ocultar mesmo definitivamente o programa integrado? Ele deixará de aparecer no seu seletor.",
+  "ConfirmDismissBuiltInProgramYes": "Sim, ocultar",
   "DismissBuiltInProgramError": "Não foi possível ocultar – adicione primeiro o seu próprio programa.",
   "HomeAssistantHeading": "Emparelhamento com o Home Assistant",
   "HomeAssistantDesc": "Gere uma chave de API pessoal e de longa duração para o Home Assistant (e integrações semelhantes). Nunca roda nem expira — permanece válida até a regenerar ou revogar aqui. Trate-a como uma palavra-passe.",
