@@ -40,6 +40,7 @@ public interface ISettingsService
     Task<ServiceResult<UserSettingsDto>> DisableProgressShareAsync();
     Task<ServiceResult<UserSettingsDto>> RegenerateProgressShareTokenAsync();
     Task<ServiceResult<UserSettingsDto>> DismissBuiltInProgramAsync();
+    Task<ServiceResult<UserSettingsDto>> RestoreBuiltInProgramAsync();
 
     /// <summary>Stores the UI language the client reports (the language of the server's own
     /// push texts). Invalid for anything outside <see cref="SupportedLanguages.Codes"/>.</summary>
@@ -253,6 +254,24 @@ public class SettingsService(
         entity.ActiveStudyProgramId ??= oldestOwnProgramId;
         await db.SaveChangesAsync();
         await settingsCacheVersion.BumpAsync(currentUser.AuthUserId);
+        return ServiceResult<UserSettingsDto>.Success(ToDto(entity));
+    }
+
+    /// <summary>
+    /// Undoes <see cref="DismissBuiltInProgramAsync"/>: the built-in programme is listed in the
+    /// switcher again. Idempotent (restoring a programme that is not hidden changes nothing) and
+    /// deliberately leaves <c>ActiveStudyProgramId</c> alone - showing the default again must not
+    /// switch the user away from the programme they work in.
+    /// </summary>
+    public async Task<ServiceResult<UserSettingsDto>> RestoreBuiltInProgramAsync()
+    {
+        var entity = await db.Settings.GetOrCreateAsync(db);
+        if (entity.BuiltInProgramDismissed)
+        {
+            entity.BuiltInProgramDismissed = false;
+            await db.SaveChangesAsync();
+            await settingsCacheVersion.BumpAsync(currentUser.AuthUserId);
+        }
         return ServiceResult<UserSettingsDto>.Success(ToDto(entity));
     }
 

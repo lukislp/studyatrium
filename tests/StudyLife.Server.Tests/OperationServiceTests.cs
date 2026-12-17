@@ -200,6 +200,39 @@ public class SettingsServiceDismissBuiltInProgramTests : IClassFixture<CustomWeb
             (programs, _) => programs.GetSummariesAsync());
         Assert.DoesNotContain(summaries, s => s.IsBuiltIn);
     }
+
+    [Fact]
+    public async Task RestoreBuiltInProgramAsync_ClearsTheFlag_KeepsTheActiveProgram_AndIsIdempotent()
+    {
+        var created = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult<StudyProgramSummaryDto>>(
+            (programs, _) => programs.CreateAsync(new CreateStudyProgramRequestDto
+            {
+                Name = "Restore-Studiengang",
+                Courses = new List<CreateStudyProgramCourseDto>
+                {
+                    new() { Name = "Kurs", Semester = 1, Ects = 5, Topics = new List<string>() },
+                },
+            }));
+        var dismissed = await _factory.WithServiceAsync<ISettingsService, ServiceResult<UserSettingsDto>>(
+            (settings, _) => settings.DismissBuiltInProgramAsync());
+        Assert.True(dismissed.Value!.BuiltInProgramDismissed);
+        var activeBefore = dismissed.Value.ActiveStudyProgramId;
+        Assert.NotNull(activeBefore);
+
+        for (var i = 0; i < 2; i++) // second call: idempotent
+        {
+            var restored = await _factory.WithServiceAsync<ISettingsService, ServiceResult<UserSettingsDto>>(
+                (settings, _) => settings.RestoreBuiltInProgramAsync());
+            Assert.Equal(ServiceOutcome.Success, restored.Outcome);
+            Assert.False(restored.Value!.BuiltInProgramDismissed);
+            Assert.Equal(activeBefore, restored.Value.ActiveStudyProgramId);
+        }
+
+        var summaries = await _factory.WithServiceAsync<IStudyProgramService, List<StudyProgramSummaryDto>>(
+            (programs, _) => programs.GetSummariesAsync());
+        Assert.Contains(summaries, s => s.IsBuiltIn);
+        Assert.Contains(summaries, s => s.Id == created.Value!.Id);
+    }
 }
 
 public class ApiKeyServiceTests : IClassFixture<CustomWebApplicationFactory>

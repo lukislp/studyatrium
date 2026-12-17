@@ -107,7 +107,7 @@ public class UserSettingsDto
     /// </summary>
     public int? ActiveStudyProgramId { get; set; }
     /// <summary>Built-in study program hidden for this user? Read-only here - set only via
-    /// POST /api/settings/builtin-program/dismiss.</summary>
+    /// POST /api/settings/builtin-program/dismiss and .../restore.</summary>
     public bool BuiltInProgramDismissed { get; set; }
     /// <summary>
     /// The UI language the user's client last reported (a <see cref="SupportedLanguages.Codes"/>

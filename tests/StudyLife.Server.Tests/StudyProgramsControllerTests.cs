@@ -513,5 +513,22 @@ public class DismissBuiltInProgramTests : IClassFixture<CustomWebApplicationFact
         Assert.NotNull(second);
         var deleteWithSiblingResponse = await _client.DeleteAsync($"/api/studyprograms/{second!.Id}");
         Assert.Equal(HttpStatusCode.NoContent, deleteWithSiblingResponse.StatusCode);
+
+        // Hiding is reversible: restoring lists the built-in programme again, leaves the active
+        // programme alone and a repeated call changes nothing.
+        for (var i = 0; i < 2; i++)
+        {
+            var restoreResponse = await _client.PostAsync("/api/settings/builtin-program/restore", null);
+            Assert.Equal(HttpStatusCode.OK, restoreResponse.StatusCode);
+            var restored = await restoreResponse.Content.ReadFromJsonAsync<UserSettingsDto>();
+            Assert.False(restored!.BuiltInProgramDismissed);
+            Assert.Equal(created.Id, restored.ActiveStudyProgramId);
+        }
+        var settingsAfterRestore = await (await _client.GetAsync("/api/settings")).Content.ReadFromJsonAsync<UserSettingsDto>();
+        Assert.False(settingsAfterRestore!.BuiltInProgramDismissed);
+        var listAfterRestore = await (await _client.GetAsync("/api/studyprograms"))
+            .Content.ReadFromJsonAsync<List<StudyProgramSummaryDto>>();
+        Assert.Contains(listAfterRestore!, p => p.Id == null);
+        Assert.Contains(listAfterRestore!, p => p.Id == created.Id);
     }
 }

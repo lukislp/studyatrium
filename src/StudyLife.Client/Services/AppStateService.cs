@@ -1833,6 +1833,7 @@ public class AppStateService : IAsyncDisposable
         TelemetryConsent = d.TelemetryConsent,
         LastBackupDownloadAt = d.LastBackupDownloadAt,
         ActiveStudyProgramId = d.ActiveStudyProgramId,
+        BuiltInProgramDismissed = d.BuiltInProgramDismissed,
         Language = d.Language,
         ProgressShareEnabled = d.ProgressShareEnabled,
         ProgressShareToken = d.ProgressShareToken,
@@ -1878,6 +1879,7 @@ public class AppStateService : IAsyncDisposable
         TelemetryConsent = s.TelemetryConsent,
         LastBackupDownloadAt = s.LastBackupDownloadAt,
         ActiveStudyProgramId = s.ActiveStudyProgramId,
+        BuiltInProgramDismissed = s.BuiltInProgramDismissed, // read-only on the server (ignored by the PUT); kept so the poll hash matches
         Language = s.Language,
         ProgressShareEnabled = s.ProgressShareEnabled,
         ProgressShareToken = s.ProgressShareToken,

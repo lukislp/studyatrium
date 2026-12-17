@@ -1372,8 +1372,8 @@ The built-in study program ("Applied Artificial Intelligence", `CourseCatalog.Bu
 is the developer's own real degree, hardcoded as a shared fallback so a brand-new user never
 sees zero selectable programs (`Id == null`, no DB row, see `StudyProgramsController.
 LoadSummariesAsync`). For everyone else it's irrelevant example content they can't otherwise get
-rid of. `UserSettingsEntity.BuiltInProgramDismissed` (default `false`) lets a user hide it for
-good, but only through `SettingsService.DismissBuiltInProgramAsync`
+rid of. `UserSettingsEntity.BuiltInProgramDismissed` (default `false`) lets a user hide it
+(reversibly), but only through `SettingsService.DismissBuiltInProgramAsync`
 (`POST api/settings/builtin-program/dismiss`) — not the generic settings `PUT`, same
 dedicated-write-path pattern as `ProgressShareEnabled` — which refuses (400) unless the user
 already has at least one real (custom) `StudyProgramEntity`, and reassigns `ActiveStudyProgramId`
@@ -1384,8 +1384,12 @@ these two guards mean every one of the ~10 call sites that read `ActiveStudyProg
 "resolve to the built-in catalog" (Dashboard/Stats/Report/Wrapped/Metrics/Progress controllers,
 `CourseResolver`, the three `BackgroundTaskService` nudge/report partials, `AppStateService.
 GetCoursesAsync`) needed no changes at all — once dismissed, that id is simply never null again.
-There is no way to bring it back once dismissed (deliberately not built - not asked for); the
-Setup UI (`Pages/Setup.razor`) only offers the hide action while the built-in program is the
+Hiding is reversible: `SettingsService.RestoreBuiltInProgramAsync`
+(`POST api/settings/builtin-program/restore`, session-only like dismiss: no API-key slot, not in
+`ApiKeyScopes.PubliclyGrantable`) clears the flag, is idempotent, bumps the settings cache version
+and leaves `ActiveStudyProgramId` untouched. The Setup UI (`Pages/Setup.razor`) offers the hide
+action (a neutral button, the dialog says it can be undone) only while the built-in program is the
 active selection and a real program already exists, mirroring the server guard for immediate
-feedback rather than relying on the 400 alone.
+feedback rather than relying on the 400 alone; while the flag is set it shows a "Show default
+programme" button next to the switcher instead.
 
