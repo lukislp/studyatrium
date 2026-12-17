@@ -23,6 +23,19 @@ public enum StudyProgramSaveOutcome
 
 public sealed record StudyProgramSaveResult(StudyProgramSaveOutcome Outcome, StudyProgramStructureDto? Structure = null);
 
+/// <summary>How an immediate action on one saved course (archive, restore, delete) ended.</summary>
+public enum StudyProgramCourseActionOutcome
+{
+    /// <summary>Done; <see cref="StudyProgramCourseActionResult.Structure"/> is the programme as it is now.</summary>
+    Done,
+    /// <summary>The server refused (400/404): e.g. the course is gone, or it is the programme's last one.</summary>
+    Rejected,
+    /// <summary>No answer (offline, server error).</summary>
+    Failed,
+}
+
+public sealed record StudyProgramCourseActionResult(StudyProgramCourseActionOutcome Outcome, StudyProgramStructureDto? Structure = null);
+
 /// <summary>
 /// The programme editor's two calls (<c>GET api/studyprograms/{id}/structure</c>, <c>PUT
 /// api/studyprograms/{id}</c>) and what the rest of the app has to learn from a save. Not a DI
@@ -77,6 +90,60 @@ public sealed class StudyProgramEditService
         catch
         {
             return new(StudyProgramSaveOutcome.Failed);
+        }
+    }
+
+    /// <summary>What deleting the course would remove (counts per kind), or null when it can't be read.</summary>
+    public async Task<StudyProgramCourseImpactDto?> GetImpactAsync(int programId, int courseId)
+    {
+        try
+        {
+            return await _http.GetFromJsonAsync<StudyProgramCourseImpactDto>(CourseUrl(programId, courseId, "impact"), StudyLifeJson.Options);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Archives the course: it keeps its history and study time, but no longer counts for
+    /// ECTS, forecast or grade average and takes no new work.</summary>
+    public Task<StudyProgramCourseActionResult> ArchiveAsync(int programId, int courseId) =>
+        ActAsync(() => _http.PostAsync(CourseUrl(programId, courseId, "archive"), null), reloadSettings: false);
+
+    public Task<StudyProgramCourseActionResult> RestoreAsync(int programId, int courseId) =>
+        ActAsync(() => _http.PostAsync(CourseUrl(programId, courseId, "restore"), null), reloadSettings: false);
+
+    /// <summary>Deletes the course with everything that references it. The server also drops it from the
+    /// selected/completed course lists, so the settings are read again.</summary>
+    public Task<StudyProgramCourseActionResult> DeleteAsync(int programId, int courseId) =>
+        ActAsync(() => _http.DeleteAsync(CourseUrl(programId, courseId)), reloadSettings: true);
+
+    private static string CourseUrl(int programId, int courseId, string? action = null) =>
+        $"api/studyprograms/{programId}/courses/{courseId}" + (action == null ? "" : "/" + action);
+
+    // The three actions are written at once (no draft, no version precondition); what the rest of the
+    // app has to learn is the same as after a save.
+    private async Task<StudyProgramCourseActionResult> ActAsync(Func<Task<HttpResponseMessage>> send, bool reloadSettings)
+    {
+        try
+        {
+            var response = await send();
+            if (response.IsSuccessStatusCode)
+            {
+                var structure = await ReadStructureAsync(response);
+                if (structure == null) return new(StudyProgramCourseActionOutcome.Failed);
+                _state.NoteStudyProgramEdited(structure);
+                if (reloadSettings) await _state.FetchSettingsFromServerAsync();
+                return new(StudyProgramCourseActionOutcome.Done, structure);
+            }
+            return new(response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound
+                ? StudyProgramCourseActionOutcome.Rejected
+                : StudyProgramCourseActionOutcome.Failed);
+        }
+        catch
+        {
+            return new(StudyProgramCourseActionOutcome.Failed);
         }
     }
 

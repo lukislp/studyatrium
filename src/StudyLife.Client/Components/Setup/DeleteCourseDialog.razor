@@ -1,0 +1,87 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Shared
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The confirmation of deleting a saved course (opened from EditStudyProgramModal). Deleting takes
+   everything that references the course with it, so the dialog first says how much that is (the
+   counts of the impact preview, GET .../courses/{id}/impact) and offers the way that loses nothing,
+   archiving, next to the destructive one. Focus starts on Cancel, the safe answer; the danger
+   button is last and only enabled once the counts are known. The counts are text in a list, not a
+   colour, and the dialog is described by its explanation (aria-describedby). The dialog does not
+   call the server itself: the three callbacks are the three answers. *@
+
+<ModalDialog Open="true" Title="@string.Format(T.ProgramDeleteCourseTitle ?? "", CourseName)" OnClose="OnCancel" CloseOnBackdrop="false"
+             Class="program-delete-modal" DescribedBy="@_descriptionId" InitialFocus="() => _cancelButton" FocusKey="@(Impact == null)">
+    <div class="modal-body">
+        <div id="@_descriptionId" class="apm-delete-text">
+            @if (Impact == null)
+            {
+                <p role="status">@T.ProgramDeleteCourseLoading</p>
+            }
+            else if (Impact.Total == 0)
+            {
+                <p>@T.ProgramDeleteCourseEmpty</p>
+            }
+            else
+            {
+                <p>@T.ProgramDeleteCourseWarn</p>
+                <dl class="apm-impact">
+                    <dt>@T.ProgramImpactSessions</dt><dd>@Impact.Sessions</dd>
+                    <dt>@T.ProgramImpactNotes</dt><dd>@Impact.Notes</dd>
+                    <dt>@T.ProgramImpactGoal</dt><dd>@Impact.Goals</dd>
+                    <dt>@T.ProgramImpactTemplates</dt><dd>@Impact.SessionTemplates</dd>
+                    <dt>@T.ProgramImpactResources</dt><dd>@Impact.Resources</dd>
+                </dl>
+            }
+            @if (IsLastCourse)
+            {
+                <p>@T.ProgramDeleteCourseLastHint</p>
+            }
+        </div>
+        @if (Failed)
+        {
+            <FormMessage Class="apm-error" Text="@T.ProgramCourseActionFailed" />
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn-secondary" @ref="_cancelButton" @onclick="OnCancel">@T.ProgramCancelButton</button>
+        <button type="button" class="btn-secondary" disabled="@(Busy || Impact == null)" @onclick="OnArchive">@T.ProgramDeleteArchiveInstead</button>
+        <button type="button" class="btn-danger" disabled="@(Busy || Impact == null || IsLastCourse)" @onclick="OnDelete">
+            @(Impact is { Total: 0 } ? T.ProgramDeleteCourseOnly : T.ProgramDeleteWithData)
+        </button>
+    </div>
+</ModalDialog>
+
+@code {
+    private static int _nextId;
+
+    [Parameter, EditorRequired] public string CourseName { get; set; } = "";
+
+    /// <summary>What deleting would remove; null while the preview is still loading.</summary>
+    [Parameter] public StudyProgramCourseImpactDto? Impact { get; set; }
+
+    /// <summary>The course is the programme's last one: the server refuses to delete it, so the button is off.</summary>
+    [Parameter] public bool IsLastCourse { get; set; }
+
+    /// <summary>An answer is being sent.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The last answer did not go through.</summary>
+    [Parameter] public bool Failed { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public EventCallback OnArchive { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private readonly string _descriptionId = "apm-delete-" + Interlocked.Increment(ref _nextId);
+    private ElementReference _cancelButton;
+    private I18nText.SetupText T = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.SetupText>(this);
+    }
+}

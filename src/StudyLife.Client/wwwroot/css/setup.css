@@ -592,6 +592,44 @@
     margin-top: 0.4rem;
 }
 
+/* Archive / delete of a saved course (EditStudyProgramModal, DeleteCourseDialog) */
+.apm-course-edit-actions { gap: 0.5rem; flex-wrap: wrap; }
+.apm-course-actions-hint { margin-bottom: 0; }
+.apm-archived-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.apm-archived-toggle .apm-section-title { margin-bottom: 0; }
+.apm-archived-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.apm-archived-chevron { color: var(--text3); width: 1em; flex-shrink: 0; }
+.apm-archived .apm-section-desc { margin-top: 0.6rem; }
+.apm-archived-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.apm-archived-list .apm-course-meta { margin-left: auto; }
+.apm-restore { flex-shrink: 0; }
+.program-delete-modal { width: 480px; max-width: 94vw; }
+.apm-delete-text p { margin: 0 0 0.75rem; line-height: 1.5; }
+.apm-impact {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.35rem 1rem;
+    margin: 0 0 0.75rem;
+    padding: 0.7rem 0.9rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.apm-impact dt { color: var(--text2); }
+.apm-impact dd { margin: 0; font-family: var(--font-mono); font-weight: 600; text-align: right; }
+
 .setup-version {
     text-align: center;
     font-size: 0.75rem;

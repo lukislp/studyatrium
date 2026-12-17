@@ -193,7 +193,7 @@
             <SectionHeading>@T.ActiveCoursesLabel</SectionHeading>
             <p class="ss-desc">@T.CourseSelectionDesc</p>
             <div class="course-grid">
-                @foreach (var semester in _allCourses.GroupBy(c => c.Semester).OrderBy(g => g.Key))
+                @foreach (var semester in CourseCatalog.Creditable(_allCourses).GroupBy(c => c.Semester).OrderBy(g => g.Key))
                 {
                     <div class="semester-header">@string.Format(T.SemesterLabel ?? "", semester.Key)</div>
                     @foreach (var group in semester.GroupBy(c => c.Group ?? "").OrderBy(g => g.Key == "" ? 0 : 1).ThenBy(g => g.Key))
@@ -513,7 +513,7 @@
     <!-- Edit study programme modal: only ever for a custom programme (the built-in one has no row to edit) -->
     @if (_editingProgramId is int editingId)
     {
-        <EditStudyProgramModal ProgramId="editingId" OnClose="() => _editingProgramId = null" OnSaved="OnProgramEdited" />
+        <EditStudyProgramModal ProgramId="editingId" OnClose="() => _editingProgramId = null" OnSaved="OnProgramEdited" OnCourseChanged="OnProgramCourseChanged" />
     }
 
     <!-- Completion note modal -->
@@ -969,6 +969,16 @@
         await LoadProgramsAsync();
         _allCourses = await State.GetCoursesAsync();
         _programSaved = true;
+    }
+
+    // A course was archived, restored or deleted in the open edit dialog (these act at once, the dialog stays
+    // open): the switcher, the course grid and the settings (a delete drops the course from the selected and
+    // completed lists on the server) are read again, so nothing here shows or saves a stale state.
+    private async Task OnProgramCourseChanged(StudyProgramStructureDto changed)
+    {
+        await LoadProgramsAsync();
+        _allCourses = await State.GetCoursesAsync();
+        _settings = await State.GetSettingsAsync();
     }
 
     // Toggle the manual completion flag of the active user-created programme.

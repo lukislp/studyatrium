@@ -83,7 +83,7 @@ public static partial class StudyMetrics
         IEnumerable<StudySessionDto> studiedHistory,
         DateTime today)
     {
-        var activeCourses = allCourses
+        var activeCourses = CourseCatalog.Creditable(allCourses)
             .Where(c => selectedCourseIds.Contains(c.Id) && !completedCourseIds.Contains(c.Id))
             .ToList();
         if (activeCourses.Count < 2) return null;
@@ -120,7 +120,7 @@ public static partial class StudyMetrics
     {
         var completed = 0;
         var total = 0;
-        foreach (var course in allCourses.Where(c => selectedCourseIds.Contains(c.Id)))
+        foreach (var course in CourseCatalog.Creditable(allCourses).Where(c => selectedCourseIds.Contains(c.Id)))
         {
             if (course.Topics.Count == 0) continue;
             total += course.Topics.Count;

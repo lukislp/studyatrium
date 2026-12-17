@@ -70,10 +70,6 @@
     <!-- Semesters & courses -->
     <div class="apm-section">
         <div class="apm-section-title">@T.ProgramSemestersLabel</div>
-        @if (Draft.ArchivedCourseCount > 0)
-        {
-            <p class="apm-section-desc">@string.Format(T.ProgramEditArchivedNote ?? "", Draft.ArchivedCourseCount)</p>
-        }
         @for (var semester = 1; semester <= Draft.SemesterCount; semester++)
         {
             var sem = semester;
@@ -123,7 +119,18 @@
                                     <div id="@PanelId(c)" class="apm-course-edit-panel" role="group" aria-label="@string.Format(T.ProgramEditCourseLabel ?? "", c.Name)">
                                         <StudyProgramCourseForm @ref="_formRefs[c]" Course="c" Groups="Draft.Groups" ShowSemester="true" SemesterCount="Draft.SemesterCount"
                                                                 Error="courseError" OnEdited="OnCourseEdited" OnSemesterChanged="() => OnCourseMoved(c)" />
+                                        @if (c.IsSaved)
+                                        {
+                                            @* Archive and delete act on the server at once (not with the Save of the dialog), so the
+                                               panel says so; they are the only way a saved course leaves the programme. *@
+                                            <p class="apm-section-desc apm-course-actions-hint">@T.ProgramCourseActionsHint</p>
+                                        }
                                         <div class="apm-course-edit-actions">
+                                            @if (c.IsSaved)
+                                            {
+                                                <button type="button" class="btn-secondary" disabled="@Busy" @onclick="() => OnArchive.InvokeAsync(c)">@T.ProgramCourseArchiveButton</button>
+                                                <button type="button" class="btn-danger" disabled="@Busy" @onclick="() => OnDelete.InvokeAsync(c)">@T.ProgramCourseDeleteButton</button>
+                                            }
                                             <button type="button" class="btn-secondary" @onclick="() => CloseEdit(c)">@T.ProgramDoneButton</button>
                                         </div>
                                     </div>
@@ -154,6 +161,34 @@
         }
     </div>
 
+    <!-- Archived courses -->
+    @if (Draft.ArchivedCourses.Count > 0)
+    {
+        <div class="apm-section apm-archived">
+            <button type="button" class="apm-archived-toggle" aria-expanded="@(_archivedOpen ? "true" : "false")" aria-controls="@ArchivedId"
+                    @onclick="() => _archivedOpen = !_archivedOpen">
+                <span class="apm-archived-chevron" aria-hidden="true">@(_archivedOpen ? "▾" : "▸")</span>
+                <span class="apm-section-title">@string.Format(T.ProgramArchivedSectionTitle ?? "", Draft.ArchivedCourses.Count)</span>
+            </button>
+            <div id="@ArchivedId" hidden="@(!_archivedOpen)">
+                <p class="apm-section-desc">@T.ProgramArchivedSectionDesc</p>
+                <ul class="apm-archived-list">
+                    @foreach (var archived in Draft.ArchivedCourses)
+                    {
+                        var a = archived;
+                        <li class="apm-course-row" style="--c: @a.Color" @key="a.Id">
+                            <Icon Class="apm-course-icon" Glyph="@a.Icon" />
+                            <span class="apm-course-name truncate">@a.Name</span>
+                            <span class="apm-course-meta">@(string.IsNullOrWhiteSpace(a.Code) ? "" : $"{a.Code} · ")@a.Ects ECTS</span>
+                            <button type="button" class="btn-secondary apm-restore" disabled="@Busy"
+                                    aria-label="@string.Format(T.ProgramRestoreCourseLabel ?? "", a.Name)" @onclick="() => OnRestore.InvokeAsync(a)">@T.ProgramRestoreButton</button>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+
     <!-- Summary -->
     <div class="apm-summary">@Plural.Format(T.ProgramSummaryLabel, Draft.TotalCourseCount, Draft.TotalCreditableEcts)</div>
     @if (Issues?.Other == true)
@@ -181,10 +216,25 @@
     /// drops the findings of its last check, which no longer describe the draft.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
 
+    /// <summary>Archive, delete and restore of a saved course are in progress or not possible right now
+    /// (a save is running, or the programme changed elsewhere): the buttons are off.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The user asked to archive a saved course; the dialog sends it at once.</summary>
+    [Parameter] public EventCallback<CourseDraft> OnArchive { get; set; }
+
+    /// <summary>The user asked to delete a saved course; the dialog shows what it would take with it first.</summary>
+    [Parameter] public EventCallback<CourseDraft> OnDelete { get; set; }
+
+    /// <summary>The user asked to restore an archived course.</summary>
+    [Parameter] public EventCallback<ArchivedCourse> OnRestore { get; set; }
+
     /// <summary>Shown below the summary (the dialog's own messages).</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private readonly string _id = "apm-" + Interlocked.Increment(ref _nextId);
+    private string ArchivedId => _id + "-archived";
+    private bool _archivedOpen;
     private I18nText.SetupText T = new();
 
     private string _newGroupName = "";

@@ -28,7 +28,7 @@ public static partial class StudyMetrics
         IEnumerable<CourseDto> programCourses, IEnumerable<int> selectedCourseIds, IEnumerable<int> completedCourseIds)
     {
         var activeIds = selectedCourseIds.Except(completedCourseIds).ToHashSet();
-        var activeCourses = programCourses.Where(c => activeIds.Contains(c.Id)).ToList();
+        var activeCourses = CourseCatalog.Creditable(programCourses).Where(c => activeIds.Contains(c.Id)).ToList();
         if (activeCourses.Count == 0) return null;
 
         var number = activeCourses

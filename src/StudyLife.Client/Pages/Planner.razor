@@ -384,7 +384,7 @@
         _settings = await _settingsTask!;
         var allCourses = await _coursesTask!;
         _courses = allCourses
-            .Where(c => _settings.SelectedCourseIds.Contains(c.Id) && !_settings.CompletedCourseIds.Contains(c.Id))
+            .Where(c => _settings.SelectedCourseIds.Contains(c.Id) && !_settings.CompletedCourseIds.Contains(c.Id) && !CourseCatalog.IsArchived(c))
             .ToList();
         _goals = await _goalsTask! ?? new();
 

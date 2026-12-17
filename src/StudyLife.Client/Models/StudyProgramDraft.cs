@@ -17,8 +17,10 @@ namespace StudyLife.Client.Models;
 /// Courses belong to a semester by their own number; the semester list is only a count, so an empty
 /// semester can exist while editing (and is simply not in the request). An elective group is
 /// referenced by object, not by name, so renaming a group cannot orphan its courses. Archived
-/// courses are not part of the draft (they are not edited here and the server leaves an omitted
-/// archived course exactly as it is); only their number is kept, for a note.
+/// courses are not part of the editable draft (the server leaves an omitted archived course exactly
+/// as it is); the draft only lists them (<see cref="ArchivedCourses"/>) so the editor can offer to restore
+/// one. Archive, restore and delete act on the server at once and are folded back into an open draft
+/// by <see cref="Apply"/>, which keeps the user's other unsaved edits.
 /// </summary>
 public sealed class StudyProgramDraft
 {
@@ -34,7 +36,7 @@ public sealed class StudyProgramDraft
     public int? Id { get; }
 
     /// <summary>The structure version this draft was loaded at (what the PUT is based on); null for a new programme.</summary>
-    public int? Version { get; }
+    public int? Version { get; private set; }
 
     public bool IsEdit => Id != null;
 
@@ -45,8 +47,10 @@ public sealed class StudyProgramDraft
     /// <summary>How many semesters the editor shows (1..<see cref="StudyProgramRules.MaxSemester"/>).</summary>
     public int SemesterCount { get; private set; } = 1;
 
-    /// <summary>Archived courses of the programme: not shown, not sent, not changed.</summary>
-    public int ArchivedCourseCount { get; private set; }
+    /// <summary>Archived courses of the programme: listed for "restore", not sent, not changed here.</summary>
+    public List<ArchivedCourse> ArchivedCourses { get; private set; } = new();
+
+    public int ArchivedCourseCount => ArchivedCourses.Count;
 
     public static StudyProgramDraft ForNew() => new(null, null);
 
@@ -63,29 +67,61 @@ public sealed class StudyProgramDraft
 
         foreach (var course in structure.Courses)
         {
-            if (course.ArchivedAt != null)
-            {
-                draft.ArchivedCourseCount++;
-                continue;
-            }
-            draft.Courses.Add(new CourseDraft
-            {
-                Id = course.Id,
-                Semester = course.Semester,
-                Name = course.Name,
-                Code = course.Code,
-                Color = course.Color,
-                Icon = course.Icon,
-                Ects = course.Ects,
-                Elective = draft.Groups.FirstOrDefault(g =>
-                    !string.IsNullOrEmpty(course.Group) && string.Equals(g.Name, course.Group, StringComparison.OrdinalIgnoreCase)),
-                Topics = course.Topics.Select(t => new TopicDraft { Name = t, PreviousName = t }).ToList(),
-            });
+            if (course.ArchivedAt != null) draft.ArchivedCourses.Add(ArchivedCourse.From(course));
+            else draft.Courses.Add(draft.ToDraft(course, structure.Groups, groupsById));
         }
         draft.SemesterCount = Math.Clamp(
             Math.Max(1, draft.Courses.Count == 0 ? 1 : draft.Courses.Max(c => c.Semester)),
             StudyProgramRules.MinSemester, StudyProgramRules.MaxSemester);
         return draft;
+    }
+
+    private CourseDraft ToDraft(StudyProgramStructureCourseDto course, IEnumerable<StudyProgramStructureGroupDto> storedGroups, Dictionary<int, GroupDraft> groupsById)
+    {
+        // The course names its group by name; the stored group with that name is the one the draft
+        // knows by id, so a group renamed (unsaved) in the draft still receives its course.
+        var stored = storedGroups.FirstOrDefault(g =>
+            !string.IsNullOrEmpty(course.Group) && string.Equals(g.Name, course.Group, StringComparison.OrdinalIgnoreCase));
+        return new CourseDraft
+        {
+            Id = course.Id,
+            Semester = course.Semester,
+            Name = course.Name,
+            Code = course.Code,
+            Color = course.Color,
+            Icon = course.Icon,
+            Ects = course.Ects,
+            Elective = stored != null && groupsById.TryGetValue(stored.Id, out var group) ? group : null,
+            Topics = course.Topics.Select(t => new TopicDraft { Name = t, PreviousName = t }).ToList(),
+        };
+    }
+
+    /// <summary>
+    /// Folds the result of an action that was written at once (archive, restore, delete of one saved
+    /// course) into the open draft: the version moves on, an archived or deleted course leaves
+    /// <see cref="Courses"/>, a restored one comes back, and the archived list is the server's. Every
+    /// other unsaved edit (name, groups, other courses) stays as the user left it. Only when that action
+    /// was the one change since the draft was loaded (the new version is the next one): otherwise
+    /// the programme was also changed elsewhere, the draft cannot know what, and nothing is applied
+    /// (returns false) - the editor then offers to load the current state like after a conflict.
+    /// </summary>
+    public bool Apply(StudyProgramStructureDto structure)
+    {
+        if (Version is not int version || structure.Version != version + 1) return false;
+        Version = structure.Version;
+        ArchivedCourses = structure.Courses.Where(c => c.ArchivedAt != null).Select(ArchivedCourse.From).ToList();
+
+        var activeIds = structure.Courses.Where(c => c.ArchivedAt == null).Select(c => c.Id).ToHashSet();
+        Courses.RemoveAll(c => c.IsSaved && !activeIds.Contains(c.Id!.Value));
+
+        var groupsById = Groups.Where(g => g.Id != null).ToDictionary(g => g.Id!.Value);
+        var known = Courses.Where(c => c.IsSaved).Select(c => c.Id!.Value).ToHashSet();
+        foreach (var course in structure.Courses.Where(c => c.ArchivedAt == null && !known.Contains(c.Id)))
+        {
+            Courses.Add(ToDraft(course, structure.Groups, groupsById));
+            SemesterCount = Math.Max(SemesterCount, Math.Min(course.Semester, StudyProgramRules.MaxSemester));
+        }
+        return true;
     }
 
     // ── Semesters ────────────────────────────────────────────────────────────────────────────
@@ -187,7 +223,8 @@ public sealed class StudyProgramDraft
                 && !(violation.Error == StudyProgramRuleError.CourseGroupUndefined && course.Elective != null && issues.GroupErrors.ContainsKey(course.Elective)))
                 issues.CourseErrors[course] = violation.Error;
 
-        var content = StudyProgramRules.ValidateContent(Groups, Courses);
+        // An archived course still makes it a programme: one with nothing but archived courses may be renamed.
+        var content = StudyProgramRules.ValidateContent(Groups, Courses, ArchivedCourseCount);
         issues.NoCourses = content?.Error == StudyProgramRuleError.NoCourses;
         issues.LimitExceeded = content?.Error is StudyProgramRuleError.TooManyCourses or StudyProgramRuleError.TooManyGroups;
         // The rules found something the per-item pass did not attribute: the generic failure is the honest answer.
@@ -250,6 +287,13 @@ public sealed class StudyProgramDraft
 
     private static string? GroupNameOf(CourseDraft course) =>
         course.Elective == null ? null : StudyProgramRules.NormalizeName(course.Elective.Name);
+}
+
+/// <summary>An archived course as the editor lists it (read-only; the only action is restore).</summary>
+public sealed record ArchivedCourse(int Id, string Name, string Code, int Semester, int Ects, string Color, string Icon)
+{
+    public static ArchivedCourse From(StudyProgramStructureCourseDto course) =>
+        new(course.Id, course.Name, course.Code, course.Semester, course.Ects, course.Color, course.Icon);
 }
 
 /// <summary>An elective group of a draft. <see cref="Id"/> is the stored id (null = added now),

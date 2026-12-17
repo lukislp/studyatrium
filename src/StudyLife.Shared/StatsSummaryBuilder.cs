@@ -173,7 +173,7 @@ public static class StatsSummaryBuilder
                     TrendPercent = trends.GetValueOrDefault(r.Course.Id),
                     Spark = sparks.GetValueOrDefault(r.Course.Id),
                     RingPercent = CalcEctsRingPercent(r.Course, isCompleted, goal),
-                    EctsEarned = isCompleted ? r.Course.Ects : 0,
+                    EctsEarned = isCompleted && !CourseCatalog.IsArchived(r.Course) ? r.Course.Ects : 0,
                 };
             })
             .ToList();
@@ -182,17 +182,21 @@ public static class StatsSummaryBuilder
         var totalHours = result.CourseRows.Sum(r => r.Hours);
         result.TotalHoursLabel = FormatHoursLabel(totalHours);
 
-        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(goals
-            .Where(g => g.Grade.HasValue)
-            .Select(g => new StudyMetrics.GradedCourse(g.Grade!.Value, allCourses.FirstOrDefault(c => c.Id == g.CourseId)?.Ects ?? 5)));
+        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(StudyMetrics.GradedCourses(goals, allCourses));
         if (averageGrade.HasValue)
             result.AverageGradeLabel = StudyMetrics.FormatGrade(averageGrade.Value);
 
-        result.GradeHistory = BuildGradeHistory(goals, allCourses);
-        result.GradeTimeline = BuildGradeTimeline(goals, allCourses);
-        result.HoursGradeScatter = BuildHoursGradeScatter(goals, allCourses, raw);
-        result.HoursEctsScatter = BuildHoursEctsScatter(allCourses, raw, settings);
-        result.GradeDistribution = BuildGradeDistribution(goals, allCourses);
+        // An archived course only counts for study time (the rows and hours above): the grade and
+        // ECTS cards see the creditable courses and their goals.
+        var creditableCourses = CourseCatalog.Creditable(allCourses).ToList();
+        var creditableIds = creditableCourses.Select(c => c.Id).ToHashSet();
+        var creditedGoals = goals.Where(g => creditableIds.Contains(g.CourseId)).ToList();
+        result.GradeHistory = BuildGradeHistory(creditedGoals, creditableCourses);
+        result.GradeTimeline = BuildGradeTimeline(creditedGoals, creditableCourses);
+        result.HoursGradeScatter = BuildHoursGradeScatter(creditedGoals, creditableCourses, raw);
+        result.HoursEctsScatter = BuildHoursEctsScatter(
+            creditableCourses, raw.Where(r => creditableIds.Contains(r.Course.Id)).ToList(), settings);
+        result.GradeDistribution = BuildGradeDistribution(creditedGoals, creditableCourses);
 
         // Programme-aware: quotas of the ACTIVE programme (built-in: static, otherwise via fetch).
         result.EctsTotal = CourseCatalog.CalcTotalEcts(allCourses, input.GroupQuotas);
@@ -206,8 +210,8 @@ public static class StatsSummaryBuilder
         result.TimeHeatmap = BuildTimeHeatmap(studiedHistory, allCourses);
         result.MonthlyBreakdown = BuildMonthlyBreakdown(studiedHistory, today);
         result.MonthComparison = BuildMonthComparison(studiedHistory, today);
-        result.EctsTimeline = BuildEctsTimeline(goals, allCourses);
-        result.EctsPlan = BuildEctsPlan(goals, allCourses, settings, result.EctsTotal, today);
+        result.EctsTimeline = BuildEctsTimeline(creditedGoals, creditableCourses);
+        result.EctsPlan = BuildEctsPlan(creditedGoals, creditableCourses, settings, result.EctsTotal, today);
         result.ProductivityWeeks = BuildProductivityScore(history, now, today);
         result.GoalHistoryWeeks = BuildGoalHistory(history, settings, now, today);
         result.InactivityWeeks = BuildInactivityTrend(history, now, today);
@@ -1133,10 +1137,10 @@ public static class StatsSummaryBuilder
             .Where(s => StudyMetrics.IsStudied(s, now)
                 && semesterByCourse.TryGetValue(s.CourseId, out var sem) && sem == semester)
             .Sum(s => (s.EndTime - s.StartTime).TotalHours);
-        decimal? GradeOf(int semester) => StudyMetrics.CalcWeightedAverageGrade(goals
-            .Where(g => g.Grade.HasValue && semesterByCourse.TryGetValue(g.CourseId, out var sem) && sem == semester)
-            .Select(g => new StudyMetrics.GradedCourse(g.Grade!.Value, allCourses.First(c => c.Id == g.CourseId).Ects)));
-        int EctsOf(int semester) => allCourses
+        // Hours are study time (archived courses included); grade and ECTS are creditable courses only.
+        decimal? GradeOf(int semester) => StudyMetrics.CalcWeightedAverageGrade(StudyMetrics.GradedCourses(
+            goals.Where(g => semesterByCourse.TryGetValue(g.CourseId, out var sem) && sem == semester), allCourses));
+        int EctsOf(int semester) => CourseCatalog.Creditable(allCourses)
             .Where(c => c.Semester == semester && settings.CompletedCourseIds.Contains(c.Id))
             .Sum(c => c.Ects);
 
@@ -1183,10 +1187,12 @@ public static class StatsSummaryBuilder
     private static List<StatsCourseBalanceRowDto> BuildCourseBalance(
         List<StudySessionDto> history, List<CourseDto> allCourses, UserSettingsDto settings, DateTime now)
     {
-        var activeIds = settings.SelectedCourseIds.Except(settings.CompletedCourseIds).ToList();
+        // An archived course is no longer active: it takes no share of the balance.
+        var activeIds = settings.SelectedCourseIds.Except(settings.CompletedCourseIds)
+            .Where(id => !allCourses.Any(c => c.Id == id && CourseCatalog.IsArchived(c))).ToList();
         var activeCourses = activeIds
             .Select(id => allCourses.FirstOrDefault(c => c.Id == id))
-            .Where(c => c != null)
+            .Where(c => c != null && !CourseCatalog.IsArchived(c))
             .Select(c => c!)
             .ToList();
 
@@ -1248,9 +1254,8 @@ public static class StatsSummaryBuilder
             var ectsTotal = CourseCatalog.CalcTotalEcts(courses, quotas);
             var ectsEarned = CourseCatalog.CalcEctsEarned(courses, input.Settings.CompletedCourseIds, quotas);
 
-            var avgGrade = StudyMetrics.CalcWeightedAverageGrade(input.Goals
-                .Where(g => g.Grade.HasValue && courseIds.Contains(g.CourseId))
-                .Select(g => new StudyMetrics.GradedCourse(g.Grade!.Value, courses.First(c => c.Id == g.CourseId).Ects)));
+            var avgGrade = StudyMetrics.CalcWeightedAverageGrade(
+                StudyMetrics.GradedCourses(input.Goals.Where(g => courseIds.Contains(g.CourseId)), courses));
 
             return new StatsProgramRowDto
             {

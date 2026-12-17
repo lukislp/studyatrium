@@ -124,4 +124,80 @@ public class StudyProgramEditServiceTests
 
         Assert.Equal(StudyProgramSaveOutcome.Failed, (await service.SaveAsync(ProgramId, Request(3))).Outcome);
     }
+
+    [Fact]
+    public async Task Impact_ReadsTheCountsOfTheCourse()
+    {
+        var (service, _, _) = Create(new ScriptedServer().OnJson($"GET api/studyprograms/{ProgramId}/courses/100001/impact",
+            new StudyProgramCourseImpactDto { CourseId = 100001, Sessions = 4, Total = 4 }));
+
+        var impact = await service.GetImpactAsync(ProgramId, 100001);
+
+        Assert.Equal(4, impact!.Sessions);
+        Assert.Null(await Create(new ScriptedServer()).Service.GetImpactAsync(ProgramId, 100001));
+    }
+
+    [Theory]
+    [InlineData("archive")]
+    [InlineData("restore")]
+    public async Task ArchiveAndRestore_PostToTheCourse_AndTellTheAppStateLikeASave(string action)
+    {
+        var courseQueries = new List<string>();
+        var server = new ScriptedServer()
+            .OnJson("GET api/settings", new UserSettings { ActiveStudyProgramId = ProgramId })
+            .OnJson("GET api/studyprograms", new[] { new StudyProgramSummaryDto { Id = ProgramId, Name = "Mine", Version = 3 } })
+            .On("GET api/courses", request =>
+            {
+                courseQueries.Add(request.RequestUri!.Query);
+                return Json(HttpStatusCode.OK, Array.Empty<CourseDto>());
+            })
+            .OnJson($"POST api/studyprograms/{ProgramId}/courses/100001/{action}", Structure(4));
+        var (service, state, _) = Create(server);
+        await state.GetCoursesAsync();
+
+        var result = action == "archive" ? await service.ArchiveAsync(ProgramId, 100001) : await service.RestoreAsync(ProgramId, 100001);
+        await state.GetCoursesAsync();
+
+        Assert.Equal(StudyProgramCourseActionOutcome.Done, result.Outcome);
+        Assert.Equal(4, result.Structure!.Version);
+        Assert.Equal(["?program=7&v=3", "?program=7&v=4"], courseQueries);
+    }
+
+    [Fact]
+    public async Task Delete_RemovesTheCourse_AndReadsTheSettingsAgain()
+    {
+        var settingsReads = 0;
+        var server = new ScriptedServer()
+            .On("GET api/settings", _ =>
+            {
+                settingsReads++;
+                return Json(HttpStatusCode.OK, new UserSettings());
+            })
+            .OnJson($"DELETE api/studyprograms/{ProgramId}/courses/100001", Structure(4));
+        var (service, _, _) = Create(server);
+
+        var result = await service.DeleteAsync(ProgramId, 100001);
+
+        Assert.Equal(StudyProgramCourseActionOutcome.Done, result.Outcome);
+        Assert.Equal(1, settingsReads); // the server dropped the course from the selected/completed lists
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, StudyProgramCourseActionOutcome.Rejected)]
+    [InlineData(HttpStatusCode.NotFound, StudyProgramCourseActionOutcome.Rejected)]
+    [InlineData(HttpStatusCode.InternalServerError, StudyProgramCourseActionOutcome.Failed)]
+    public async Task AnErrorAnswer_OfACourseAction_IsRejectedOrFailed(HttpStatusCode status, StudyProgramCourseActionOutcome expected)
+    {
+        var (service, _, _) = Create(new ScriptedServer().On($"POST api/studyprograms/{ProgramId}/courses/100001/archive", _ => new HttpResponseMessage(status)));
+
+        Assert.Equal(expected, (await service.ArchiveAsync(ProgramId, 100001)).Outcome);
+    }
+
+    [Fact]
+    public async Task NoAnswer_OfACourseAction_IsFailed()
+    {
+        var (service, _, _) = Create(new ScriptedServer().On($"DELETE api/studyprograms/{ProgramId}/courses/100001", _ => throw new HttpRequestException("offline")));
+
+        Assert.Equal(StudyProgramCourseActionOutcome.Failed, (await service.DeleteAsync(ProgramId, 100001)).Outcome);
+    }
 }

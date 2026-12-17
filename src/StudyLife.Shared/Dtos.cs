@@ -487,6 +487,38 @@ public class StudyProgramTopicEditDto
 }
 
 /// <summary>
+/// What deleting a custom course would take with it: GET
+/// /api/studyprograms/{id}/courses/{courseId}/impact. Each number is the count of rows that
+/// reference the course (they carry a bare CourseId, there are no foreign keys), the same list
+/// DELETE removes in one transaction. <see cref="Total"/> = 0 means the course is empty and can
+/// simply be deleted; otherwise the user chooses between archiving it (nothing is lost) and
+/// deleting it with all of this.
+/// </summary>
+public class StudyProgramCourseImpactDto
+{
+    /// <summary>The course id every other endpoint uses (CourseDto.Id).</summary>
+    public int CourseId { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>Null = the course is active.</summary>
+    public DateTime? ArchivedAt { get; set; }
+    /// <summary>Study sessions of the course (planned and studied).</summary>
+    public int Sessions { get; set; }
+    /// <summary>Notes linked to the course.</summary>
+    public int Notes { get; set; }
+    /// <summary>The course goal (deadline, completion note, grade, ticked topics): 0 or 1.</summary>
+    public int Goals { get; set; }
+    /// <summary>Whether that goal holds a grade.</summary>
+    public bool HasGrade { get; set; }
+    /// <summary>Session templates of the course.</summary>
+    public int SessionTemplates { get; set; }
+    /// <summary>Links/resources of the course.</summary>
+    public int Resources { get; set; }
+    /// <summary>Sum of <see cref="Sessions"/>, <see cref="Notes"/>, <see cref="Goals"/>,
+    /// <see cref="SessionTemplates"/> and <see cref="Resources"/>.</summary>
+    public int Total { get; set; }
+}
+
+/// <summary>
 /// Live state of the focus timer (Client/Services/TimerService.cs), so external
 /// consumers (e.g. Home Assistant) can see whether a focus session is
 /// currently running - without duplicating the full timer logic. Only pushed on state

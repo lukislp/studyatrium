@@ -47,10 +47,10 @@ public class CourseGoalService(
             // CourseId (there is no way to change it via this endpoint), so frozen-at-creation
             // semantics apply automatically - editing a goal of a since-deleted custom course
             // must keep working, and a later catalog rename must not rewrite it.
-            var course = await courseResolver.ResolveAsync(courseId);
-            if (course == null) return ServiceResult<CourseGoalDto>.Invalid(CourseValidationMessages.UnknownCourseId(courseId));
+            var resolved = await courseResolver.ResolveForNewLinkAsync(courseId);
+            if (resolved.Outcome != ServiceOutcome.Success) return ServiceResult<CourseGoalDto>.Invalid(resolved.Error!);
 
-            entity = new CourseGoalEntity { CourseId = courseId, CourseName = course.Name };
+            entity = new CourseGoalEntity { CourseId = courseId, CourseName = resolved.Value!.Name };
             db.CourseGoals.Add(entity);
         }
         entity.TargetDate = dto.TargetDate;

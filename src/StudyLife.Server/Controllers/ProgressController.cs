@@ -87,7 +87,7 @@ public class ProgressController : ControllerBase
         var goalsByCourseId = goals.ToDictionary(g => g.CourseId);
 
         var gradedCourses = new List<StudyMetrics.GradedCourse>();
-        foreach (var c in courseList)
+        foreach (var c in CourseCatalog.Creditable(courseList))
         {
             if (!completedIds.Contains(c.Id)) continue;
             if (goalsByCourseId.TryGetValue(c.Id, out var g) && g.Grade.HasValue)
@@ -97,7 +97,7 @@ public class ProgressController : ControllerBase
 
         var activeIds = new HashSet<int>(selectedIds);
         activeIds.ExceptWith(completedIds);
-        var activeCourses = courseList
+        var activeCourses = CourseCatalog.Creditable(courseList)
             .Where(c => activeIds.Contains(c.Id))
             .OrderBy(c => c.Semester).ThenBy(c => c.Name)
             .Select(c => new ProgressShareCourseDto
@@ -116,8 +116,8 @@ public class ProgressController : ControllerBase
             TotalEcts = totalEcts,
             EarnedEcts = earnedEcts,
             AverageGrade = averageGrade,
-            CoursesCompletedCount = completedIds.Count,
-            CoursesTotalCount = courseList.Count,
+            CoursesCompletedCount = completedIds.Count(id => !courseList.Any(c => c.Id == id && CourseCatalog.IsArchived(c))),
+            CoursesTotalCount = CourseCatalog.Creditable(courseList).Count(),
             ActiveCourses = activeCourses,
             GeneratedAt = DateTime.UtcNow,
         };

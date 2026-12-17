@@ -53,6 +53,8 @@ public class ExamPlanService(
         var course = await courseResolver.ResolveInActiveProgramAsync(request.CourseId, settings);
         if (course == null)
             return ServiceResult<List<StudySessionDto>>.Invalid($"Course ID {request.CourseId} is not in the active study program (/api/courses).");
+        if (CourseCatalog.IsArchived(course))
+            return ServiceResult<List<StudySessionDto>>.Invalid(CourseValidationMessages.ArchivedCourseId(request.CourseId));
         var goal = await db.CourseGoals.FirstOrDefaultAsync(g => g.CourseId == request.CourseId);
         var completedTopics = string.IsNullOrWhiteSpace(goal?.CompletedTopics)
             ? new HashSet<string>()

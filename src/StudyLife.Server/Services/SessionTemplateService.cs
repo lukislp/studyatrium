@@ -37,8 +37,9 @@ public class SessionTemplateService(
         // Audit finding M2: no update path exists here (see the interface doc comment), so every
         // template creation is a fresh CourseId binding - CourseName/CourseColor are derived
         // from the resolved course, client-supplied values are ignored.
-        var course = await courseResolver.ResolveAsync(dto.CourseId);
-        if (course == null) return ServiceResult<SessionTemplateDto>.Invalid(CourseValidationMessages.UnknownCourseId(dto.CourseId));
+        var resolved = await courseResolver.ResolveForNewLinkAsync(dto.CourseId);
+        if (resolved.Outcome != ServiceOutcome.Success) return ServiceResult<SessionTemplateDto>.Invalid(resolved.Error!);
+        var course = resolved.Value!;
 
         var entity = new SessionTemplateEntity
         {

@@ -38,7 +38,18 @@
     }
     else
     {
-        <StudyProgramEditor Draft="_draft" Issues="_issues" AutoFocusName="true" OnChanged="ClearIssues">
+        <StudyProgramEditor Draft="_draft" Issues="_issues" AutoFocusName="true" OnChanged="ClearIssues"
+                            Busy="@(_busy || _conflict)" OnArchive="ArchiveAsync" OnDelete="BeginDeleteAsync" OnRestore="RestoreAsync">
+            @if (_notice != null)
+            {
+                @* Archive, restore and delete happen at once, outside the Save of this dialog: say what happened
+                   (role=status, spoken when the reader is idle) so it is not only a row that moved. *@
+                <FormMessage Kind="FormMessageKind.Success" Text="@_notice" />
+            }
+            @if (_actionError)
+            {
+                <FormMessage Class="apm-error" Text="@T.ProgramCourseActionFailed" />
+            }
             @if (_conflict)
             {
                 @* Spoken at once (role=alert) and not only drawn: the save did not happen, and the way on is a choice. *@
@@ -57,6 +68,12 @@
     }
 </ModalDialog>
 
+@if (_deleting != null)
+{
+    <DeleteCourseDialog CourseName="@_deleting.Name" Impact="_impact" IsLastCourse="IsLastStoredCourse(_deleting)" Busy="_busy" Failed="_deleteFailed"
+                        OnCancel="CancelDelete" OnArchive="ArchiveInsteadAsync" OnDelete="ConfirmDeleteAsync" />
+}
+
 @code {
     private enum Phase { Loading, Editing, Failed }
 
@@ -64,6 +81,9 @@
     [Parameter] public EventCallback OnClose { get; set; }
     /// <summary>Fires after a successful save with the programme's new structure - the parent reloads its lists.</summary>
     [Parameter] public EventCallback<StudyProgramStructureDto> OnSaved { get; set; }
+    /// <summary>Fires after a course was archived, restored or deleted (these act at once, the dialog stays open):
+    /// the parent reads its lists again.</summary>
+    [Parameter] public EventCallback<StudyProgramStructureDto> OnCourseChanged { get; set; }
 
     private StudyProgramEditService? _service;
     private StudyProgramDraft? _draft;
@@ -74,6 +94,12 @@
     // What the 409 answered with: the programme as it is now (null if that answer could not be read).
     private StudyProgramStructureDto? _current;
     private bool _saveError;
+    // Archive / restore / delete of one saved course: what to tell the user, and the delete dialog's state.
+    private string? _notice;
+    private bool _actionError;
+    private CourseDraft? _deleting;
+    private StudyProgramCourseImpactDto? _impact;
+    private bool _deleteFailed;
     private bool _focusReload;
     private ElementReference _reloadButton;
 
@@ -117,6 +143,8 @@
         _conflict = false;
         _current = null;
         _saveError = false;
+        _notice = null;
+        _actionError = false;
         _phase = Phase.Editing;
     }
 
@@ -152,6 +180,95 @@
             _busy = false;
         }
     }
+
+    // ── Archive, restore, delete of one saved course ─────────────────────────────────────────────
+    // Each is its own call and takes effect at once; the open draft keeps every other unsaved edit.
+
+    private Task<bool> ArchiveAsync(CourseDraft course) =>
+        RunCourseActionAsync(() => _service!.ArchiveAsync(ProgramId, course.Id!.Value), T.ProgramCourseArchivedMsg, course.Name);
+
+    private Task<bool> RestoreAsync(ArchivedCourse course) =>
+        RunCourseActionAsync(() => _service!.RestoreAsync(ProgramId, course.Id), T.ProgramCourseRestoredMsg, course.Name);
+
+    private async Task<bool> RunCourseActionAsync(Func<Task<StudyProgramCourseActionResult>> action, string? message, string courseName)
+    {
+        if (_draft == null || _service == null || _busy) return false;
+        _busy = true;
+        _notice = null;
+        _actionError = false;
+        try
+        {
+            var result = await action();
+            if (result.Outcome != StudyProgramCourseActionOutcome.Done || result.Structure == null)
+            {
+                _actionError = true;
+                return false;
+            }
+            _issues = null;
+            if (_draft.Apply(result.Structure))
+            {
+                _notice = string.Format(message ?? "{0}", courseName);
+            }
+            else
+            {
+                // The programme was also changed elsewhere: this draft cannot say how, so it is the same
+                // situation as a conflicting save (the action itself did go through).
+                _conflict = true;
+                _current = result.Structure;
+                _focusReload = true;
+            }
+            await OnCourseChanged.InvokeAsync(result.Structure);
+            return true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task BeginDeleteAsync(CourseDraft course)
+    {
+        if (_service == null || _busy) return;
+        _deleting = course;
+        _impact = null;
+        _deleteFailed = false;
+        _actionError = false;
+        _notice = null;
+        var impact = await _service.GetImpactAsync(ProgramId, course.Id!.Value);
+        if (_deleting != course) return; // cancelled while loading
+        if (impact == null)
+        {
+            _deleting = null;
+            _actionError = true;
+            return;
+        }
+        _impact = impact;
+    }
+
+    private void CancelDelete()
+    {
+        _deleting = null;
+        _impact = null;
+        _deleteFailed = false;
+    }
+
+    private async Task ArchiveInsteadAsync()
+    {
+        if (_deleting is not { } course) return;
+        _deleteFailed = !await ArchiveAsync(course);
+        if (!_deleteFailed) CancelDelete();
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_deleting is not { } course) return;
+        _deleteFailed = !await RunCourseActionAsync(() => _service!.DeleteAsync(ProgramId, course.Id!.Value), T.ProgramCourseDeletedMsg, course.Name);
+        if (!_deleteFailed) CancelDelete();
+    }
+
+    // A programme keeps at least one course, archived ones included: the server refuses to delete the last.
+    private bool IsLastStoredCourse(CourseDraft course) =>
+        _draft != null && _draft.Courses.Count(c => c.IsSaved) + _draft.ArchivedCourseCount <= 1;
 
     // The user chose to drop their edits and start from what the programme is now.
     private async Task ReloadCurrentAsync()

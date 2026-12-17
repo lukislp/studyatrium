@@ -20,8 +20,13 @@ namespace StudyLife.Server.Controllers;
 public class StudyProgramsController : ControllerBase
 {
     private readonly IStudyProgramService _programs;
+    private readonly IStudyProgramCourseService _courses;
 
-    public StudyProgramsController(IStudyProgramService programs) => _programs = programs;
+    public StudyProgramsController(IStudyProgramService programs, IStudyProgramCourseService courses)
+    {
+        _programs = programs;
+        _courses = courses;
+    }
 
     [HttpGet]
     public async Task<ActionResult<List<StudyProgramSummaryDto>>> GetAll() => await _programs.GetSummariesAsync();
@@ -68,4 +73,34 @@ public class StudyProgramsController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<StudyProgramStructureDto>> Update(int id, UpdateStudyProgramRequestDto request) =>
         (await _programs.UpdateAsync(id, request)).ToActionResult(this);
+
+    /// <summary>
+    /// Archives a saved course (StudyProgramCourseService.ArchiveAsync): it keeps its data and its
+    /// study time but no longer counts for ECTS/forecast/grade average and is refused for new items.
+    /// Answers with the new structure. 404 for an unknown course, a course of another programme
+    /// and the built-in programme. Session-only; idempotent.
+    /// </summary>
+    [HttpPost("{id:int}/courses/{courseId:int}/archive")]
+    public async Task<ActionResult<StudyProgramStructureDto>> ArchiveCourse(int id, int courseId) =>
+        (await _courses.ArchiveAsync(id, courseId)).ToActionResult(this);
+
+    /// <summary>Brings an archived course back (idempotent). Answers with the new structure.</summary>
+    [HttpPost("{id:int}/courses/{courseId:int}/restore")]
+    public async Task<ActionResult<StudyProgramStructureDto>> RestoreCourse(int id, int courseId) =>
+        (await _courses.RestoreAsync(id, courseId)).ToActionResult(this);
+
+    /// <summary>What deleting the course would take with it: counts of the rows that reference it.</summary>
+    [HttpGet("{id:int}/courses/{courseId:int}/impact")]
+    public async Task<ActionResult<StudyProgramCourseImpactDto>> GetCourseImpact(int id, int courseId) =>
+        (await _courses.GetImpactAsync(id, courseId)).ToActionResult(this);
+
+    /// <summary>
+    /// Deletes the course WITH everything that references it (sessions, notes, goal/grade,
+    /// templates, resources) in one transaction - the destructive alternative to archiving; the
+    /// client asks the user to confirm it after the impact preview. 400 for the programme's last
+    /// course. Answers with the new structure. Session-only.
+    /// </summary>
+    [HttpDelete("{id:int}/courses/{courseId:int}")]
+    public async Task<ActionResult<StudyProgramStructureDto>> DeleteCourse(int id, int courseId) =>
+        (await _courses.DeleteAsync(id, courseId)).ToActionResult(this);
 }

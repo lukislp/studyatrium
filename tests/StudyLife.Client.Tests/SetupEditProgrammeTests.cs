@@ -100,4 +100,57 @@ public class SetupEditProgrammeTests : PageBunitTest
             Assert.Contains("ProgramSavedMessage", cut.Find("[role=status]").TextContent);
         }, ChainTimeout);
     }
+
+    [Fact]
+    public void TheCourseGrid_DoesNotOfferAnArchivedCourse()
+    {
+        var cut = RenderSetup(7, s => s.OnJson("GET api/courses", new[]
+        {
+            new CourseDto { Id = 100001, Semester = 1, Name = "Analysis", Ects = 5 },
+            new CourseDto { Id = 100002, Semester = 1, Name = "Archived one", Ects = 5, ArchivedAt = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc) },
+        }));
+
+        cut.WaitForAssertion(() => Assert.Contains("Analysis", cut.Markup), ChainTimeout);
+
+        Assert.DoesNotContain("Archived one", cut.Find(".course-grid").TextContent);
+    }
+
+    [Fact]
+    public void AnArchiveInTheOpenEditor_RefreshesTheSwitcherAndTheCourses_WithoutClosingTheDialog()
+    {
+        var archived = false;
+        var cut = RenderSetup(7, s => s
+            .OnJson("GET api/studyprograms/7/structure", Structure(4, "Mine"))
+            .On("POST api/studyprograms/7/courses/100001/archive", _ =>
+            {
+                archived = true;
+                var after = Structure(5, "Mine");
+                after.Courses[0].ArchivedAt = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(after) };
+            })
+            .On("GET api/studyprograms", _ => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new[] { BuiltIn, new StudyProgramSummaryDto { Id = 7, Name = "Mine", Version = archived ? 5 : 4 } }),
+            })
+            .On("GET api/courses", _ => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new[]
+                {
+                    new CourseDto { Id = 100001, Semester = 1, Name = "Analysis", Ects = 5, ArchivedAt = archived ? new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc) : null },
+                }),
+            }));
+        cut.WaitForElement(".btn-edit-programme", ChainTimeout).Click();
+        cut.WaitForElement("dialog .apm-section", ChainTimeout);
+        cut.Find("dialog .apm-course-edit").Click();
+
+        cut.Find("dialog .apm-course-edit-actions .btn-secondary").Click(); // Archive
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll("dialog"));                       // the editor stays open
+            Assert.Empty(cut.FindAll("dialog .apm-course-list"));         // the course left the editable list
+            Assert.Single(cut.FindAll("dialog .apm-archived-list li"));   // and sits in the archived section
+            Assert.DoesNotContain("Analysis", cut.Find(".course-grid").TextContent); // the page behind dropped it too
+        }, ChainTimeout);
+    }
 }

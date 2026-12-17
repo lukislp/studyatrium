@@ -548,6 +548,7 @@ builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<ICourseGoalService, CourseGoalService>();
 builder.Services.AddScoped<ICourseResourceService, CourseResourceService>();
 builder.Services.AddScoped<IStudyProgramService, StudyProgramService>();
+builder.Services.AddScoped<IStudyProgramCourseService, StudyProgramCourseService>();
 builder.Services.AddScoped<IExamPlanService, ExamPlanService>();
 builder.Services.AddScoped<ITimerStateService, TimerStateService>();
 builder.Services.AddScoped<ILiveActivityTokenService, LiveActivityTokenService>();

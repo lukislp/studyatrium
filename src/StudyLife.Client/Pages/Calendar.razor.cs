@@ -75,7 +75,7 @@ public partial class Calendar
         var settings = await _settingsTask!;
         var allCourses = await _coursesTask!;
         _courses = allCourses
-            .Where(c => settings.SelectedCourseIds.Contains(c.Id) && !settings.CompletedCourseIds.Contains(c.Id))
+            .Where(c => settings.SelectedCourseIds.Contains(c.Id) && !settings.CompletedCourseIds.Contains(c.Id) && !CourseCatalog.IsArchived(c))
             .ToList();
         _sessions = await _sessionsTask!;
         BuildWeek();
@@ -119,7 +119,7 @@ public partial class Calendar
         var settings = await State.GetSettingsAsync();
         var allCourses = await State.GetCoursesAsync();
         _courses = allCourses
-            .Where(c => settings.SelectedCourseIds.Contains(c.Id) && !settings.CompletedCourseIds.Contains(c.Id))
+            .Where(c => settings.SelectedCourseIds.Contains(c.Id) && !settings.CompletedCourseIds.Contains(c.Id) && !CourseCatalog.IsArchived(c))
             .ToList();
         _sessions = await sessionsTask;
         StateHasChanged();
