@@ -588,13 +588,14 @@ jobs:
   # database, users with pre-upgrade data in every place a course id can live, the upgrade run
   # twice (idempotent), and forced failures that must roll the user back. The tests are
   # BuiltInProgrammeUpgradePostgresTests (Category=Postgres); without STUDYLIFE_TEST_POSTGRES they
-  # are skipped, so test-unit reports them as skipped. Same image as k8s/02-postgres.yaml.
+  # are skipped, so test-unit reports them as skipped. Same Postgres version as k8s/02-postgres.yaml
+  # (16.15), as the official image: the CloudNativePG image only starts under its operator.
   test-postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
       postgres:
-        image: ghcr.io/cloudnative-pg/postgresql:16.15@sha256:34cd4159d07b3410a1b29da35072e2e927a0905e717a61afa3814624a2e8859a
+        image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
         env:
           POSTGRES_USER: studylife
           POSTGRES_PASSWORD: studylife-ci-only
