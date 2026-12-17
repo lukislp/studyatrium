@@ -37,19 +37,22 @@ public static class StudyProgramCatalog
             .OrderBy(c => c.Semester).ThenBy(c => c.Id)
             .ToListAsync();
 
-        return courses.Select(c => new CourseDto
-        {
-            Id = CustomCourseIdOffset + c.Id,
-            Semester = c.Semester,
-            Name = c.Name,
-            Code = c.Code,
-            Color = c.Color,
-            Icon = c.Icon,
-            Ects = c.Ects,
-            Group = c.CourseGroupId.HasValue && groupNames.TryGetValue(c.CourseGroupId.Value, out var name) ? name : null,
-            Topics = StudyProgramRules.SplitTopics(c.Topics),
-        }).ToList();
+        return courses.Select(c => ToCourseDto(c, groupNames)).ToList();
     }
+
+    /// <summary>One stored course as the CourseDto every client sees (group name resolved, id shifted).</summary>
+    internal static CourseDto ToCourseDto(CustomCourseEntity c, IReadOnlyDictionary<int, string> groupNames) => new()
+    {
+        Id = CustomCourseIdOffset + c.Id,
+        Semester = c.Semester,
+        Name = c.Name,
+        Code = c.Code,
+        Color = c.Color,
+        Icon = c.Icon,
+        Ects = c.Ects,
+        Group = c.CourseGroupId.HasValue && groupNames.TryGetValue(c.CourseGroupId.Value, out var name) ? name : null,
+        Topics = StudyProgramRules.SplitTopics(c.Topics),
+    };
 
     /// <summary>Group name -> ECTS quota of the study program (semantics like CourseCatalog.GroupEctsQuotas).</summary>
     public static async Task<Dictionary<string, int>> LoadGroupQuotasAsync(StudyLifeDb db, int programId)

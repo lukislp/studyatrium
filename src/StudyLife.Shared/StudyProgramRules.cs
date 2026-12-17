@@ -19,6 +19,14 @@ public enum StudyProgramRuleError
     CourseEctsInvalid,
     CourseSemesterInvalid,
     CourseGroupUndefined,
+    // Only an edit (PUT /api/studyprograms/{id}) can break these.
+    VersionRequired,
+    GroupUnknown,
+    GroupIdDuplicate,
+    CourseUnknown,
+    CourseIdDuplicate,
+    CourseOmitted,
+    TopicRenameInvalid,
 }
 
 /// <summary>The first broken rule. <see cref="Message"/> is the English text the API answers with
@@ -29,8 +37,10 @@ public sealed record StudyProgramViolation(StudyProgramRuleError Error, string M
 /// The one definition of what a valid study-programme structure is (name, elective groups with
 /// quotas, courses with semester/ECTS/group), shared by the server (StudyProgramService) and the
 /// client form (AddStudyProgramModal) so the two can no longer drift apart. It validates the
-/// create-request shape, which is also the structure an edit will carry, so a later update reuses
-/// it unchanged. The normalisation helpers (trim, defaults, topic list format) live here for the
+/// create-request shape and, through <see cref="IStudyProgramGroupShape"/> and
+/// <see cref="IStudyProgramCourseShape"/>, the edit-request shape, so creating and editing
+/// follow one rule; what an edit may additionally not do (leave a course out, point at an id
+/// the programme does not have) is <see cref="ValidateEdit"/>. The normalisation helpers (trim, defaults, topic list format) live here for the
 /// same reason: what the form builds and what the server stores follow one rule.
 /// </summary>
 public static class StudyProgramRules
@@ -55,8 +65,8 @@ public static class StudyProgramRules
     /// observable behaviour (the first violation wins).</summary>
     public static StudyProgramViolation? Validate(
         string? name,
-        IReadOnlyList<CreateStudyProgramGroupDto>? groups,
-        IReadOnlyList<CreateStudyProgramCourseDto>? courses)
+        IReadOnlyList<IStudyProgramGroupShape>? groups,
+        IReadOnlyList<IStudyProgramCourseShape>? courses)
     {
         return ValidateName(name) ?? ValidateContent(groups, courses);
     }
@@ -64,14 +74,14 @@ public static class StudyProgramRules
     /// <summary>Everything except the name: course/group counts, the groups, the courses. A form
     /// that shows the name error and the course error side by side asks for the two separately.</summary>
     public static StudyProgramViolation? ValidateContent(
-        IReadOnlyList<CreateStudyProgramGroupDto>? groups,
-        IReadOnlyList<CreateStudyProgramCourseDto>? courses)
+        IReadOnlyList<IStudyProgramGroupShape>? groups,
+        IReadOnlyList<IStudyProgramCourseShape>? courses)
     {
         if (courses == null || courses.Count == 0)
             return new(StudyProgramRuleError.NoCourses, "At least one course is required.");
         if (courses.Count > MaxCourses)
             return new(StudyProgramRuleError.TooManyCourses, $"At most {MaxCourses} courses per study program.");
-        groups ??= Array.Empty<CreateStudyProgramGroupDto>();
+        groups ??= Array.Empty<IStudyProgramGroupShape>();
         if (groups.Count > MaxGroups)
             return new(StudyProgramRuleError.TooManyGroups, $"At most {MaxGroups} elective groups per study program.");
 
@@ -97,7 +107,7 @@ public static class StudyProgramRules
 
     /// <summary>Checks one elective group and, when it is fine, records its name in
     /// <paramref name="groupNames"/> (case-insensitive set) so duplicates are caught.</summary>
-    public static StudyProgramViolation? ValidateGroup(CreateStudyProgramGroupDto group, ISet<string> groupNames)
+    public static StudyProgramViolation? ValidateGroup(IStudyProgramGroupShape group, ISet<string> groupNames)
     {
         var groupName = NormalizeName(group.Name);
         if (groupName.Length is 0 or > MaxNameLength)
@@ -111,7 +121,7 @@ public static class StudyProgramRules
     }
 
     /// <param name="groupNames">The (case-insensitive) names of the structure's elective groups.</param>
-    public static StudyProgramViolation? ValidateCourse(CreateStudyProgramCourseDto course, ISet<string> groupNames)
+    public static StudyProgramViolation? ValidateCourse(IStudyProgramCourseShape course, ISet<string> groupNames)
     {
         if (string.IsNullOrWhiteSpace(course.Name))
             return new(StudyProgramRuleError.CourseNameEmpty, "Every course needs a name.");
@@ -124,6 +134,66 @@ public static class StudyProgramRules
         if (!string.IsNullOrWhiteSpace(course.Group) && !groupNames.Contains(course.Group.Trim()))
             return new(StudyProgramRuleError.CourseGroupUndefined,
                 $"Course '{courseName}': elective group '{course.Group.Trim()}' is not defined.");
+        return null;
+    }
+
+    /// <summary>An edit must carry the version it was based on: without one there is nothing to
+    /// detect a concurrent change with.</summary>
+    public static StudyProgramViolation? ValidateVersion(int? version) =>
+        version.HasValue
+            ? null
+            : new(StudyProgramRuleError.VersionRequired, "Version is required: send the version the edit is based on.");
+
+    /// <summary>Validates an edit request as a whole: the structure rules above plus the
+    /// edit-only ones against what the programme currently holds. Check <see cref="ValidateVersion"/>
+    /// and the version match first (a stale edit is a conflict, not a validation error).</summary>
+    public static StudyProgramViolation? ValidateUpdate(UpdateStudyProgramRequestDto request, StudyProgramBaseline baseline) =>
+        Validate(request.Name, request.Groups, request.Courses) ?? ValidateEdit(request, baseline);
+
+    /// <summary>The rules that only exist because the programme already has rows: ids must belong
+    /// to it and be used once, every active course must stay in the request (an edit never
+    /// deletes), and a topic rename must name an existing topic of that course.</summary>
+    public static StudyProgramViolation? ValidateEdit(UpdateStudyProgramRequestDto request, StudyProgramBaseline baseline)
+    {
+        var groupIds = new HashSet<int>();
+        foreach (var group in request.Groups)
+        {
+            if (group.Id is not int groupId) continue;
+            if (!baseline.GroupIds.Contains(groupId))
+                return new(StudyProgramRuleError.GroupUnknown, $"Elective group {groupId} does not belong to this study program.");
+            if (!groupIds.Add(groupId))
+                return new(StudyProgramRuleError.GroupIdDuplicate, $"Elective group {groupId} is listed twice.");
+        }
+
+        var courseIds = new HashSet<int>();
+        foreach (var course in request.Courses)
+        {
+            var courseName = NormalizeName(course.Name);
+            BaselineCourse? existing = null;
+            if (course.Id is int courseId)
+            {
+                if (!baseline.Courses.TryGetValue(courseId, out existing))
+                    return new(StudyProgramRuleError.CourseUnknown, $"Course {courseId} does not belong to this study program.");
+                if (!courseIds.Add(courseId))
+                    return new(StudyProgramRuleError.CourseIdDuplicate, $"Course {courseId} is listed twice.");
+            }
+
+            var renamedFrom = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var topic in course.Topics)
+            {
+                if (string.IsNullOrWhiteSpace(topic.PreviousName)) continue;
+                var previous = NormalizeTopic(topic.PreviousName);
+                if (existing is null || NormalizeTopic(topic.Name).Length == 0
+                    || !existing.Topics.Contains(previous) || !renamedFrom.Add(previous))
+                    return new(StudyProgramRuleError.TopicRenameInvalid,
+                        $"Course '{courseName}': topic '{previous}' cannot be renamed (it must be an existing topic of the course, once).");
+            }
+        }
+
+        foreach (var (id, course) in baseline.Courses)
+            if (!course.Archived && !courseIds.Contains(id))
+                return new(StudyProgramRuleError.CourseOmitted,
+                    $"Course '{course.Name}' cannot be left out of an edit; courses are only ever removed by archiving or deleting them.");
         return null;
     }
 
@@ -141,10 +211,50 @@ public static class StudyProgramRules
     /// format cannot carry commas within a topic name by design, so they are filtered out.</summary>
     public static string NormalizeTopics(IEnumerable<string>? topics) =>
         string.Join(",", topics?
-            .Select(t => t.Trim().Replace(",", ""))
+            .Select(NormalizeTopic)
             .Where(t => t.Length > 0) ?? Enumerable.Empty<string>());
+
+    /// <summary>One topic name as it is stored (and as CourseGoalEntity.CompletedTopics compares it).</summary>
+    public static string NormalizeTopic(string? topic) => (topic ?? "").Trim().Replace(",", "");
+
+    /// <summary>
+    /// The completed-topics list of a course's goal after the course's topics were renamed: every
+    /// ticked topic whose old name is renamed takes the new one, all at once (so swapping two names
+    /// works), duplicates collapse. Ticks of topics that were not renamed stay, even if the topic
+    /// is gone from the course (they are history).
+    /// </summary>
+    public static string RenameCompletedTopics(string? completedTopics, IReadOnlyDictionary<string, string> renames)
+    {
+        if (renames.Count == 0) return completedTopics ?? "";
+        var renamed = SplitTopics(completedTopics).Select(t => renames.TryGetValue(t, out var to) ? to : t);
+        return string.Join(",", renamed.Distinct(StringComparer.Ordinal));
+    }
+
+    /// <summary>The old-to-new name pairs an edit asks for on one course (topics with a
+    /// PreviousName that differs from the Name).</summary>
+    public static Dictionary<string, string> TopicRenames(IEnumerable<StudyProgramTopicEditDto> topics)
+    {
+        var renames = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var topic in topics)
+        {
+            if (string.IsNullOrWhiteSpace(topic.PreviousName)) continue;
+            var from = NormalizeTopic(topic.PreviousName);
+            var to = NormalizeTopic(topic.Name);
+            if (from != to) renames[from] = to;
+        }
+        return renames;
+    }
 
     /// <summary>Inverse of <see cref="NormalizeTopics"/>: the stored/typed comma-separated text as a list.</summary>
     public static List<string> SplitTopics(string? topics) =>
         (topics ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 }
+
+/// <summary>The part of a programme an edit is checked against, with course ids as clients see
+/// them (CourseDto.Id), group ids as stored.</summary>
+public sealed record StudyProgramBaseline(
+    IReadOnlySet<int> GroupIds,
+    IReadOnlyDictionary<int, BaselineCourse> Courses);
+
+/// <param name="Topics">The topic names the course holds now (normalised).</param>
+public sealed record BaselineCourse(string Name, bool Archived, IReadOnlySet<string> Topics);

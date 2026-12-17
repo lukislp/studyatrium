@@ -206,4 +206,84 @@ public class StudyProgramRulesTests
         Assert.Empty(StudyProgramRules.SplitTopics(null));
         Assert.Equal(new List<string> { "x", "y" }, StudyProgramRules.SplitTopics(" x , ,y "));
     }
+
+    private static StudyProgramBaseline Baseline(bool archivedSecond = false) => new(
+        new HashSet<int> { 1 },
+        new Dictionary<int, BaselineCourse>
+        {
+            [100001] = new("A", false, new HashSet<string> { "T1", "T2" }),
+            [100002] = new("B", archivedSecond, new HashSet<string>()),
+        });
+
+    private static UpdateStudyProgramRequestDto Edit(params UpdateStudyProgramCourseDto[] courses) => new()
+    {
+        Name = "P",
+        Version = 0,
+        Groups = new() { new() { Id = 1, Name = "G", EctsQuota = 5 } },
+        Courses = courses.ToList(),
+    };
+
+    private static UpdateStudyProgramCourseDto Edited(int? id, params StudyProgramTopicEditDto[] topics) =>
+        new() { Id = id, Name = "Kurs", Topics = topics.ToList() };
+
+    [Fact]
+    public void Version_IsRequired()
+    {
+        Assert.Equal(StudyProgramRuleError.VersionRequired, StudyProgramRules.ValidateVersion(null)!.Error);
+        Assert.Null(StudyProgramRules.ValidateVersion(0));
+    }
+
+    [Fact]
+    public void AnEditThatListsEverything_IsValid_AndAnArchivedCourseMayBeLeftOut()
+    {
+        Assert.Null(StudyProgramRules.ValidateUpdate(Edit(Edited(100001), Edited(100002), Edited(null)), Baseline()));
+        Assert.Null(StudyProgramRules.ValidateUpdate(Edit(Edited(100001)), Baseline(archivedSecond: true)));
+    }
+
+    [Fact]
+    public void AnEdit_CannotLeaveOutAnActiveCourse_OrUseForeignOrRepeatedIds()
+    {
+        Assert.Equal(StudyProgramRuleError.CourseOmitted,
+            StudyProgramRules.ValidateUpdate(Edit(Edited(100001)), Baseline())!.Error);
+        Assert.Equal(StudyProgramRuleError.CourseUnknown,
+            StudyProgramRules.ValidateUpdate(Edit(Edited(100001), Edited(100002), Edited(100003)), Baseline())!.Error);
+        Assert.Equal(StudyProgramRuleError.CourseIdDuplicate,
+            StudyProgramRules.ValidateUpdate(Edit(Edited(100001), Edited(100001), Edited(100002)), Baseline())!.Error);
+
+        var foreignGroup = Edit(Edited(100001), Edited(100002));
+        foreignGroup.Groups[0].Id = 9;
+        Assert.Equal(StudyProgramRuleError.GroupUnknown, StudyProgramRules.ValidateUpdate(foreignGroup, Baseline())!.Error);
+        var repeatedGroup = Edit(Edited(100001), Edited(100002));
+        repeatedGroup.Groups.Add(new() { Id = 1, Name = "G2", EctsQuota = 5 });
+        Assert.Equal(StudyProgramRuleError.GroupIdDuplicate, StudyProgramRules.ValidateUpdate(repeatedGroup, Baseline())!.Error);
+    }
+
+    [Fact]
+    public void ATopicRename_MustNameAnExistingTopicOfThatCourse()
+    {
+        var ok = Edit(Edited(100001, new StudyProgramTopicEditDto { Name = "New", PreviousName = "T1" }), Edited(100002));
+        Assert.Null(StudyProgramRules.ValidateUpdate(ok, Baseline()));
+
+        var unknown = Edit(Edited(100001, new StudyProgramTopicEditDto { Name = "New", PreviousName = "nope" }), Edited(100002));
+        Assert.Equal(StudyProgramRuleError.TopicRenameInvalid, StudyProgramRules.ValidateUpdate(unknown, Baseline())!.Error);
+        var onNewCourse = Edit(Edited(100001), Edited(100002), Edited(null, new StudyProgramTopicEditDto { Name = "New", PreviousName = "T1" }));
+        Assert.Equal(StudyProgramRuleError.TopicRenameInvalid, StudyProgramRules.ValidateUpdate(onNewCourse, Baseline())!.Error);
+        var twice = Edit(Edited(100001, new StudyProgramTopicEditDto { Name = "X", PreviousName = "T1" }, new StudyProgramTopicEditDto { Name = "Y", PreviousName = "T1" }), Edited(100002));
+        Assert.Equal(StudyProgramRuleError.TopicRenameInvalid, StudyProgramRules.ValidateUpdate(twice, Baseline())!.Error);
+    }
+
+    [Fact]
+    public void RenamedTopics_MoveTheirTicks_AllAtOnce()
+    {
+        var swap = StudyProgramRules.TopicRenames(new List<StudyProgramTopicEditDto>
+        {
+            new() { Name = "B", PreviousName = "A" }, new() { Name = "A", PreviousName = "B" }, new() { Name = "C", PreviousName = "C" },
+        });
+
+        Assert.Equal(2, swap.Count);
+        Assert.Equal("B,A", StudyProgramRules.RenameCompletedTopics("A,B", swap));
+        Assert.Equal("B,Kept", StudyProgramRules.RenameCompletedTopics("A,Kept", swap)); // an unrenamed tick stays
+        Assert.Equal("X", StudyProgramRules.RenameCompletedTopics("A,B", new Dictionary<string, string> { ["A"] = "X", ["B"] = "X" }));
+        Assert.Equal("A", StudyProgramRules.RenameCompletedTopics("A", new Dictionary<string, string>()));
+    }
 }
