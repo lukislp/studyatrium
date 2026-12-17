@@ -210,7 +210,7 @@ public class SessionService : ISessionService
         AssertValidWindow(dto.StartTime, dto.EndTime);
 
         // Audit finding M2: CourseId must resolve against the user's full course universe
-        // (built-in catalog + all their custom courses, see CourseResolver), and
+        // (all their programmes' courses, see CourseResolver), and
         // CourseName/CourseColor are derived from it server-side - the client-supplied values
         // in dto are ignored from here on (still required to be non-empty above for backward
         // compatibility, but no longer trusted for their content).

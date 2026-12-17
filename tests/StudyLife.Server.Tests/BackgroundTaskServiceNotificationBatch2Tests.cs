@@ -53,7 +53,7 @@ public class BackgroundTaskServiceComebackNudgeTriggerTests : IClassFixture<Cust
         var start = DateTime.Now.Date.AddDays(-2).AddHours(10);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "DayBeforeYesterday",
             CourseColor = "#6C5CE7",
             StartTime = start,
@@ -113,7 +113,7 @@ public class BackgroundTaskServiceComebackNudgeStudiedYesterdayTests : IClassFix
         var yesterday = DateTime.Now.Date.AddDays(-1).AddHours(10);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Yesterday",
             CourseColor = "#6C5CE7",
             StartTime = yesterday,
@@ -153,7 +153,7 @@ public class BackgroundTaskServiceComebackNudgeStudiedTodayTests : IClassFixture
         var dayBeforeYesterday = DateTime.Now.Date.AddDays(-2).AddHours(10);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "DayBeforeYesterday",
             CourseColor = "#6C5CE7",
             StartTime = dayBeforeYesterday,
@@ -164,7 +164,7 @@ public class BackgroundTaskServiceComebackNudgeStudiedTodayTests : IClassFixture
         var todayStart = DateTime.Now.AddMinutes(-5);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Today",
             CourseColor = "#6C5CE7",
             StartTime = todayStart,
@@ -204,7 +204,7 @@ public class BackgroundTaskServiceComebackNudgeLongerPauseTests : IClassFixture<
         var start = DateTime.Now.Date.AddDays(-3).AddHours(10);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "ThreeDaysAgo",
             CourseColor = "#6C5CE7",
             StartTime = start,
@@ -245,7 +245,7 @@ public class BackgroundTaskServiceComebackNudgeToggleDisabledTests : IClassFixtu
         var start = DateTime.Now.Date.AddDays(-2).AddHours(10);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "DayBeforeYesterday",
             CourseColor = "#6C5CE7",
             StartTime = start,
@@ -360,7 +360,7 @@ public class BackgroundTaskServiceComebackNudgeExpiredSubscriptionTests : IClass
         var start = DateTime.Now.Date.AddDays(-2).AddHours(10);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "ComebackGone",
             CourseColor = "#6C5CE7",
             StartTime = start,
@@ -510,7 +510,7 @@ public class BackgroundTaskServiceMonthlyReportRichDataTests : IClassFixture<Cus
 
 /// <summary>
 /// Zero-hours branch of RunMonthlyReportAsync ("Im X 0h gelernt ...", reportMonth.Count == 0)
-/// with the built-in catalog (no ActiveStudyProgramId). Same 1st-of-month gate handling as
+/// with the seeded programme (no ActiveStudyProgramId). Same 1st-of-month gate handling as
 /// BackgroundTaskServiceMonthlyReportRichDataTests.
 /// </summary>
 public class BackgroundTaskServiceMonthlyReportEmptyMonthTests : IClassFixture<CustomWebApplicationFactory>

@@ -115,7 +115,7 @@ public class BackupImportBulkTests : IClassFixture<CustomWebApplicationFactory>
             RelatedNoteIds = new List<int> { 1 },
         });
         envelope.Settings.SelectedCourseIds = new List<int> { offset + 101, offset + 102, 1 };
-        envelope.Settings.CompletedCourseIds = new List<int> { offset + 103 };
+        envelope.Settings.CompletedCourseIds = new List<int> { offset + 103, 5 };
         envelope.Settings.ActiveStudyProgramId = 2;
 
         var response = await _client.PostAsJsonAsync("/api/backup/import-json", envelope);
@@ -132,13 +132,16 @@ public class BackupImportBulkTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(2, result.Imported["courseGoals"]);
         Assert.Equal(2, result.Imported["courseResources"]);
         Assert.Equal(1, result.Imported["settings"]);
+        // A format-2 file that still marks former built-in course 5 as completed: the import gives
+        // the account its own copy of the former built-in programme to map ids 1 and 5 onto.
+        Assert.Equal(1, result.Imported["legacyBuiltInProgramme"]);
         Assert.Empty(result.Dropped);
 
         await _factory.WithDbAsync(async db =>
         {
             Assert.Equal(SessionCount, await db.Sessions.CountAsync());
-            Assert.Equal(3, await db.CustomCourses.CountAsync());
-            Assert.Equal(2, await db.CourseGroups.CountAsync());
+            Assert.Equal(3 + StudyProgramTemplates.AppliedAi.Courses.Count, await db.CustomCourses.CountAsync());
+            Assert.Equal(2 + StudyProgramTemplates.AppliedAi.Groups.Count, await db.CourseGroups.CountAsync());
             Assert.Equal(2, await db.SessionTemplates.CountAsync());
             Assert.Equal(2, await db.CourseGoals.CountAsync());
             Assert.Equal(2, await db.CourseResources.CountAsync());
@@ -206,7 +209,7 @@ public class BackupImportRollbackTests : IClassFixture<ProductionBackupImportFac
         var seededStart = DateTime.Today.AddHours(9);
         var seed = await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "irrelevant",
             StartTime = seededStart,
             EndTime = DateTime.Today.AddHours(10),
@@ -215,6 +218,8 @@ public class BackupImportRollbackTests : IClassFixture<ProductionBackupImportFac
         Assert.Equal(HttpStatusCode.OK, seed.StatusCode);
         var sessionsBefore = await _factory.WithDbAsync(db => db.Sessions.CountAsync());
         var notesBefore = await _factory.WithDbAsync(db => db.Notes.CountAsync());
+        var programmesBefore = await _factory.WithDbAsync(db => db.StudyPrograms.CountAsync());
+        var coursesBefore = await _factory.WithDbAsync(db => db.CustomCourses.CountAsync());
 
         var envelope = new BackupExportDto
         {
@@ -248,6 +253,9 @@ public class BackupImportRollbackTests : IClassFixture<ProductionBackupImportFac
             Assert.Contains(sessions, s => s.StartTime == seededStart);
             Assert.DoesNotContain(sessions, s => s.CourseName == "Imported");
             Assert.Empty(await db.CourseGoals.ToListAsync());
+            // The copy the format-2 file asked for (it names former built-in ids) is rolled back too.
+            Assert.Equal(programmesBefore, await db.StudyPrograms.CountAsync());
+            Assert.Equal(coursesBefore, await db.CustomCourses.CountAsync());
         });
     }
 }

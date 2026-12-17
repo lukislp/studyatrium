@@ -41,7 +41,7 @@ internal static class NewRecordPushDelivery
     {
         var response = await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Record Delivery Test Course",
             CourseColor = "#6C5CE7",
             StartTime = start,

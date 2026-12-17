@@ -220,6 +220,7 @@ public class StudyLifeDb : DbContext
         // one-time startup upgrade (PlaintextLinkTokenUpgrade) can hash what they still hold;
         // always null afterwards. A later release drops them.
         modelBuilder.Entity<AuthUserEntity>().Property(u => u.LegacyCalendarToken).HasColumnName("CalendarToken");
+        modelBuilder.Entity<UserSettingsEntity>().Property(s => s.LegacyBuiltInProgramDismissed).HasColumnName("BuiltInProgramDismissed");
         modelBuilder.Entity<UserSettingsEntity>().Property(s => s.LegacyProgressShareToken).HasColumnName("ProgressShareToken");
 
         // Global query filters: one line per user-related table. 0 (= no user
@@ -734,7 +735,7 @@ public class UserSettingsEntity
     /// full-row race this field targets.
     /// </summary>
     public int Version { get; set; }
-    public string SelectedCourseIds { get; set; } = "1,2,3,4"; // comma-separated
+    public string SelectedCourseIds { get; set; } = ""; // comma-separated public course ids
     public string CompletedCourseIds { get; set; } = ""; // comma-separated
     public string Theme { get; set; } = "dark";
     /// <summary>
@@ -804,23 +805,20 @@ public class UserSettingsEntity
     /// </summary>
     public DateTime? LastBackupDownloadAt { get; set; }
     /// <summary>
-    /// Id of the active custom study program (StudyProgramEntity). Null = the built-in
-    /// study program (CourseCatalog.AppliedAICourses) is active - default for
-    /// existing users, so they see no behavior change.
+    /// Id of the active study program (StudyProgramEntity). Null = no programme is active:
+    /// the course catalog is empty until the user creates one or starts from a template.
     /// </summary>
     public int? ActiveStudyProgramId { get; set; }
     /// <summary>
-    /// Hides the built-in study program (CourseCatalog.AppliedAICourses - the developer's own
-    /// real degree, hardcoded as a shared fallback so nobody starts with zero selectable
-    /// programs) from this user's switcher for good. Set exclusively via
-    /// SettingsService.DismissBuiltInProgramAsync, NOT via SettingsService.SaveAsync - same
-    /// dedicated-write-path rationale as ProgressShareEnabled below. That endpoint only allows
-    /// setting this once the user already has at least one real (custom) StudyProgramEntity,
-    /// and StudyProgramService.DeleteAsync refuses to remove a user's last remaining custom
-    /// program once this flag is true - together they guarantee ActiveStudyProgramId is never
-    /// left with nothing to fall back to. Default false, so existing users see no change.
+    /// Legacy column "BuiltInProgramDismissed" from the time the degree lived in code as a
+    /// shared built-in programme (ids 1-62). No API reads or writes it any more. Only
+    /// BuiltInProgrammeUpgrade uses it: it reads it to decide whether a user without data still
+    /// gets a per-user copy, and sets it to true once the user is migrated - which makes the
+    /// per-user step idempotent and keeps an older image (rolled back) from showing the old
+    /// built-in programme next to the copy. True for every row this release creates (nobody
+    /// created now ever had the built-in programme); a row an older release created holds its value.
     /// </summary>
-    public bool BuiltInProgramDismissed { get; set; }
+    public bool LegacyBuiltInProgramDismissed { get; set; } = true;
     /// <summary>
     /// Read-only progress link active? Set exclusively via SettingsService.EnableProgressShareAsync/
     /// DisableProgressShareAsync/RegenerateProgressShareTokenAsync, NOT via SettingsService.SaveAsync - same
@@ -1311,7 +1309,7 @@ public class CourseGoalEntity
     public DateTime? CompletedAt { get; set; }
     /// <summary>Final grade, German grading system (1.0 = best, 5.0 = failed).</summary>
     public decimal? Grade { get; set; }
-    /// <summary>Comma-separated list of checked-off topic names from CourseCatalog.Topics.</summary>
+    /// <summary>Comma-separated list of checked-off topic names from the course's Topics.</summary>
     public string CompletedTopics { get; set; } = "";
     public string? Tag { get; set; }
 }
@@ -1378,10 +1376,9 @@ public class TimerStateEntity
 }
 
 /// <summary>
-/// Custom study program (POST /api/studyprograms). The built-in
-/// study program (CourseCatalog.AppliedAICourses) deliberately has NO DB row - it is
-/// represented via UserSettings.ActiveStudyProgramId == null; only
-/// user-created programs live here.
+/// A user's study program (POST /api/studyprograms or /api/studyprograms/from-template).
+/// Every programme is a per-user row - including copies of the former built-in degree, which
+/// BuiltInProgrammeUpgrade created for existing users.
 /// </summary>
 public class StudyProgramEntity
 {
@@ -1408,8 +1405,7 @@ public class StudyProgramEntity
 }
 
 /// <summary>
-/// Elective group of a custom study program - same semantics as
-/// CourseCatalog.GroupEctsQuotas: at most EctsQuota ECTS are credited per group,
+/// Elective group of a study program: at most EctsQuota ECTS are credited per group,
 /// regardless of how many courses in the group are completed.
 /// </summary>
 public class CourseGroupEntity
@@ -1426,9 +1422,9 @@ public class CourseGroupEntity
 /// avoid confusion with the static CourseDto catalog). Delivered via
 /// GET /api/courses as a CourseDto when the study program is active -
 /// the client course grids consume both sources identically. The DTO Id is
-/// shifted by StudyProgramCatalog.CustomCourseIdOffset in the process, so it never
-/// collides with the built-in catalog's Ids (1-62) - Selected/CompletedCourseIds
-/// thus stay unique per study program.
+/// shifted by StudyProgramCatalog.CustomCourseIdOffset in the process (public id = offset + Id);
+/// ids up to the offset belonged to the former shared built-in catalog and are never issued
+/// again (BuiltInProgrammeUpgrade rewrote them).
 /// </summary>
 public class CustomCourseEntity
 {
@@ -1479,9 +1475,8 @@ public class SessionTemplateEntity
 /// Small link/resource collection per course (lecture slides URL, course website, book link, ...),
 /// manageable via the setup page. CourseId deliberately does NOT reference a specific
 /// course table via FK, but the same shared integer ID space as StudySessionEntity.CourseId
-/// and CourseGoalEntity.CourseId - that covers both the built-in catalog (CourseCatalog, Ids
-/// 1-62) and custom courses (CustomCourseEntity, Ids starting at StudyProgramCatalog.
-/// CustomCourseIdOffset) uniformly, without needing two separate resource tables.
+/// and CourseGoalEntity.CourseId: the public course id (CustomCourseEntity.Id +
+/// StudyProgramCatalog.CustomCourseIdOffset).
 /// </summary>
 public class CourseResourceEntity
 {

@@ -141,7 +141,7 @@ public class BackgroundTaskServiceWeeklyGoalNudgePinnedTests : IClassFixture<Cus
             var start = new DateTime(2027, 7, 27, 9, 0, 0); // Tuesday of the pinned week
             await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "Pace",
                 CourseColor = "#6C5CE7",
                 StartTime = start,

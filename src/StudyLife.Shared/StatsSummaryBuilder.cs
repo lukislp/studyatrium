@@ -103,9 +103,9 @@ public static class StatsSummaryBuilder
 
     /// <summary>
     /// Active-programme scope: AllCourses is already limited to the active programme, so this id
-    /// set defines which sessions/goals/notes belong to "this" programme. Custom course ids never
-    /// collide with the built-in catalog (1-62) thanks to CustomCourseIdOffset (100000+), so the
-    /// filter is unambiguous.
+    /// set defines which sessions/goals/notes belong to "this" programme. Course ids are unique
+    /// across all of a user's programmes (every course is its own stored row), so the filter is
+    /// unambiguous.
     /// </summary>
     private static HashSet<int> ActiveCourseIds(StatsSummaryInput input) =>
         input.AllCourses.Select(c => c.Id).ToHashSet();
@@ -1225,7 +1225,7 @@ public static class StatsSummaryBuilder
     /// <summary>
     /// Programmes side by side (hours, ECTS status, average grade) - the only card on this page
     /// that looks beyond the active programme, which is why it consumes the UNFILTERED history and
-    /// goal list. With only the built-in programme, the card stays completely hidden (no
+    /// goal list. With a single programme, the card stays completely hidden (no
     /// "comparison" of a single entry).
     /// </summary>
     private static List<StatsProgramRowDto> BuildProgramComparison(StatsSummaryInput input)
@@ -1244,13 +1244,10 @@ public static class StatsSummaryBuilder
                 .ToList();
             var hours = studied.Sum(s => (s.EndTime - s.StartTime).TotalHours);
 
-            // Programme-aware ECTS calculation like for the active programme, just per programme.
-            // Built-in programme: static quotas; otherwise the programme's own quotas, which are
-            // empty when its detail row could not be loaded (groups then count as defensively
-            // full, like AppStateService.GetActiveGroupQuotasAsync).
-            IReadOnlyDictionary<string, int> quotas = program.Id is int
-                ? catalog?.GroupQuotas ?? new Dictionary<string, int>()
-                : CourseCatalog.GroupEctsQuotas;
+            // Programme-aware ECTS calculation like for the active programme, just per programme:
+            // the programme's own quotas, which are empty when its detail row could not be loaded
+            // (groups then count as defensively full, like AppStateService.GetActiveGroupQuotasAsync).
+            IReadOnlyDictionary<string, int> quotas = catalog?.GroupQuotas ?? new Dictionary<string, int>();
             var ectsTotal = CourseCatalog.CalcTotalEcts(courses, quotas);
             var ectsEarned = CourseCatalog.CalcEctsEarned(courses, input.Settings.CompletedCourseIds, quotas);
 

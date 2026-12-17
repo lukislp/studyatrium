@@ -98,14 +98,14 @@ public class BackgroundTaskServiceClaimTests : IDisposable
         var service = NewService();
         var now = DateTime.UtcNow;
 
-        Assert.True(await service.TryClaimReminderAsync(db, "coursealmostdone:1:2026-W29", now));
+        Assert.True(await service.TryClaimReminderAsync(db, $"coursealmostdone:{SeededProgramme.Id(1)}:2026-W29", now));
 
         var sub = new PushSubscriptionEntity { Endpoint = "https://example.test/sub", P256dh = "p", Auth = "a" };
         db.PushSubscriptions.Add(sub);
 
         // Same key again - must fail this time (already committed), but must not
         // evict the PushSubscription staged above from the change tracker.
-        Assert.False(await service.TryClaimReminderAsync(db, "coursealmostdone:1:2026-W29", now));
+        Assert.False(await service.TryClaimReminderAsync(db, $"coursealmostdone:{SeededProgramme.Id(1)}:2026-W29", now));
 
         await db.SaveChangesAsync();
         using var verifyDb = NewContext();

@@ -94,7 +94,7 @@ public class BackupControllerTests : IClassFixture<CustomWebApplicationFactory>
         var uniqueTopic = $"Export-Test-{Guid.NewGuid():N}";
         var session = new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "irrelevant",
             StartTime = DateTime.Today.AddDays(-1).AddHours(10),
             EndTime = DateTime.Today.AddDays(-1).AddHours(11),
@@ -117,10 +117,10 @@ public class BackupControllerTests : IClassFixture<CustomWebApplicationFactory>
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
 
-        // Documented v2 export structure (audit finding M4): formatVersion/exportedAt/appVersion
+        // Documented export structure (v2 since audit finding M4, v3 since the built-in programme moved into the database): formatVersion/exportedAt/appVersion
         // plus every user-owned table, all camelCase.
         Assert.True(root.TryGetProperty("formatVersion", out var formatVersionProp));
-        Assert.Equal(2, formatVersionProp.GetInt32());
+        Assert.Equal(3, formatVersionProp.GetInt32());
         Assert.True(root.TryGetProperty("exportedAt", out var exportedAtProp));
         var exportedAt = exportedAtProp.GetDateTime();
         Assert.True(exportedAt >= DateTime.UtcNow.AddMinutes(-2));

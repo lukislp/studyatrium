@@ -44,7 +44,7 @@ public class BackgroundTaskServiceAchievementCrossesThresholdTests : IClassFixtu
         var start1 = DateTime.Now.AddHours(-40);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Long Session 1",
             CourseColor = "#6C5CE7",
             StartTime = start1,
@@ -55,7 +55,7 @@ public class BackgroundTaskServiceAchievementCrossesThresholdTests : IClassFixtu
         var start2 = DateTime.Now.AddHours(-20);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Long Session 2",
             CourseColor = "#6C5CE7",
             StartTime = start2,
@@ -100,7 +100,7 @@ public class BackgroundTaskServiceAchievementBelowThresholdTests : IClassFixture
         var start = DateTime.Now.AddHours(-2);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Short Session",
             CourseColor = "#6C5CE7",
             StartTime = start,
@@ -141,7 +141,7 @@ public class BackgroundTaskServiceAchievementToggleDisabledTests : IClassFixture
         var start1 = DateTime.Now.AddHours(-40);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Long Session 1",
             CourseColor = "#6C5CE7",
             StartTime = start1,
@@ -152,7 +152,7 @@ public class BackgroundTaskServiceAchievementToggleDisabledTests : IClassFixture
         var start2 = DateTime.Now.AddHours(-20);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Long Session 2",
             CourseColor = "#6C5CE7",
             StartTime = start2,
@@ -173,7 +173,7 @@ public class BackgroundTaskServiceAchievementToggleDisabledTests : IClassFixture
 /// The custom-study-program branch of RunAchievementCheckAsync: with an active study program,
 /// the ECTS totals come from StudyProgramCatalog (custom courses/quotas) instead of the built-in
 /// catalog - observable because "all courses done" is reachable with a single completed custom
-/// course, which would be impossible against the built-in catalog's total.
+/// course, which would be impossible against the seeded programme's total.
 /// </summary>
 public class BackgroundTaskServiceAchievementCustomProgramTests : IClassFixture<CustomWebApplicationFactory>
 {
@@ -216,7 +216,7 @@ public class BackgroundTaskServiceAchievementCustomProgramTests : IClassFixture<
 
         var sentKeys = await _factory.WithDbAsync(db => db.SentReminders.AsNoTracking()
             .Where(r => r.Key.StartsWith("achievement:")).Select(r => r.Key).ToListAsync());
-        // Proves the custom catalog was used: against the built-in catalog a single completed
+        // Proves the custom catalog was used: against the seeded programme a single completed
         // course id could never reach the full ECTS total.
         Assert.Contains("achievement:allcourses", sentKeys);
         Assert.Contains("achievement:courses:1", sentKeys);
@@ -244,7 +244,7 @@ public class BackgroundTaskServiceAchievementExpiredSubscriptionTests : IClassFi
         await BackgroundTaskTestSettings.PutAsync(_client, s =>
         {
             s.AchievementNotificationsEnabled = true;
-            s.CompletedCourseIds = new List<int> { 5 }; // built-in course -> "first course done"
+            s.CompletedCourseIds = new[] { 5 }.Select(SeededProgramme.Id).ToList(); // built-in course -> "first course done"
         });
         await LegacyApnsRowSeeder.SeedAsync(_factory, "tok-achievement-expired");
         var service = BackgroundTaskServiceTestFactory.Create(_factory);

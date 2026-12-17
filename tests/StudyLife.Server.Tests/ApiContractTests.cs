@@ -79,7 +79,7 @@ public class ApiContractCasingTests : IClassFixture<CustomWebApplicationFactory>
     {
         var session = new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = $"CasingAuditCourse-{Guid.NewGuid():N}",
             StartTime = DateTime.Today.AddDays(-1).AddHours(10),
             EndTime = DateTime.Today.AddDays(-1).AddHours(11),
@@ -99,7 +99,7 @@ public class ApiContractCasingTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task CourseGoals_AllPropertiesAreCamelCase()
     {
-        var courseId = 1; // audit finding M2: must be a real catalog id now (CourseId is validated)
+        var courseId = SeededProgramme.Id(1); // audit finding M2: must be a real catalog id now (CourseId is validated)
         var goal = new CourseGoalDto
         {
             CourseId = courseId,
@@ -136,8 +136,8 @@ public class ApiContractCasingTests : IClassFixture<CustomWebApplicationFactory>
     {
         var settings = new UserSettingsDto
         {
-            SelectedCourseIds = new List<int> { 1, 2 },
-            CompletedCourseIds = new List<int> { 3 },
+            SelectedCourseIds = new[] { 1, 2 }.Select(SeededProgramme.Id).ToList(),
+            CompletedCourseIds = new[] { 3 }.Select(SeededProgramme.Id).ToList(),
             Theme = "light",
             WeeklyGoalMinHours = 10,
             WeeklyGoalMaxHours = 20,
@@ -158,7 +158,7 @@ public class ApiContractCasingTests : IClassFixture<CustomWebApplicationFactory>
     public async Task Courses_AllPropertiesAreCamelCase()
     {
         // No seeding needed - GET /api/courses always returns the built-in, non-empty
-        // catalog (CourseCatalog.AppliedAICourses) when no custom study program is active.
+        // catalog of the active programme (SeededProgramme.Courses).
         var root = await GetJsonAsync(_client, "/api/courses");
         Assert.Equal(JsonValueKind.Array, root.ValueKind);
         Assert.True(root.GetArrayLength() > 0, "Expected at least one real record.");
@@ -240,7 +240,7 @@ public class BackupExportCasingTests : IClassFixture<CustomWebApplicationFactory
         var uniqueTopic = $"Export-Casing-Test-{Guid.NewGuid():N}";
         var session = new StudySessionDto
         {
-            CourseId = 2,
+            CourseId = SeededProgramme.Id(2),
             CourseName = "irrelevant",
             StartTime = DateTime.Today.AddDays(-1).AddHours(10),
             EndTime = DateTime.Today.AddDays(-1).AddHours(11),
@@ -253,7 +253,7 @@ public class BackupExportCasingTests : IClassFixture<CustomWebApplicationFactory
 
         var settings = new UserSettingsDto
         {
-            SelectedCourseIds = new List<int> { 1 },
+            SelectedCourseIds = new[] { 1 }.Select(SeededProgramme.Id).ToList(),
             CompletedCourseIds = new List<int>(),
             Theme = "light",
             WeeklyGoalMinHours = 10,
@@ -334,7 +334,7 @@ public class DtoContractSnapshotTests : IClassFixture<CustomWebApplicationFactor
 
         var session = new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Snapshot-Test-Course",
             StartTime = DateTime.Today.AddDays(-1).AddHours(10),
             EndTime = DateTime.Today.AddDays(-1).AddHours(11),
@@ -370,7 +370,7 @@ public class DtoContractSnapshotTests : IClassFixture<CustomWebApplicationFactor
             "completedAt", "grade", "completedTopics", "tag",
         };
 
-        var courseId = 1; // audit finding M2: must be a real catalog id now (CourseId is validated)
+        var courseId = SeededProgramme.Id(1); // audit finding M2: must be a real catalog id now (CourseId is validated)
         var goal = new CourseGoalDto
         {
             CourseId = courseId,
@@ -408,7 +408,7 @@ public class DtoContractSnapshotTests : IClassFixture<CustomWebApplicationFactor
             "sessionRemindersEnabled", "courseGoalRemindersEnabled", "inactivityRemindersEnabled",
             "achievementNotificationsEnabled", "weeklyReportEnabled", "dailyMotivationEnabled",
             "perCourseInactivityRemindersEnabled", "lastBackupDownloadAt", "activeStudyProgramId",
-            "builtInProgramDismissed", "language",
+            "language",
             "progressShareEnabled", "progressShareToken", "streakRiskRemindersEnabled",
             "weeklyGoalNudgeEnabled", "courseAlmostDoneRemindersEnabled", "bestStudyTimeRemindersEnabled",
             "comebackNudgeEnabled", "newRecordNotificationsEnabled", "monthlyReportEnabled",
@@ -417,8 +417,8 @@ public class DtoContractSnapshotTests : IClassFixture<CustomWebApplicationFactor
 
         var settings = new UserSettingsDto
         {
-            SelectedCourseIds = new List<int> { 1, 2 },
-            CompletedCourseIds = new List<int> { 3 },
+            SelectedCourseIds = new[] { 1, 2 }.Select(SeededProgramme.Id).ToList(),
+            CompletedCourseIds = new[] { 3 }.Select(SeededProgramme.Id).ToList(),
             Theme = "light",
             WeeklyGoalMinHours = 10,
             WeeklyGoalMaxHours = 20,
@@ -476,7 +476,7 @@ public class DtoContractSnapshotTests : IClassFixture<CustomWebApplicationFactor
             "tags", "summary", "relatedNoteIds",
         };
 
-        var note = new NoteDto { Title = "Snapshot-Test-Note", Content = "Inhalt", CourseId = 1 };
+        var note = new NoteDto { Title = "Snapshot-Test-Note", Content = "Inhalt", CourseId = SeededProgramme.Id(1) };
         var createResponse = await _client.PostAsJsonAsync("/api/notes", note);
         Assert.Equal(HttpStatusCode.OK, createResponse.StatusCode);
         var created = JsonDocument.Parse(await createResponse.Content.ReadAsStringAsync()).RootElement;
@@ -603,7 +603,7 @@ public class NullableFieldPresenceTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task CourseGoalDto_NullNullableFields_AreSerializedAsJsonNull()
     {
-        var courseId = 1; // audit finding M2: must be a real catalog id now (CourseId is validated)
+        var courseId = SeededProgramme.Id(1); // audit finding M2: must be a real catalog id now (CourseId is validated)
         var goal = new CourseGoalDto
         {
             CourseId = courseId,
@@ -652,7 +652,7 @@ public class NullableFieldPresenceTests : IClassFixture<CustomWebApplicationFact
     {
         var session = new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Nullable-Fields-Session-Course",
             StartTime = DateTime.Today.AddDays(-1).AddHours(10),
             EndTime = DateTime.Today.AddDays(-1).AddHours(11),

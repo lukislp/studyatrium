@@ -25,8 +25,17 @@ public class SampleAccountSeederTests : IClassFixture<CustomWebApplicationFactor
         _factory.CreateClient(); // boots the host: migrations run against the temp DB
     }
 
-    private static List<CourseDto> ActiveCourses =>
-        CourseCatalog.AppliedAICourses.Where(c => c.Semester == 2 && !c.Code.EndsWith("P")).ToList();
+    /// <summary>The ids of the semester-2 courses (minus the project module) of the account's own
+    /// copy of the template - what the sample data selects as "active".</summary>
+    private Task<List<int>> ActiveCourseIdsAsync(int userId) => _factory.WithDbAsync(async db =>
+    {
+        var programId = await db.Settings.IgnoreQueryFilters().AsNoTracking()
+            .Where(s => s.AuthUserId == userId).Select(s => s.ActiveStudyProgramId).SingleAsync();
+        var ids = await db.CustomCourses.IgnoreQueryFilters().AsNoTracking()
+            .Where(c => c.StudyProgramId == programId && c.Semester == 2 && !c.Code.EndsWith("P"))
+            .OrderBy(c => c.Id).Select(c => c.Id).ToListAsync();
+        return ids.Select(StudyProgramCatalog.ToPublicId).ToList();
+    });
 
     private Task<int> CreatePasswordAccountAsync(string username, bool withSettings = false) =>
         _factory.WithDbAsync(async db =>
@@ -200,7 +209,7 @@ public class SampleAccountSeederTests : IClassFixture<CustomWebApplicationFactor
 
         var settings = Assert.Single(await _factory.WithDbAsync(db => db.Settings.IgnoreQueryFilters().AsNoTracking()
             .Where(s => s.AuthUserId == userId).ToListAsync()));
-        Assert.Equal(string.Join(",", ActiveCourses.Select(c => c.Id)), settings.SelectedCourseIds);
+        Assert.Equal(string.Join(",", await ActiveCourseIdsAsync(userId)), settings.SelectedCourseIds);
         Assert.Equal("light", settings.Theme); // the account's own choices stay
     }
 
@@ -225,7 +234,7 @@ public class SampleAccountSeederTests : IClassFixture<CustomWebApplicationFactor
             db.Notes.Add(new NoteEntity
             {
                 AuthUserId = userId,
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 Title = "mine",
                 Content = "own note",
                 CreatedAt = DateTime.Now,
@@ -263,7 +272,7 @@ public class SampleAccountSeederTests : IClassFixture<CustomWebApplicationFactor
     }
 
     [Fact]
-    public async Task Seed_German_IsTheDefault_AndUsesTheBuiltInProgram()
+    public async Task Seed_German_IsTheDefault_AndCreatesTheAccountsCopyOfTheTemplate()
     {
         var userId = await CreatePasswordAccountAsync("sample.german");
 
@@ -271,9 +280,19 @@ public class SampleAccountSeederTests : IClassFixture<CustomWebApplicationFactor
 
         var settings = await _factory.WithDbAsync(db => db.Settings.IgnoreQueryFilters().AsNoTracking()
             .SingleAsync(s => s.AuthUserId == userId));
-        Assert.Null(settings.ActiveStudyProgramId);
-        Assert.False(settings.BuiltInProgramDismissed);
-        Assert.Equal(0, await _factory.WithDbAsync(db => db.StudyPrograms.IgnoreQueryFilters().CountAsync(p => p.AuthUserId == userId)));
+        var program = await _factory.WithDbAsync(db => db.StudyPrograms.IgnoreQueryFilters().AsNoTracking().SingleAsync(p => p.AuthUserId == userId));
+        Assert.Equal(StudyProgramTemplates.AppliedAi.Name, program.Name);
+        Assert.Equal(program.Id, settings.ActiveStudyProgramId);
+        // Every course reference points at the account's own copy, none at a former built-in id.
+        var courseIds = (await _factory.WithDbAsync(db => db.CustomCourses.IgnoreQueryFilters().AsNoTracking()
+            .Where(c => c.StudyProgramId == program.Id).Select(c => c.Id).ToListAsync()))
+            .Select(StudyProgramCatalog.ToPublicId).ToHashSet();
+        Assert.Equal(StudyProgramTemplates.AppliedAi.Courses.Count, courseIds.Count);
+        var sessionCourses = await _factory.WithDbAsync(db => db.Sessions.IgnoreQueryFilters().AsNoTracking()
+            .Where(s => s.AuthUserId == userId).Select(s => s.CourseId).Distinct().ToListAsync());
+        Assert.All(sessionCourses, id => Assert.Contains(id, courseIds));
+        Assert.All(settings.SelectedCourseIds.Split(','), id => Assert.Contains(int.Parse(id), courseIds));
+        Assert.All(settings.CompletedCourseIds.Split(','), id => Assert.Contains(int.Parse(id), courseIds));
         var notes = await _factory.WithDbAsync(db => db.Notes.IgnoreQueryFilters().AsNoTracking()
             .Where(n => n.AuthUserId == userId).Select(n => n.Title).ToListAsync());
         Assert.Contains("Merkzettel Eigenwerte", notes);
@@ -296,10 +315,9 @@ public class SampleAccountSeederTests : IClassFixture<CustomWebApplicationFactor
             await db.CourseGoals.IgnoreQueryFilters().AsNoTracking().Where(g => g.AuthUserId == userId).ToListAsync(),
             await db.Notes.IgnoreQueryFilters().AsNoTracking().Where(n => n.AuthUserId == userId).ToListAsync()));
 
-        // The account's own English program is active; the German built-in one is hidden.
+        // The account's own English program is active.
         Assert.Equal(EnglishSampleProgram.Name, program.Name);
         Assert.Equal(program.Id, settings.ActiveStudyProgramId);
-        Assert.True(settings.BuiltInProgramDismissed);
         Assert.Equal(EnglishSampleProgram.Program.Courses.Count, courses.Count);
         Assert.Equal(180, courses.Sum(c => c.Ects));
 
@@ -385,7 +403,7 @@ public class SampleAccountSeederTests : IClassFixture<CustomWebApplicationFactor
         // courses from the program - the English one must have the same shape there.
         foreach (var semester in new[] { 1, 2 })
         {
-            var builtIn = CourseCatalog.AppliedAICourses.Where(c => c.Semester == semester).ToList();
+            var builtIn = SeededProgramme.Courses.Where(c => c.Semester == semester).ToList();
             var english = EnglishSampleProgram.Program.Courses.Where(c => c.Semester == semester).ToList();
             Assert.Equal(builtIn.Select(c => c.Code), english.Select(c => c.Code));
         }
@@ -399,12 +417,12 @@ public class SampleAccountSeederTests : IClassFixture<CustomWebApplicationFactor
         // credits per module in the seeded semesters, same creditable total, same semester count.
         foreach (var semester in new[] { 1, 2 })
         {
-            var builtIn = CourseCatalog.AppliedAICourses.Where(c => c.Semester == semester).Select(c => c.Ects);
+            var builtIn = SeededProgramme.Courses.Where(c => c.Semester == semester).Select(c => c.Ects);
             var english = EnglishSampleProgram.Program.Courses.Where(c => c.Semester == semester).Select(c => c.Ects);
             Assert.Equal(builtIn, english);
         }
-        Assert.Equal(CourseCatalog.CalcTotalEcts(CourseCatalog.AppliedAICourses), EnglishSampleProgram.Program.Courses.Sum(c => c.Ects));
-        Assert.Equal(CourseCatalog.AppliedAICourses.Max(c => c.Semester), EnglishSampleProgram.Program.Courses.Max(c => c.Semester));
+        Assert.Equal(CourseCatalog.CalcTotalEcts(SeededProgramme.Courses, SeededProgramme.Quotas), EnglishSampleProgram.Program.Courses.Sum(c => c.Ects));
+        Assert.Equal(SeededProgramme.Courses.Max(c => c.Semester), EnglishSampleProgram.Program.Courses.Max(c => c.Semester));
     }
 
     [Fact]

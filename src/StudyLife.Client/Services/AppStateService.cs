@@ -37,7 +37,7 @@ public class AppStateService : IAsyncDisposable
     private int _sessionsGeneration;
     private string _sessionsHash = "";
     private List<CourseDto>? _coursesCache;
-    /// <summary>Program id that _coursesCache is valid for (null = built-in program).</summary>
+    /// <summary>Program id that _coursesCache is valid for (null = no active programme).</summary>
     private int? _coursesCacheProgramId;
     /// <summary>Programme structure version that _coursesCache was loaded for.</summary>
     private int _coursesCacheVersion;
@@ -730,8 +730,8 @@ public class AppStateService : IAsyncDisposable
     // ComputeHash(List&lt;StudySessionDto&gt;) below: the previous version of this method was a
     // hand-maintained string of ~35 fields that silently stopped detecting a change whenever a
     // new settings field was added here without also being added there - proven in practice by
-    // UserSettings.DefaultProgramme, which to this day isn't threaded through FromDto/ToDto at
-    // all (see the comment on that field). Serializing the whole DTO instead makes that entire
+    // a client-only settings field that was never threaded through FromDto/ToDto at all.
+    // Serializing the whole DTO instead makes that entire
     // class of bug structurally impossible: every field participates by construction.
     //
     // Version is deliberately the ONE exception, removed from the JSON before comparing: it
@@ -1325,7 +1325,7 @@ public class AppStateService : IAsyncDisposable
             }
             if (_settingsCache == null)
             {
-                _settingsCache = new UserSettings { SelectedCourseIds = new List<int> { 1, 2, 3, 4 } };
+                _settingsCache = new UserSettings();
                 SettingsAreDefaultFallback = true;
             }
         }
@@ -1546,7 +1546,9 @@ public class AppStateService : IAsyncDisposable
     public async Task<List<CourseDto>> GetCoursesAsync()
     {
         var settings = await GetSettingsAsync();
-        var programId = settings.ActiveStudyProgramId;
+        // No active programme = no courses; nothing to ask the server for.
+        if (settings.ActiveStudyProgramId is not int programId)
+            return new List<CourseDto>();
         await EnsureProgramVersionKnownAsync(programId);
         var version = KnownProgramVersion(programId);
         if (_coursesCache != null && _coursesCacheProgramId == programId && _coursesCacheVersion == version)
@@ -1563,7 +1565,7 @@ public class AppStateService : IAsyncDisposable
         return await task;
     }
 
-    private async Task<List<CourseDto>> FetchCoursesDedupedAsync(int? programId, int version)
+    private async Task<List<CourseDto>> FetchCoursesDedupedAsync(int programId, int version)
     {
         try { return await FetchCoursesFromServerAsync(programId, version); }
         finally
@@ -1577,11 +1579,11 @@ public class AppStateService : IAsyncDisposable
         }
     }
 
-    private async Task<List<CourseDto>> FetchCoursesFromServerAsync(int? programId, int version)
+    private async Task<List<CourseDto>> FetchCoursesFromServerAsync(int programId, int version)
     {
         try
         {
-            var url = programId.HasValue ? $"api/courses?program={programId.Value}&v={version}" : "api/courses";
+            var url = $"api/courses?program={programId}&v={version}";
             var courses = await _http.GetFromJsonAsync<List<CourseDto>>(url);
             _coursesCache = courses ?? new List<CourseDto>();
             _coursesCacheVersion = version;
@@ -1603,18 +1605,17 @@ public class AppStateService : IAsyncDisposable
     }
 
     /// <summary>
-    /// ECTS quotas per elective group of the ACTIVE study program, for the
-    /// program-aware CourseCatalog.CalcTotalEcts/CalcEctsEarned overloads.
-    /// Built-in study program: the static CourseCatalog.GroupEctsQuotas without any
-    /// network access; custom program: fetched once from GET /api/studyprograms/{id}
-    /// and cached per program and structure version. Fetch failure ⇒ empty dictionary (uncached),
+    /// ECTS quotas per elective group of the ACTIVE study program, for
+    /// CourseCatalog.CalcTotalEcts/CalcEctsEarned. No active programme: empty without any network
+    /// access; otherwise fetched once from GET /api/studyprograms/{id} and cached per program and
+    /// structure version. Fetch failure ⇒ empty dictionary (uncached),
     /// which makes groups count as defensively full instead of not at all.
     /// </summary>
     public async Task<IReadOnlyDictionary<string, int>> GetActiveGroupQuotasAsync()
     {
         var settings = await GetSettingsAsync();
         if (settings.ActiveStudyProgramId is not int programId)
-            return CourseCatalog.GroupEctsQuotas;
+            return new Dictionary<string, int>();
         if (_groupQuotasCache != null && _groupQuotasCacheProgramId == programId
             && _groupQuotasCacheVersion == KnownProgramVersion(programId))
             return _groupQuotasCache;
@@ -1656,7 +1657,7 @@ public class AppStateService : IAsyncDisposable
     {
         if (programs == null) return;
         foreach (var program in programs)
-            if (program.Id is int id) ObserveProgramVersion(id, program.Version);
+            ObserveProgramVersion(program.Id, program.Version);
     }
 
     private void ObserveProgramVersion(int programId, int version) => _programVersions[programId] = version;
@@ -1914,7 +1915,6 @@ public class AppStateService : IAsyncDisposable
         TelemetryConsent = d.TelemetryConsent,
         LastBackupDownloadAt = d.LastBackupDownloadAt,
         ActiveStudyProgramId = d.ActiveStudyProgramId,
-        BuiltInProgramDismissed = d.BuiltInProgramDismissed,
         Language = d.Language,
         ProgressShareEnabled = d.ProgressShareEnabled,
         ProgressShareToken = d.ProgressShareToken,
@@ -1960,7 +1960,6 @@ public class AppStateService : IAsyncDisposable
         TelemetryConsent = s.TelemetryConsent,
         LastBackupDownloadAt = s.LastBackupDownloadAt,
         ActiveStudyProgramId = s.ActiveStudyProgramId,
-        BuiltInProgramDismissed = s.BuiltInProgramDismissed, // read-only on the server (ignored by the PUT); kept so the poll hash matches
         Language = s.Language,
         ProgressShareEnabled = s.ProgressShareEnabled,
         ProgressShareToken = s.ProgressShareToken,

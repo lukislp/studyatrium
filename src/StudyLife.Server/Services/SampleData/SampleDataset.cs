@@ -8,14 +8,15 @@ using StudyLife.Shared;
 namespace StudyLife.Server.Services.SampleData;
 
 /// <summary>
-/// The sample study dataset, written into ONE existing account: a student in the built-in
+/// The sample study dataset, written into ONE existing account: a student in the
 /// "Applied Artificial Intelligence" program, semester 1 fully completed (grades + ECTS
 /// progress), currently mid-semester-2 with an active study streak ending today, a day in
 /// progress (a session done this morning, one planned for later today), a handful of planned
 /// sessions in the coming days, two upcoming exam goals and a few notes. In German
-/// (the default, and the demo's unless Demo:Language says otherwise) courses and topics come straight from
-/// CourseCatalog.AppliedAICourses; in English the account gets its own copy of that program
-/// with English names and topics (<see cref="EnglishSampleProgram"/>). The free texts per
+/// (the default, and the demo's unless Demo:Language says otherwise) the account gets its own copy
+/// of the template (StudyProgramTemplates.AppliedAi, German course names and topics); in English its
+/// own copy of an English counterpart (<see cref="EnglishSampleProgram"/>). Either way the program
+/// becomes the account's active one and every sample row references its course ids. The free texts per
 /// language are <see cref="SampleDataContent"/>; the structure is the same for both.
 ///
 /// Every date is generated relative to the moment of the call, so the data always looks current.
@@ -229,8 +230,7 @@ public static class SampleDataset
         var rng = new Random(RandomSeed);
         var today = now.Date;
 
-        // All or nothing: the English variant writes its program first (the rest needs the
-        // generated course ids), so the whole dataset goes into one transaction. A caller that
+        // All or nothing: the program is written first (the rest needs the generated course ids), so the whole dataset goes into one transaction. A caller that
         // already holds one keeps it.
         await using var transaction = db.Database.CurrentTransaction is null
             ? await db.Database.BeginTransactionAsync()
@@ -248,11 +248,10 @@ public static class SampleDataset
             db.Settings.Add(settings);
         }
 
-        // German: the built-in catalog (no program row, ActiveStudyProgramId stays null).
-        // English: the account's own copy of the program with English names and topics.
-        var catalog = content.Program is null
-            ? CourseCatalog.AppliedAICourses
-            : await CreateProgramAsync(db, userId, content.Program, now, settings);
+        // The account's own copy of the language's program, made the active one.
+        var program = await StudyProgramWriter.InsertAsync(db, userId, content.Program, now);
+        settings.ActiveStudyProgramId = program.Program.Id;
+        var catalog = program.ToCatalog();
 
         var semester1 = catalog.Where(c => c.Semester == 1).ToList();
         // Active courses: semester 2 minus the project module (typical "project comes last" order).
@@ -436,12 +435,8 @@ public static class SampleDataset
 
         // ── Graduation target matching the seeded pace ───────────────────────────
         // A target date the account already set stays.
-        // Elective-group quotas as the app applies them: the built-in catalog has its own, the
-        // English sample program defines none.
-        IReadOnlyDictionary<string, int> groupQuotas = content.Program is null
-            ? CourseCatalog.GroupEctsQuotas
-            : new Dictionary<string, int>();
-        settings.TargetGraduationDate ??= GraduationTarget(catalog, groupQuotas, semester1.Select(c => c.Id),
+        // Elective-group quotas as the app applies them (the English sample program defines none).
+        settings.TargetGraduationDate ??= GraduationTarget(catalog, program.GroupQuotas, semester1.Select(c => c.Id),
             [.. history, .. ahead], settings.WeeklyGoalMinHours, settings.WeeklyGoalMaxHours, now);
 
         // ── A few notes tied to the active courses ───────────────────────────────
@@ -462,50 +457,5 @@ public static class SampleDataset
 
         await db.SaveChangesAsync();
         if (transaction is not null) await transaction.CommitAsync();
-    }
-
-    /// <summary>
-    /// Creates <paramref name="program"/> as the account's own study program, makes it the active
-    /// one and hides the built-in program from the account's switcher (allowed because a custom
-    /// program now exists - the invariant SettingsService.DismissBuiltInProgramAsync keeps).
-    /// Returns the courses as the API shows them (ids shifted by
-    /// <see cref="StudyProgramCatalog.CustomCourseIdOffset"/>).
-    /// </summary>
-    private static async Task<List<CourseDto>> CreateProgramAsync(
-        StudyLifeDb db, int userId, SampleProgram program, DateTime now, UserSettingsEntity settings)
-    {
-        var programRow = new StudyProgramEntity { AuthUserId = userId, Name = program.Name, CreatedAt = now };
-        db.StudyPrograms.Add(programRow);
-        await db.SaveChangesAsync();
-
-        var rows = program.Courses.Select(c => new CustomCourseEntity
-        {
-            AuthUserId = userId,
-            StudyProgramId = programRow.Id,
-            Semester = c.Semester,
-            Name = c.Name,
-            Code = c.Code,
-            Color = c.Color,
-            Icon = c.Icon,
-            Ects = c.Ects,
-            Topics = string.Join(",", c.Topics),
-        }).ToList();
-        db.CustomCourses.AddRange(rows);
-        await db.SaveChangesAsync();
-
-        settings.ActiveStudyProgramId = programRow.Id;
-        settings.BuiltInProgramDismissed = true;
-
-        return rows.Select(r => new CourseDto
-        {
-            Id = StudyProgramCatalog.CustomCourseIdOffset + r.Id,
-            Semester = r.Semester,
-            Name = r.Name,
-            Code = r.Code,
-            Color = r.Color,
-            Icon = r.Icon,
-            Ects = r.Ects,
-            Topics = r.Topics.Split(',').ToList(),
-        }).ToList();
     }
 }

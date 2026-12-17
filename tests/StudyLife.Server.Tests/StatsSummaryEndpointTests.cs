@@ -26,11 +26,12 @@ public class StatsSummaryEndpointTests
         using var factory = new CustomWebApplicationFactory();
         var client = factory.CreateClient();
         var now = TruncateToSeconds(DateTime.Now);
-        var courseIds = new List<int> { 1, 2, 3, 4, 5 };
+        var courseIds = new[] { 1, 2, 3, 4, 5 }.Select(SeededProgramme.Id).ToList();
 
         await SeedRealisticDatasetAsync(client, now, courseIds);
 
-        // A second study programme (kept inactive - the built-in catalog stays the active scope)
+        // A second study programme (kept inactive - the seeded copy of the former built-in
+        // programme stays the active scope)
         // so StudyPrograms.Count >= 2 and StatsSummaryBuilder.BuildProgramComparison actually
         // produces rows, exercising the ProgramCatalogs input this endpoint has to source
         // server-side in one go instead of the client's per-programme N+1 fan-out.
@@ -115,7 +116,7 @@ public class StatsSummaryEndpointTests
 
         var created = await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "x",
             CourseColor = "#000000",
             StartTime = now.Date.AddHours(8),
@@ -129,7 +130,7 @@ public class StatsSummaryEndpointTests
         Assert.NotEqual(etagBefore, after.Headers.ETag!.ToString());
 
         var dto = await after.Content.ReadFromJsonAsync<StatsSummaryDto>();
-        Assert.Contains(dto!.Core.CourseRows, r => r.Course.Id == 1 && r.SessionCount > 0);
+        Assert.Contains(dto!.Core.CourseRows, r => r.Course.Id == SeededProgramme.Id(1) && r.SessionCount > 0);
     }
 
     [Fact]
@@ -175,7 +176,8 @@ public class StatsSummaryEndpointTests
     /// days, completed and not, plus graded/open goals and notes - same shape as
     /// DashboardSummaryEndpointTests' seed, reused here so both endpoints' window arithmetic is
     /// exercised identically. courseIds must already be selected in settings by the caller
-    /// (the built-in catalog's default selection already covers 1-5, so no PUT is needed here).
+    /// (the seeded copy's selection - the former default 1-4 - is enough for the parity check, so
+    /// no PUT is needed here).
     /// </summary>
     private static async Task SeedRealisticDatasetAsync(HttpClient client, DateTime now, List<int> courseIds)
     {
@@ -278,7 +280,7 @@ public class StatsSummaryEndpointTests
         var studyPrograms = await client.GetFromJsonAsync<List<StudyProgramSummaryDto>>("/api/studyprograms");
         var notes = await client.GetFromJsonAsync<List<NoteDto>>("/api/notes");
 
-        IReadOnlyDictionary<string, int> groupQuotas = CourseCatalog.GroupEctsQuotas;
+        IReadOnlyDictionary<string, int> groupQuotas = new Dictionary<string, int>(); // no programme: no quotas
         if (settings!.ActiveStudyProgramId is int activeProgramId)
         {
             var detail = await client.GetFromJsonAsync<StudyProgramDetailDto>($"/api/studyprograms/{activeProgramId}");
@@ -286,20 +288,15 @@ public class StatsSummaryEndpointTests
         }
 
         // Same LoadProgramCatalogsAsync gate as the client: only fan out once there are at least
-        // two programmes, and skip the detail fetch for the built-in one (Id null).
+        // two programmes.
         var programCatalogs = new List<StatsProgramCatalogDto>();
         if (studyPrograms!.Count >= 2)
         {
             foreach (var program in studyPrograms)
             {
-                var courses = await client.GetFromJsonAsync<List<CourseDto>>($"/api/courses?program={program.Id ?? 0}");
-                var quotas = new Dictionary<string, int>();
-                if (program.Id is int programId)
-                {
-                    var detail = await client.GetFromJsonAsync<StudyProgramDetailDto>($"/api/studyprograms/{programId}");
-                    quotas = detail!.GroupEctsQuotas;
-                }
-                programCatalogs.Add(new StatsProgramCatalogDto { ProgramId = program.Id, Courses = courses!, GroupQuotas = quotas });
+                var courses = await client.GetFromJsonAsync<List<CourseDto>>($"/api/courses?program={program.Id}");
+                var detail = await client.GetFromJsonAsync<StudyProgramDetailDto>($"/api/studyprograms/{program.Id}");
+                programCatalogs.Add(new StatsProgramCatalogDto { ProgramId = program.Id, Courses = courses!, GroupQuotas = detail!.GroupEctsQuotas });
             }
         }
 

@@ -123,7 +123,7 @@ public class MultiTenantQueryFilterTests : IClassFixture<CustomWebApplicationFac
         // supplied value there is ignored, so it can no longer carry this test's marker).
         var session = await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 11,
+            CourseId = SeededProgramme.Id(11),
             CourseName = "Filter Course",
             CourseColor = "#6C5CE7",
             Topic = marker,
@@ -144,9 +144,9 @@ public class MultiTenantQueryFilterTests : IClassFixture<CustomWebApplicationFac
         var settings = await _client.PutAsJsonAsync("/api/settings", new UserSettingsDto());
         Assert.Equal(HttpStatusCode.OK, settings.StatusCode);
 
-        var goal = await _client.PutAsJsonAsync("/api/coursegoals/11", new CourseGoalDto
+        var goal = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(11)}", new CourseGoalDto
         {
-            CourseId = 11,
+            CourseId = SeededProgramme.Id(11),
             CourseName = "Filter Course",
             TargetDate = new DateTime(2026, 6, 1),
         });
@@ -169,7 +169,7 @@ public class MultiTenantQueryFilterTests : IClassFixture<CustomWebApplicationFac
             Assert.Equal(user.Id, note.AuthUserId);
             var settings = await db.Settings.IgnoreQueryFilters().SingleAsync();
             Assert.Equal(user.Id, settings.AuthUserId);
-            var goal = await db.CourseGoals.IgnoreQueryFilters().SingleAsync(g => g.CourseId == 11);
+            var goal = await db.CourseGoals.IgnoreQueryFilters().SingleAsync(g => g.CourseId == SeededProgramme.Id(11));
             Assert.Equal(user.Id, goal.AuthUserId);
         });
     }

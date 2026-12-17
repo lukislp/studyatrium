@@ -25,7 +25,7 @@ public class ReportSummaryEndpointTests
         using var factory = new CustomWebApplicationFactory();
         var client = factory.CreateClient();
         var now = TruncateToSeconds(DateTime.Now);
-        var courseIds = new List<int> { 1, 2, 3, 4, 5 };
+        var courseIds = new[] { 1, 2, 3, 4, 5 }.Select(SeededProgramme.Id).ToList();
 
         await SeedRealisticDatasetAsync(client, now, courseIds);
 
@@ -72,7 +72,7 @@ public class ReportSummaryEndpointTests
 
         var created = await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "x",
             CourseColor = "#000000",
             StartTime = now.AddHours(-2),
@@ -86,7 +86,7 @@ public class ReportSummaryEndpointTests
         Assert.NotEqual(etagBefore, after.Headers.ETag!.ToString());
 
         var dto = await after.Content.ReadFromJsonAsync<ReportSummaryDto>();
-        Assert.Contains(dto!.CourseRows, r => r.Course.Id == 1 && r.SessionCount > 0);
+        Assert.Contains(dto!.CourseRows, r => r.Course.Id == SeededProgramme.Id(1) && r.SessionCount > 0);
     }
 
     [Fact]
@@ -206,7 +206,7 @@ public class ReportSummaryEndpointTests
             $"/api/sessions/history?days={ReportSummaryBuilder.HistoryDays}");
         var studyPrograms = await client.GetFromJsonAsync<List<StudyProgramSummaryDto>>("/api/studyprograms");
 
-        IReadOnlyDictionary<string, int> groupQuotas = CourseCatalog.GroupEctsQuotas;
+        IReadOnlyDictionary<string, int> groupQuotas = new Dictionary<string, int>(); // no programme: no quotas
         if (settings!.ActiveStudyProgramId is int programId)
         {
             var detail = await client.GetFromJsonAsync<StudyProgramDetailDto>($"/api/studyprograms/{programId}");

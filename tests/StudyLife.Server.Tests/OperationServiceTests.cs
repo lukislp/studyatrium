@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lukas Körber
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using StudyLife.Server.Auth;
 using StudyLife.Server.Data;
@@ -160,78 +161,116 @@ public class SettingsServiceProgressShareTests : IClassFixture<CustomWebApplicat
     }
 }
 
-public class SettingsServiceDismissBuiltInProgramTests : IClassFixture<CustomWebApplicationFactory>
+/// <summary>The former built-in programme is a template now: a copy is an ordinary programme, and
+/// deleting programmes needs no special rule any more (the last one may go, too).</summary>
+public class StudyProgramTemplateServiceTests : IClassFixture<CustomWebApplicationFactory>
 {
     private readonly CustomWebApplicationFactory _factory;
 
-    public SettingsServiceDismissBuiltInProgramTests(CustomWebApplicationFactory factory) => _factory = factory;
+    public StudyProgramTemplateServiceTests(CustomWebApplicationFactory factory) => _factory = factory;
 
-    [Fact]
-    public async Task DismissBuiltInProgramAsync_WithoutAnOwnProgram_IsInvalid()
+    private static CreateStudyProgramRequestDto Small(string name) => new()
     {
-        var result = await _factory.WithServiceAsync<ISettingsService, ServiceResult<UserSettingsDto>>(
-            (settings, _) => settings.DismissBuiltInProgramAsync());
-
-        Assert.Equal(ServiceOutcome.Invalid, result.Outcome);
-        Assert.Equal("Create your own study program before hiding the default one.", result.Error);
-    }
-
-    [Fact]
-    public async Task DismissBuiltInProgramAsync_WithAnOwnProgram_ActivatesItAndHidesTheBuiltIn()
-    {
-        var created = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult<StudyProgramSummaryDto>>(
-            (programs, _) => programs.CreateAsync(new CreateStudyProgramRequestDto
-            {
-                Name = "Eigener Studiengang",
-                Courses = new List<CreateStudyProgramCourseDto>
-                {
-                    new() { Name = "Kurs", Semester = 1, Ects = 5, Topics = new List<string>() },
-                },
-            }));
-
-        var result = await _factory.WithServiceAsync<ISettingsService, ServiceResult<UserSettingsDto>>(
-            (settings, _) => settings.DismissBuiltInProgramAsync());
-
-        Assert.Equal(ServiceOutcome.Success, result.Outcome);
-        Assert.True(result.Value!.BuiltInProgramDismissed);
-        Assert.Equal(created.Value!.Id, result.Value.ActiveStudyProgramId);
-
-        var summaries = await _factory.WithServiceAsync<IStudyProgramService, List<StudyProgramSummaryDto>>(
-            (programs, _) => programs.GetSummariesAsync());
-        Assert.DoesNotContain(summaries, s => s.IsBuiltIn);
-    }
-
-    [Fact]
-    public async Task RestoreBuiltInProgramAsync_ClearsTheFlag_KeepsTheActiveProgram_AndIsIdempotent()
-    {
-        var created = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult<StudyProgramSummaryDto>>(
-            (programs, _) => programs.CreateAsync(new CreateStudyProgramRequestDto
-            {
-                Name = "Restore-Studiengang",
-                Courses = new List<CreateStudyProgramCourseDto>
-                {
-                    new() { Name = "Kurs", Semester = 1, Ects = 5, Topics = new List<string>() },
-                },
-            }));
-        var dismissed = await _factory.WithServiceAsync<ISettingsService, ServiceResult<UserSettingsDto>>(
-            (settings, _) => settings.DismissBuiltInProgramAsync());
-        Assert.True(dismissed.Value!.BuiltInProgramDismissed);
-        var activeBefore = dismissed.Value.ActiveStudyProgramId;
-        Assert.NotNull(activeBefore);
-
-        for (var i = 0; i < 2; i++) // second call: idempotent
+        Name = name,
+        Courses = new List<CreateStudyProgramCourseDto>
         {
-            var restored = await _factory.WithServiceAsync<ISettingsService, ServiceResult<UserSettingsDto>>(
-                (settings, _) => settings.RestoreBuiltInProgramAsync());
-            Assert.Equal(ServiceOutcome.Success, restored.Outcome);
-            Assert.False(restored.Value!.BuiltInProgramDismissed);
-            Assert.Equal(activeBefore, restored.Value.ActiveStudyProgramId);
+            new() { Name = "Kurs", Semester = 1, Ects = 5, Topics = new List<string>() },
+        },
+    };
+
+    [Fact]
+    public async Task GetTemplates_OffersTheAppliedAiDegree()
+    {
+        var templates = await _factory.WithServiceAsync<IStudyProgramService, List<StudyProgramTemplateDto>>(
+            (programs, _) => Task.FromResult(programs.GetTemplates()));
+
+        var template = Assert.Single(templates);
+        Assert.Equal(StudyProgramTemplates.AppliedAiKey, template.Key);
+        Assert.Equal(58, template.CourseCount);
+        Assert.Equal(6, template.SemesterCount);
+        Assert.Equal(180, template.TotalEcts);
+    }
+
+    [Fact]
+    public async Task CreateFromTemplate_MakesAnOrdinaryCopy_WithEveryCourseAndGroup()
+    {
+        var created = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult<StudyProgramSummaryDto>>(
+            (programs, _) => programs.CreateFromTemplateAsync(new CreateStudyProgramFromTemplateRequestDto { TemplateKey = "APPLIED-AI" }));
+
+        Assert.Equal(ServiceOutcome.Success, created.Outcome);
+        Assert.False(created.Value!.IsBuiltIn);
+        var detail = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult<StudyProgramDetailDto>>(
+            (programs, _) => programs.GetAsync(created.Value.Id));
+        Assert.Equal("Applied Artificial Intelligence", detail.Value!.Name);
+        Assert.Equal(StudyProgramTemplates.AppliedAi.Groups.ToDictionary(g => g.Name, g => g.EctsQuota), detail.Value.GroupEctsQuotas);
+        var courses = await _factory.WithDbAsync(db => db.CustomCourses.AsNoTracking()
+            .Where(c => c.StudyProgramId == created.Value.Id).OrderBy(c => c.Id).ToListAsync());
+        Assert.Equal(StudyProgramTemplates.AppliedAi.Courses.Select(c => (c.Name, c.Code, c.Color, c.Ects, string.Join(",", c.Topics))),
+            courses.Select(c => (c.Name, c.Code, c.Color, c.Ects, c.Topics)));
+    }
+
+    [Fact]
+    public async Task CreateFromTemplate_UnknownKey_IsNotFound()
+    {
+        var result = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult<StudyProgramSummaryDto>>(
+            (programs, _) => programs.CreateFromTemplateAsync(new CreateStudyProgramFromTemplateRequestDto { TemplateKey = "nope" }));
+
+        Assert.Equal(ServiceOutcome.NotFound, result.Outcome);
+    }
+
+    [Fact]
+    public async Task DeletingTheActiveProgramme_ActivatesTheOldestRemaining_AndBumpsTheVersion()
+    {
+        var first = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult<StudyProgramSummaryDto>>(
+            (programs, _) => programs.CreateAsync(Small("Delete A")));
+        var second = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult<StudyProgramSummaryDto>>(
+            (programs, _) => programs.CreateAsync(Small("Delete B")));
+        await _factory.WithDbAsync(async db =>
+        {
+            var settings = await db.Settings.SingleAsync();
+            settings.ActiveStudyProgramId = second.Value!.Id;
+            await db.SaveChangesAsync();
+        });
+        var versionBefore = await _factory.WithDbAsync(db => db.Settings.AsNoTracking().Select(s => s.Version).SingleAsync());
+
+        var deleted = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult>(
+            (programs, _) => programs.DeleteAsync(second.Value!.Id));
+
+        Assert.Equal(ServiceOutcome.Success, deleted.Outcome);
+        var oldest = await _factory.WithDbAsync(db => db.StudyPrograms.AsNoTracking()
+            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => p.Id).FirstAsync());
+        var after = await _factory.WithDbAsync(db => db.Settings.AsNoTracking().SingleAsync());
+        Assert.Equal(oldest, after.ActiveStudyProgramId);
+        Assert.True(after.Version > versionBefore);
+        Assert.NotEqual(0, first.Value!.Id);
+    }
+}
+
+/// <summary>Deleting every programme leaves the account without one - nothing forbids the last
+/// delete any more. Its own class: it empties the seeded user's programmes.</summary>
+public class StudyProgramDeleteLastTests : IClassFixture<CustomWebApplicationFactory>
+{
+    private readonly CustomWebApplicationFactory _factory;
+
+    public StudyProgramDeleteLastTests(CustomWebApplicationFactory factory) => _factory = factory;
+
+    [Fact]
+    public async Task DeletingTheLastProgramme_LeavesNoActiveProgramme_AndAnEmptyCatalog()
+    {
+        var ids = await _factory.WithDbAsync(db => db.StudyPrograms.AsNoTracking().Select(p => p.Id).ToListAsync());
+        Assert.NotEmpty(ids);
+
+        foreach (var id in ids)
+        {
+            var deleted = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult>(
+                (programs, _) => programs.DeleteAsync(id));
+            Assert.Equal(ServiceOutcome.Success, deleted.Outcome);
         }
 
-        var summaries = await _factory.WithServiceAsync<IStudyProgramService, List<StudyProgramSummaryDto>>(
-            (programs, _) => programs.GetSummariesAsync());
-        Assert.Contains(summaries, s => s.IsBuiltIn);
-        Assert.Contains(summaries, s => s.Id == created.Value!.Id);
+        var settings = await _factory.WithDbAsync(db => db.Settings.AsNoTracking().SingleAsync());
+        Assert.Null(settings.ActiveStudyProgramId);
+        var courses = await _factory.CreateClient().GetFromJsonAsync<List<CourseDto>>("/api/courses");
+        Assert.Empty(courses!);
     }
 }
 
@@ -464,11 +503,11 @@ public class BackupDataServiceTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task BuildExportAsync_CarriesTheV2FormatAndTheUsersRows()
+    public async Task BuildExportAsync_CarriesTheV3FormatAndTheUsersRows()
     {
         await _factory.WithServiceAsync<ISessionService>((sessions, _) => sessions.CreateAsync(new StudySessionDto
         {
-            CourseId = CourseCatalog.AppliedAICourses[0].Id,
+            CourseId = SeededProgramme.Courses[0].Id,
             CourseName = "ignored",
             CourseColor = "#000000",
             StartTime = DateTime.Now.AddDays(1),
@@ -478,7 +517,7 @@ public class BackupDataServiceTests : IClassFixture<CustomWebApplicationFactory>
         var export = await _factory.WithServiceAsync<IBackupDataService, PersonalDataExportDto>(
             (backup, _) => backup.BuildExportAsync());
 
-        Assert.Equal(2, export.FormatVersion);
+        Assert.Equal(3, export.FormatVersion);
         Assert.NotEmpty(export.Sessions);
         Assert.NotNull(export.Settings);
     }
@@ -513,7 +552,7 @@ public class BackupDataServiceRoundTripTests : IClassFixture<CustomWebApplicatio
             },
         }));
         var customCourseId = await _factory.WithDbAsync(async db =>
-            StudyProgramCatalog.CustomCourseIdOffset + await db.CustomCourses.AsNoTracking().Select(c => c.Id).FirstAsync());
+            StudyProgramCatalog.CustomCourseIdOffset + await db.CustomCourses.AsNoTracking().Where(c => c.Name == "Kurs A").Select(c => c.Id).SingleAsync());
         await _factory.WithServiceAsync<ISessionService>((sessions, _) => sessions.CreateAsync(new StudySessionDto
         {
             CourseId = customCourseId,
@@ -531,12 +570,14 @@ public class BackupDataServiceRoundTripTests : IClassFixture<CustomWebApplicatio
 
         Assert.Equal(ServiceOutcome.Success, result.Outcome);
         Assert.Equal(1, result.Value!.Imported["sessions"]);
-        Assert.Equal(1, result.Value.Imported["customCourses"]);
+        // Kurs A plus the courses of the seeded copy of the former built-in programme.
+        Assert.Equal(1 + SeededProgramme.Courses.Count, result.Value.Imported["customCourses"]);
         Assert.False(result.Value.Dropped.ContainsKey("sessions"));
 
         // The re-inserted course got a NEW id, and the session must point at the new one.
         var newCourseId = await _factory.WithDbAsync(async db =>
-            StudyProgramCatalog.CustomCourseIdOffset + await db.CustomCourses.AsNoTracking().Select(c => c.Id).SingleAsync());
+            StudyProgramCatalog.CustomCourseIdOffset + await db.CustomCourses.AsNoTracking().Where(c => c.Name == "Kurs A").Select(c => c.Id).SingleAsync());
+        Assert.NotEqual(customCourseId, newCourseId);
         var sessionCourseId = await _factory.WithDbAsync(db => db.Sessions.AsNoTracking().Select(s => s.CourseId).SingleAsync());
         Assert.Equal(newCourseId, sessionCourseId);
     }

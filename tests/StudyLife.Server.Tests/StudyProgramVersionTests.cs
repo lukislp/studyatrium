@@ -61,7 +61,7 @@ public class StudyProgramVersionTests : IClassFixture<CustomWebApplicationFactor
     public async Task StoredVersion_IsReportedOnSummaryAndDetail_AndSurvivesTheCompletedToggle()
     {
         var created = await CreateProgramAsync();
-        await SetVersionAsync(created.Id!.Value, 4);
+        await SetVersionAsync(created.Id, 4);
 
         var list = await _client.GetFromJsonAsync<List<StudyProgramSummaryDto>>("/api/studyprograms");
         Assert.Equal(4, list!.Single(p => p.Id == created.Id).Version);
@@ -75,10 +75,11 @@ public class StudyProgramVersionTests : IClassFixture<CustomWebApplicationFactor
     }
 
     [Fact]
-    public async Task BuiltInProgram_IsReportedAtVersionZero()
+    public async Task NoProgrammeIsReportedAsBuiltIn_TheFormerOneIsAnOrdinaryCopy()
     {
         var list = await _client.GetFromJsonAsync<List<StudyProgramSummaryDto>>("/api/studyprograms");
-        Assert.Equal(0, list!.First(p => p.IsBuiltIn).Version);
+        Assert.NotEmpty(list!);
+        Assert.All(list!, p => Assert.False(p.IsBuiltIn));
     }
 
     [Fact]
@@ -98,7 +99,7 @@ public class StudyProgramVersionTests : IClassFixture<CustomWebApplicationFactor
         Assert.Equal("Before", Assert.Single((await _client.GetFromJsonAsync<List<CourseDto>>(url))!).Name);
 
         // ...and is seen as soon as the version moves, whatever the client sends as v.
-        await SetVersionAsync(created.Id!.Value, 1);
+        await SetVersionAsync(created.Id, 1);
         Assert.Equal("After", Assert.Single((await _client.GetFromJsonAsync<List<CourseDto>>(url))!).Name);
         Assert.Equal("After", Assert.Single((await _client.GetFromJsonAsync<List<CourseDto>>(url + "&v=1"))!).Name);
     }

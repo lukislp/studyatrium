@@ -4651,64 +4651,6 @@
         }
       }
     },
-    "/api/settings/builtin-program/dismiss": {
-      "post": {
-        "tags": [
-          "Settings"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSettingsDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSettingsDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSettingsDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/settings/builtin-program/restore": {
-      "post": {
-        "tags": [
-          "Settings"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSettingsDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSettingsDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSettingsDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/settings/ha-api-key": {
       "get": {
         "tags": [
@@ -5710,6 +5652,93 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StudyProgramStructureDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studyprograms/templates": {
+      "get": {
+        "tags": [
+          "StudyPrograms"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudyProgramTemplateDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudyProgramTemplateDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudyProgramTemplateDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studyprograms/from-template": {
+      "post": {
+        "tags": [
+          "StudyPrograms"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStudyProgramFromTemplateRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStudyProgramFromTemplateRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStudyProgramFromTemplateRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyProgramSummaryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyProgramSummaryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyProgramSummaryDto"
                 }
               }
             }
@@ -7655,6 +7684,18 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "CreateStudyProgramFromTemplateRequestDto": {
+        "required": [
+          "templateKey"
+        ],
+        "type": "object",
+        "properties": {
+          "templateKey": {
+            "maxLength": 64,
+            "type": "string"
           }
         }
       },
@@ -13696,6 +13737,7 @@
       },
       "StudyProgramSummaryDto": {
         "required": [
+          "id",
           "name",
           "isBuiltIn",
           "isCompleted",
@@ -13706,7 +13748,6 @@
           "id": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
-              "null",
               "integer",
               "string"
             ],
@@ -13722,6 +13763,48 @@
             "type": "boolean"
           },
           "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "StudyProgramTemplateDto": {
+        "required": [
+          "key",
+          "name",
+          "courseCount",
+          "semesterCount",
+          "totalEcts"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "courseCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "semesterCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalEcts": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -14661,7 +14744,6 @@
           "weeklyReportEnabled",
           "dailyMotivationEnabled",
           "perCourseInactivityRemindersEnabled",
-          "builtInProgramDismissed",
           "progressShareEnabled",
           "streakRiskRemindersEnabled",
           "weeklyGoalNudgeEnabled",
@@ -14844,9 +14926,6 @@
               "string"
             ],
             "format": "int32"
-          },
-          "builtInProgramDismissed": {
-            "type": "boolean"
           },
           "language": {
             "maxLength": 8,

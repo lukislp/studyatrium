@@ -24,8 +24,8 @@ public static class ReportSummaryBuilder
         var goals = input.Goals.Where(g => activeCourseIds.Contains(g.CourseId)).ToList();
         var history = input.History.Where(s => activeCourseIds.Contains(s.CourseId)).ToList();
 
-        var programmeName = input.StudyPrograms.FirstOrDefault(p => p.Id == settings.ActiveStudyProgramId)?.Name
-            ?? CourseCatalog.BuiltInProgramName;
+        // Empty without an active programme; the report then shows no programme line.
+        var programmeName = input.StudyPrograms.FirstOrDefault(p => p.Id == settings.ActiveStudyProgramId)?.Name ?? "";
 
         // Same StudyMetrics.CalcCourseHours call as Stats.razor.cs (selected + completed +
         // courses that actually have sessions).

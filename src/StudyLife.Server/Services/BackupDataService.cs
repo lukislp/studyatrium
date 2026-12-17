@@ -47,6 +47,11 @@ public class BackupDataService(
     IAccountExportBuilder accountExport,
     IExportAboutBuilder aboutExport) : IBackupDataService
 {
+    /// <summary>The export format this server writes. 3 = course ids are only ever ids of the
+    /// user's own programmes; 2 (and 0, the legacy v1 file) may still reference the former
+    /// built-in programme's ids 1-62, which the import maps onto a copy it creates.</summary>
+    public const int CurrentFormatVersion = 3;
+
     public async Task TouchLastBackupDownloadAsync()
     {
         var settingsEntity = await db.Settings.GetOrCreateAsync(db);
@@ -127,7 +132,7 @@ public class BackupDataService(
 
         return new PersonalDataExportDto
         {
-            FormatVersion = 2,
+            FormatVersion = CurrentFormatVersion,
             ExportedAt = DateTime.UtcNow,
             AppVersion = Assembly.GetExecutingAssembly()
                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
@@ -190,7 +195,7 @@ public class BackupDataService(
         // 0 = no formatVersion property in the file at all (legacy v1 - handled below by simply
         // leaving the newer collections at their empty-list default). Anything else that isn't
         // the current version is a file this server version doesn't understand.
-        if (import.FormatVersion is not (0 or 2))
+        if (import.FormatVersion is not (0 or 2 or CurrentFormatVersion))
             return ServiceResult<BackupImportResponseDto>.Invalid($"Unsupported export formatVersion {import.FormatVersion}.");
 
         var imported = new Dictionary<string, int>();
@@ -262,10 +267,9 @@ public class BackupDataService(
         // ── Custom courses ───────────────────────────────────────────────────────────────────
         // courseIdMap works in the EXTERNALLY SHIFTED id space (offset + raw id), matching every
         // consumer below (Sessions/CourseGoals/CourseResources/SessionTemplates' CourseId,
-        // Settings' id lists) - built-in catalog ids (< offset) never appear here and pass
-        // through unchanged wherever referenced, exactly like every other part of the app that
-        // resolves a CourseId (no catalog membership check anywhere else either).
-        var courseIdMap = new Dictionary<int, int>();
+        // Settings' id lists). A file written before format 3 may also reference the former
+        // built-in programme (ids 1-62); those are mapped onto a copy created below.
+        var courseIdMap = new CourseIdMap();
         var customCourseRows = new List<(int OldId, CustomCourseEntity Entity)>();
         foreach (var dto in import.CustomCourses)
         {
@@ -292,14 +296,23 @@ public class BackupDataService(
             customCourseRows.Add((dto.Id, entity));
         }
         await InsertInBatchesAsync(customCourseRows, r => r.Entity,
-            r => courseIdMap[offset + r.OldId] = offset + r.Entity.Id);
+            r => courseIdMap.Add(offset + r.OldId, offset + r.Entity.Id));
         imported["customCourses"] = courseIdMap.Count;
 
-        // Remaps a single externally-shifted-or-built-in CourseId. Built-in ids (< offset) pass
-        // through unchanged and unvalidated. A custom id (>= offset) not found in courseIdMap is
-        // dangling (dropped above, or simply never existed in the file) -> null.
-        int? RemapCourseId(int oldCourseId) =>
-            oldCourseId < offset ? oldCourseId : courseIdMap.TryGetValue(oldCourseId, out var v) ? v : null;
+        // ── Former built-in programme (files before format 3) ────────────────────────────────
+        // Such a file references the shared built-in ids wherever the built-in programme was in
+        // use, and its null active programme meant "the built-in one". Then the user gets their
+        // own copy of it (LegacyBuiltInProgramme, the same copy the startup upgrade makes) and
+        // every old id is mapped onto it. A format-3 file never references them: one there is
+        // dangling like any other unknown id.
+        var legacyCopy = import.FormatVersion < CurrentFormatVersion
+            ? await ImportLegacyBuiltInProgrammeAsync(import, authUserId, courseIdMap)
+            : null;
+        if (legacyCopy != null) imported["legacyBuiltInProgramme"] = 1;
+
+        // Remaps a single externally-shifted CourseId. An id not found in courseIdMap is dangling
+        // (dropped above, or simply never existed in the file) -> null.
+        int? RemapCourseId(int oldCourseId) => courseIdMap.Map(oldCourseId);
 
         // ── Session templates ────────────────────────────────────────────────────────────────
         var templateRows = new List<SessionTemplateEntity>();
@@ -463,9 +476,13 @@ public class BackupDataService(
             if (programIdMap.TryGetValue(import.Settings.ActiveStudyProgramId.Value, out var mappedProgramId))
                 newActiveStudyProgramId = mappedProgramId;
             else
-                // Falls back to the built-in program (null), same as when an active program is
-                // deleted elsewhere (StudyProgramService.DeleteAsync).
+                // No active programme then (null).
                 Drop("settingsActiveStudyProgramRef");
+        }
+        else if (legacyCopy != null)
+        {
+            // Before format 3, null meant the built-in programme - now the user's copy of it.
+            newActiveStudyProgramId = legacyCopy.Program.Program.Id;
         }
         db.Settings.Add(new UserSettingsEntity
         {
@@ -525,5 +542,48 @@ public class BackupDataService(
 
         return ServiceResult<BackupImportResponseDto>.Success(
             new BackupImportResponseDto { Imported = imported, Dropped = dropped });
+    }
+
+    /// <summary>
+    /// For a file written before format 3: creates the user's copy of the former built-in
+    /// programme when the file used it - any reference to an old id, or no active programme
+    /// (which meant the built-in one) - and adds old id -> copy course id to
+    /// <paramref name="courseIdMap"/>. Null when the file did not use it.
+    ///
+    /// One exception: older servers wrote the built-in default selection (ids 1-4) into every
+    /// export whose stored selection was empty, also for a user who had hidden the built-in
+    /// programme. A file whose only old ids are (part of) that default selection, with an own
+    /// programme active, therefore did not use it: no copy, and those ids are dropped like any
+    /// other unknown id.
+    /// </summary>
+    private async Task<LegacyProgrammeCopy?> ImportLegacyBuiltInProgrammeAsync(BackupExportDto import, int authUserId,
+        CourseIdMap courseIdMap)
+    {
+        var references = new List<LegacyOrphanCourse>();
+        void Note(int courseId, string? name, string? color)
+        {
+            if (LegacyBuiltInProgramme.IsLegacyId(courseId)) references.Add(new LegacyOrphanCourse(courseId, name, color));
+        }
+        foreach (var s in import.Sessions) Note(s.CourseId, s.CourseName, s.CourseColor);
+        foreach (var t in import.SessionTemplates) Note(t.CourseId, t.CourseName, t.CourseColor);
+        foreach (var g in import.CourseGoals) Note(g.CourseId, g.CourseName, null);
+        foreach (var n in import.Notes) if (n.CourseId is int id) Note(id, null, null);
+        foreach (var r in import.CourseResources) Note(r.CourseId, null, null);
+        var dataReferences = references.Count;
+        foreach (var id in import.Settings.CompletedCourseIds) Note(id, null, null);
+        var onlyDefaultSelection = references.Count == dataReferences
+            && import.Settings.SelectedCourseIds.Where(LegacyBuiltInProgramme.IsLegacyId).All(LegacyBuiltInProgramme.DefaultSelectedIds.Contains);
+        foreach (var id in import.Settings.SelectedCourseIds) Note(id, null, null);
+
+        if (import.Settings.ActiveStudyProgramId != null && (references.Count == 0 || (dataReferences == 0 && onlyDefaultSelection)))
+            return null;
+
+        // The first name/colour a row carries for an orphan id names its archived course.
+        var orphans = references.GroupBy(r => r.LegacyId).Select(g => new LegacyOrphanCourse(g.Key,
+            g.Select(r => r.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)),
+            g.Select(r => r.Color).FirstOrDefault(c => !string.IsNullOrWhiteSpace(c))));
+        var copy = await LegacyBuiltInProgramme.CreateCopyAsync(db, authUserId, orphans, DateTime.UtcNow);
+        courseIdMap.AddRange(copy.Map.Pairs);
+        return copy;
     }
 }

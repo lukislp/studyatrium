@@ -53,6 +53,10 @@ public class BackupImportRoundtripTests : IClassFixture<CustomWebApplicationFact
         var suffix = Guid.NewGuid().ToString("N")[..8];
         const int offset = StudyProgramCatalog.CustomCourseIdOffset;
 
+        // Start from an account with no programme: delete the seeded copy of the former built-in
+        // programme (an ordinary programme now), so the round trip below is about one programme.
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/studyprograms/{SeededProgramme.ProgramId}")).StatusCode);
+
         var programRequest = new CreateStudyProgramRequestDto
         {
             Name = $"RoundtripProgram-{suffix}",
@@ -72,7 +76,7 @@ public class BackupImportRoundtripTests : IClassFixture<CustomWebApplicationFact
         // CourseDto.Id once the program is active, via GET /api/courses) - read them straight
         // from the DB instead, ordered by name for a deterministic mapping below.
         var customCourseIds = await _factory.WithDbAsync(db => db.CustomCourses
-            .Where(c => c.StudyProgramId == program!.Id!.Value)
+            .Where(c => c.StudyProgramId == program!.Id)
             .OrderBy(c => c.Name)
             .Select(c => c.Id)
             .ToListAsync());
@@ -153,7 +157,7 @@ public class BackupImportRoundtripTests : IClassFixture<CustomWebApplicationFact
         Assert.Equal(HttpStatusCode.OK, exportResponse.StatusCode);
         var export = await exportResponse.Content.ReadFromJsonAsync<BackupExportDto>();
         Assert.NotNull(export);
-        Assert.Equal(2, export!.FormatVersion);
+        Assert.Equal(3, export!.FormatVersion);
 
         var importResponse = await _client.PostAsJsonAsync("/api/backup/import-json", export);
         Assert.Equal(HttpStatusCode.OK, importResponse.StatusCode);
@@ -216,7 +220,7 @@ public class BackupImportRoundtripTests : IClassFixture<CustomWebApplicationFact
             var selected = CommaSeparatedIds.Parse(newSettings.SelectedCourseIds);
             Assert.Contains(newMandatoryExternalId, selected);
             Assert.Contains(newElectiveExternalId, selected);
-            Assert.Contains(1, selected); // built-in id passes through unchanged, unvalidated
+            Assert.DoesNotContain(1, selected); // a former built-in id is dropped when the settings are saved
             var completed = CommaSeparatedIds.Parse(newSettings.CompletedCourseIds);
             Assert.Equal(new[] { newElectiveExternalId }, completed);
         });
@@ -262,12 +266,20 @@ public class BackupImportMultiUserIsolationTests : IClassFixture<CustomWebApplic
         using var keyB = new FakePasskey();
         var tokenB = await PasskeyHttp.RegisterAsync(_factory, _client, "UserB", keyB);
 
+        // User B is a new account without a programme: they start from the template.
+        var programB = await (await SendAsync(HttpMethod.Post, "/api/studyprograms/from-template", tokenB,
+            new CreateStudyProgramFromTemplateRequestDto { TemplateKey = StudyProgramTemplates.AppliedAiKey }))
+            .Content.ReadFromJsonAsync<StudyProgramSummaryDto>();
+        var coursesB = await (await SendAsync(HttpMethod.Get, $"/api/courses?program={programB!.Id}", tokenB))
+            .Content.ReadFromJsonAsync<List<CourseDto>>();
+        var courseB = coursesB![0].Id;
+
         // CourseName is irrelevant here (audit finding M2: POST /api/sessions now derives it
         // server-side from the resolved catalog course) - user B's session is distinguished by
         // its CourseId instead, see the assertion below.
         var sessionB = await SendAsync(HttpMethod.Post, "/api/sessions", tokenB, new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = courseB,
             CourseName = "irrelevant",
             StartTime = DateTime.Today.AddHours(8),
             EndTime = DateTime.Today.AddHours(9),
@@ -278,7 +290,7 @@ public class BackupImportMultiUserIsolationTests : IClassFixture<CustomWebApplic
         var beforeName = $"UserA-Before-{Guid.NewGuid():N}";
         var sessionA = await SendAsync(HttpMethod.Post, "/api/sessions", tokenA, new StudySessionDto
         {
-            CourseId = 2,
+            CourseId = SeededProgramme.Id(2), // user A claimed the seeded user and with it their copy
             CourseName = beforeName,
             StartTime = DateTime.Today.AddHours(10),
             EndTime = DateTime.Today.AddHours(11),
@@ -316,7 +328,10 @@ public class BackupImportMultiUserIsolationTests : IClassFixture<CustomWebApplic
         var sessionsBResponse = await SendAsync(HttpMethod.Get, "/api/sessions", tokenB);
         var sessionsB = await sessionsBResponse.Content.ReadFromJsonAsync<List<StudySessionDto>>();
         Assert.Single(sessionsB!);
-        Assert.Equal(1, sessionsB![0].CourseId);
+        Assert.Equal(courseB, sessionsB![0].CourseId);
+        var programmesB = await (await SendAsync(HttpMethod.Get, "/api/studyprograms", tokenB))
+            .Content.ReadFromJsonAsync<List<StudyProgramSummaryDto>>();
+        Assert.Equal(programB.Id, Assert.Single(programmesB!).Id);
     }
 }
 

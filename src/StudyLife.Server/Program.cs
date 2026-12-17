@@ -811,6 +811,9 @@ if (!EF.IsDesignTime)
         db.Database.Migrate();
         // Audit 2026-11-16 L5: hash calendar/share tokens still stored in plaintext (idempotent).
         await PlaintextLinkTokenUpgrade.RunAsync(db);
+        // The former built-in programme (course ids 1-62) becomes every user's own copy - once,
+        // per user in a transaction; throws (stops startup) if any user could not be migrated.
+        await ActivatorUtilities.CreateInstance<BuiltInProgrammeUpgrade>(scope.ServiceProvider).RunAsync();
     }
     else
     {
@@ -1301,6 +1304,10 @@ static async Task WaitForPendingMigrationsAsync(StudyLifeDb db)
     {
         attempt++;
         var pending = new List<string>(await db.Database.GetPendingMigrationsAsync());
+        // The data step after the schema (BuiltInProgrammeUpgrade) counts as part of the migration:
+        // the worker must not send reminders against course ids that are being rewritten.
+        if (pending.Count == 0 && !await BuiltInProgrammeUpgrade.IsDoneAsync(db))
+            pending.Add(BuiltInProgrammeUpgrade.MarkerKey);
         if (pending.Count == 0)
         {
             Console.WriteLine("[migrate] No pending migrations - schema already up to date, proceeding.");

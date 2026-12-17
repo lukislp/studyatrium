@@ -293,22 +293,19 @@ public class MetricsController : ControllerBase
 
     /// <summary>
     /// Programme resolution: same 0/absent convention as GET /api/courses (CoursesController.GetAll) -
-    /// 0 = built-in catalog explicitly, absent = the caller's active programme resolved from
-    /// settings, a positive id = that specific programme. UNLIKE GetAll, a non-existent positive
-    /// id is NOT silently defaulted to the built-in catalog here (contract: "a non-existent id →
-    /// 404") - metrics for a programme that doesn't exist would be actively misleading rather
-    /// than a harmless cache-buster fallback. Catalog + quota loading reuses
-    /// StudyProgramCatalog.LoadCoursesAsync/LoadGroupQuotasAsync, the same helpers
-    /// BackgroundTaskService.Reports and StudyProgramsController already use.
+    /// 0 = no programme (an empty catalog), absent = the caller's active programme resolved from
+    /// settings (none active = empty), a positive id = that specific programme. UNLIKE GetAll, a
+    /// non-existent positive id is NOT silently answered with an empty catalog here (contract: "a
+    /// non-existent id → 404"). Programme scoping lives in <see cref="IProgrammeScopeResolver"/>
+    /// (shared with the dashboard summary endpoint); this adapter only reshapes it into the DTO
+    /// this controller exposes to Home Assistant. IsBuiltIn stays in that DTO for add-ons that
+    /// read it and is always false now.
     /// </summary>
-    /// <summary>Programme scoping lives in <see cref="IProgrammeScopeResolver"/> (shared with the
-    /// dashboard summary endpoint); this adapter only reshapes it into the DTO this controller
-    /// exposes to Home Assistant.</summary>
     private async Task<(MetricsProgramDto Program, List<CourseDto> Catalog, IReadOnlyDictionary<string, int> GroupQuotas)?> ResolveProgrammeAsync(
         int? programParam, int? activeStudyProgramId)
     {
         var scope = await _scope.ResolveAsync(programParam, activeStudyProgramId);
         if (scope == null) return null;
-        return (new MetricsProgramDto { Id = scope.ProgramId, Name = scope.Name, IsBuiltIn = scope.IsBuiltIn }, scope.Catalog, scope.GroupQuotas);
+        return (new MetricsProgramDto { Id = scope.ProgramId, Name = scope.Name }, scope.Catalog, scope.GroupQuotas);
     }
 }

@@ -77,7 +77,7 @@ public class LogMinimisationTests : IClassFixture<CustomWebApplicationFactory>
             var start = PinnedClock.LocalDateTime.Date.AddDays(-daysAgo).AddHours(10);
             await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = CourseName,
                 CourseColor = "#6C5CE7",
                 StartTime = start,

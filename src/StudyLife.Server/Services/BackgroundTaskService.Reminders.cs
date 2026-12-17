@@ -173,7 +173,7 @@ public partial class BackgroundTaskService
         if (!await HasPushRecipientsAsync(subscriptions)) return;
 
         var expectedKeys = goals
-            .SelectMany(g => ReminderDays.Select(d => $"coursegoal:{g.CourseId}:reminder{d}d"))
+            .SelectMany(g => ReminderDays.Select(d => CourseReminderKeys.Goal(g.CourseId, d)))
             .ToList();
         var sentKeys = await db.SentReminders
             .Where(r => expectedKeys.Contains(r.Key))
@@ -191,7 +191,7 @@ public partial class BackgroundTaskService
             {
                 if (daysUntil > reminderAt) continue;
 
-                var key = $"coursegoal:{goal.CourseId}:reminder{reminderAt}d";
+                var key = CourseReminderKeys.Goal(goal.CourseId, reminderAt);
                 if (sentKeys.Contains(key)) continue;
                 if (!await TryClaimReminderAsync(db, key, LocalNow)) { sentKeys.Add(key); continue; }
                 sentKeys.Add(key);
@@ -333,7 +333,7 @@ public partial class BackgroundTaskService
             // the overall oldest session and thus a case for the global reminder.
             if (lastAnySession.StartTime <= lastCourseSession.StartTime) continue;
 
-            var key = $"courseinactivity:{courseId}:{today:yyyyMMdd}";
+            var key = CourseReminderKeys.Inactivity(courseId, today);
             var alreadySent = await db.SentReminders.AnyAsync(r => r.Key == key);
             if (alreadySent) continue;
             if (!await TryClaimReminderAsync(db, key, now)) continue;

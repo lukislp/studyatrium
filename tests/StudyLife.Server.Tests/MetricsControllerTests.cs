@@ -24,7 +24,7 @@ namespace StudyLife.Server.Tests;
 public class MetricsControllerTests
 {
     [Fact]
-    public async Task EmptyState_BuiltInProgram_MatchesFixtureExpected()
+    public async Task EmptyState_SeededProgramme_MatchesFixtureExpected()
     {
         // "empty_state" scenario: no sessions, no courses selected/completed, default settings
         // (25-30h/week, 100-130h/month) - every metric's zero/empty-input baseline.
@@ -36,8 +36,9 @@ public class MetricsControllerTests
         var dto = await response.Content.ReadFromJsonAsync<MetricsSummaryDto>();
         Assert.NotNull(dto);
 
-        Assert.True(dto!.Program.IsBuiltIn);
-        Assert.Null(dto.Program.Id);
+        // The seeded user's active programme is their copy of the former built-in programme.
+        Assert.False(dto!.Program.IsBuiltIn);
+        Assert.Equal(SeededProgramme.ProgramId, dto.Program.Id);
         Assert.Equal(0, dto.Streak.Current);
         Assert.Equal(0, dto.Streak.Longest);
         Assert.Equal(0.0, dto.Hours.Week);
@@ -50,8 +51,8 @@ public class MetricsControllerTests
         Assert.Equal(100.0, dto.MonthQuota.MissingHours);
         Assert.Null(dto.AverageGrade);
         // NOT compared against the fixture's "empty_state" forecast (unavailable there): that
-        // scenario's `courses` list is itself empty, whereas this test uses the real built-in
-        // catalog (180 ECTS, 6 semesters) with just no course marked completed yet - a forecast
+        // scenario's `courses` list is itself empty, whereas this test uses the seeded copy of the
+        // former built-in catalog (180 ECTS, 6 semesters) with just no course marked completed yet - a forecast
         // IS available for that combination (CalcForecast only reports unavailable when there's
         // no remaining ECTS or no semester structure, neither of which applies here).
         Assert.True(dto.Forecast.Available);
@@ -60,9 +61,9 @@ public class MetricsControllerTests
     [Fact]
     public async Task BuiltinCatalogEctsQuota_MatchesFixtureExpectedAndNewMetrics()
     {
-        // "builtin_catalog_ects_quota" scenario, program=0 (built-in catalog) explicitly - its
-        // `courses` in the fixture ARE the real AppliedAICourses catalog, so no custom study
-        // program is needed. selectedCourseIds adds courses 6/7 (not completed) on top of the
+        // "builtin_catalog_ects_quota" scenario on the seeded copy of the former built-in programme
+        // (explicitly by id) - its `courses` in the fixture ARE that degree's catalog (the
+        // Applied AI template), with the copy's course ids in place of the former ones. selectedCourseIds adds courses 6/7 (not completed) on top of the
         // completed ones, to also exercise topics/neglectedCourse (see the fixture's own
         // "$description" on this scenario's "newMetrics" block).
         using var factory = new CustomWebApplicationFactory();
@@ -71,12 +72,12 @@ public class MetricsControllerTests
         var settingsResponse = await client.GetAsync("/api/settings");
         var settings = await settingsResponse.Content.ReadFromJsonAsync<UserSettingsDto>();
         Assert.NotNull(settings);
-        settings!.SelectedCourseIds = new List<int> { 1, 2, 3, 4, 5, 24, 25, 6, 7 };
-        settings.CompletedCourseIds = new List<int> { 1, 2, 3, 4, 5, 24, 25 };
+        settings!.SelectedCourseIds = new[] { 1, 2, 3, 4, 5, 24, 25, 6, 7 }.Select(SeededProgramme.Id).ToList();
+        settings.CompletedCourseIds = new[] { 1, 2, 3, 4, 5, 24, 25 }.Select(SeededProgramme.Id).ToList();
         var putResponse = await client.PutAsJsonAsync("/api/settings", settings);
         Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
 
-        var response = await client.GetAsync("/api/metrics/summary?program=0&now=2026-01-10T12:00:00");
+        var response = await client.GetAsync($"/api/metrics/summary?program={SeededProgramme.ProgramId}&now=2026-01-10T12:00:00");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var dto = await response.Content.ReadFromJsonAsync<MetricsSummaryDto>();
         Assert.NotNull(dto);
@@ -94,7 +95,7 @@ public class MetricsControllerTests
         Assert.Equal(0, dto.Topics.Completed);
         Assert.Equal(45, dto.Topics.Total);
         Assert.NotNull(dto.NeglectedCourse);
-        Assert.Equal(6, dto.NeglectedCourse!.CourseId);
+        Assert.Equal(SeededProgramme.Id(6), dto.NeglectedCourse!.CourseId);
         Assert.Equal("Mathematik: Lineare Algebra", dto.NeglectedCourse.CourseName);
         Assert.Null(dto.NeglectedCourse.LastStudied);
         Assert.Empty(dto.UpcomingCourseGoals);
@@ -111,7 +112,7 @@ public class MetricsControllerTests
         Assert.NotNull(dto.CurrentSemester);
         Assert.Equal(2, dto.CurrentSemester!.Number);
         Assert.Equal(2, dto.CurrentSemester.CourseCount);
-        Assert.Equal(new[] { 6, 7 }, dto.CurrentSemester.Courses.Select(c => c.CourseId));
+        Assert.Equal(new[] { 6, 7 }.Select(SeededProgramme.Id), dto.CurrentSemester.Courses.Select(c => c.CourseId));
         Assert.Equal("Mathematik: Lineare Algebra", dto.CurrentSemester.Courses[0].CourseName);
     }
 
@@ -329,8 +330,8 @@ public class MetricsControllerTests
         // An empty selection is stored as "" and read back as the default selection
         // (SettingsService.ToDto), so "no active course" is reached by completing everything
         // that is selected.
-        settings.SelectedCourseIds = new List<int> { 1, 2, 3, 4 };
-        settings.CompletedCourseIds = new List<int> { 1, 2, 3, 4 };
+        settings.SelectedCourseIds = new[] { 1, 2, 3, 4 }.Select(SeededProgramme.Id).ToList();
+        settings.CompletedCourseIds = new[] { 1, 2, 3, 4 }.Select(SeededProgramme.Id).ToList();
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/settings", settings)).StatusCode);
 
         var json = await client.GetStringAsync("/api/metrics/summary?now=2026-01-10T12:00:00");
@@ -353,7 +354,7 @@ public class MetricsControllerTests
 
         var studied = await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Artificial Intelligence",
             CourseColor = "#111111",
             StartTime = new DateTime(2026, 1, 5, 9, 0, 0),
@@ -364,7 +365,7 @@ public class MetricsControllerTests
 
         var plannedLater = await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Artificial Intelligence",
             CourseColor = "#111111",
             StartTime = new DateTime(2026, 1, 8, 20, 0, 0),
@@ -400,7 +401,7 @@ public class MetricsControllerTests
         async Task AddAsync(DateTime start, double hours, bool completed) =>
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "Artificial Intelligence",
                 CourseColor = "#111111",
                 StartTime = start,

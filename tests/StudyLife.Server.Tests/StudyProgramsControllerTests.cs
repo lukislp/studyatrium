@@ -20,18 +20,34 @@ public class StudyProgramsControllerFreshDbTests : IClassFixture<CustomWebApplic
         => _client = factory.CreateClient();
 
     [Fact]
-    public async Task GetAll_OnFreshDatabase_ReturnsOnlySyntheticBuiltInEntry()
+    public async Task GetAll_OnFreshDatabase_ListsTheSeededUsersCopyOfTheFormerBuiltInProgramme()
     {
+        // The seeded user existed "before" this release, so the startup upgrade gave them their
+        // own copy; it is an ordinary programme row (no synthetic null-id entry any more).
         var response = await _client.GetAsync("/api/studyprograms");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var programs = await response.Content.ReadFromJsonAsync<List<StudyProgramSummaryDto>>();
-        Assert.NotNull(programs);
         var entry = Assert.Single(programs!);
-        Assert.Null(entry.Id);
-        Assert.True(entry.IsBuiltIn);
+        Assert.Equal(SeededProgramme.ProgramId, entry.Id);
+        Assert.False(entry.IsBuiltIn);
         Assert.False(entry.IsCompleted);
         Assert.Equal("Applied Artificial Intelligence", entry.Name);
+    }
+
+    [Fact]
+    public async Task Templates_AndFromTemplate_AreServedOverHttp()
+    {
+        var templates = await _client.GetFromJsonAsync<List<StudyProgramTemplateDto>>("/api/studyprograms/templates");
+        Assert.Equal(StudyProgramTemplates.AppliedAiKey, Assert.Single(templates!).Key);
+
+        var unknown = await _client.PostAsJsonAsync("/api/studyprograms/from-template",
+            new CreateStudyProgramFromTemplateRequestDto { TemplateKey = "unknown" });
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+
+        // The old hide/restore endpoints are gone.
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync("/api/settings/builtin-program/dismiss", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync("/api/settings/builtin-program/restore", null)).StatusCode);
     }
 }
 
@@ -82,7 +98,6 @@ public class StudyProgramsControllerTests : IClassFixture<CustomWebApplicationFa
         Assert.Equal(HttpStatusCode.OK, createResponse.StatusCode);
         var created = await createResponse.Content.ReadFromJsonAsync<StudyProgramSummaryDto>();
         Assert.NotNull(created);
-        Assert.NotNull(created!.Id);
         Assert.Equal(name, created.Name);
         Assert.False(created.IsBuiltIn);
         Assert.False(created.IsCompleted);
@@ -379,12 +394,12 @@ public class StudyProgramsControllerTests : IClassFixture<CustomWebApplicationFa
         var list = await listResponse.Content.ReadFromJsonAsync<List<StudyProgramSummaryDto>>();
         Assert.DoesNotContain(list!, p => p.Id == created.Id);
 
-        // Courses of the deleted program are gone -> controller falls back to the built-in
-        // catalog (same semantics as an unknown Id).
+        // Courses of the deleted program are gone -> an empty catalog (same semantics as an
+        // unknown Id).
         var coursesResponse = await _client.GetAsync($"/api/courses?program={created.Id}");
         Assert.Equal(HttpStatusCode.OK, coursesResponse.StatusCode);
         var courses = await coursesResponse.Content.ReadFromJsonAsync<List<CourseDto>>();
-        Assert.Equal(58, courses!.Count);
+        Assert.Empty(courses!);
 
         var detailResponse = await _client.GetAsync($"/api/studyprograms/{created.Id}");
         Assert.Equal(HttpStatusCode.NotFound, detailResponse.StatusCode);
@@ -392,7 +407,7 @@ public class StudyProgramsControllerTests : IClassFixture<CustomWebApplicationFa
 
     private static UserSettingsDto ValidSettingsWithActiveProgram(int? programId) => new()
     {
-        SelectedCourseIds = new List<int> { 1, 2 },
+        SelectedCourseIds = new[] { 1, 2 }.Select(SeededProgramme.Id).ToList(),
         CompletedCourseIds = new List<int>(),
         Theme = "dark",
         WeeklyGoalMinHours = 10,
@@ -405,7 +420,7 @@ public class StudyProgramsControllerTests : IClassFixture<CustomWebApplicationFa
     };
 
     [Fact]
-    public async Task Delete_ActiveProgram_ResetsSettingsActiveStudyProgramIdToNull()
+    public async Task Delete_ActiveProgram_ActivatesTheOldestRemainingProgramme()
     {
         var created = await (await _client.PostAsJsonAsync("/api/studyprograms", MinimalValidRequest()))
             .Content.ReadFromJsonAsync<StudyProgramSummaryDto>();
@@ -421,7 +436,8 @@ public class StudyProgramsControllerTests : IClassFixture<CustomWebApplicationFa
 
         var settingsAfterDelete = await (await _client.GetAsync("/api/settings"))
             .Content.ReadFromJsonAsync<UserSettingsDto>();
-        Assert.Null(settingsAfterDelete!.ActiveStudyProgramId);
+        // The seeded copy of the former built-in programme is the oldest one left.
+        Assert.Equal(SeededProgramme.ProgramId, settingsAfterDelete!.ActiveStudyProgramId);
     }
 
     [Fact]
@@ -443,92 +459,5 @@ public class StudyProgramsControllerTests : IClassFixture<CustomWebApplicationFa
         var settingsAfterDelete = await (await _client.GetAsync("/api/settings"))
             .Content.ReadFromJsonAsync<UserSettingsDto>();
         Assert.Equal(active.Id, settingsAfterDelete!.ActiveStudyProgramId);
-    }
-}
-
-/// <summary>
-/// Own factory instance (fresh DB): exercises hiding the built-in study program
-/// (SettingsService.DismissBuiltInProgramAsync) end to end, including its guard (needs a real
-/// program to already exist) and the mirrored guard on StudyProgramService.DeleteAsync once
-/// dismissed (refuses to remove the user's last program) - both need a controlled program
-/// count that the shared-DB StudyProgramsControllerTests above can't guarantee, and dismissal
-/// is a persistent per-user flag that would otherwise leak into later tests in that class.
-/// </summary>
-public class DismissBuiltInProgramTests : IClassFixture<CustomWebApplicationFactory>
-{
-    private readonly HttpClient _client;
-
-    public DismissBuiltInProgramTests(CustomWebApplicationFactory factory)
-        => _client = factory.CreateClient();
-
-    private static CreateStudyProgramRequestDto MinimalValidRequest() => new()
-    {
-        Name = $"Programm {Guid.NewGuid():N}",
-        Courses = new List<CreateStudyProgramCourseDto>
-        {
-            new() { Semester = 1, Name = "Grundlagenkurs", Ects = 5 },
-        },
-    };
-
-    [Fact]
-    public async Task DismissBuiltInProgram_FullFlow()
-    {
-        // Cannot hide it before any real program exists - would leave the account with
-        // nothing to fall back to at all.
-        var tooEarly = await _client.PostAsync("/api/settings/builtin-program/dismiss", null);
-        Assert.Equal(HttpStatusCode.BadRequest, tooEarly.StatusCode);
-
-        // A fresh program without activating it - ActiveStudyProgramId stays null (built-in
-        // still active), which dismissing must reassign automatically.
-        var created = await (await _client.PostAsJsonAsync("/api/studyprograms", MinimalValidRequest()))
-            .Content.ReadFromJsonAsync<StudyProgramSummaryDto>();
-        Assert.NotNull(created);
-
-        var settingsBefore = await (await _client.GetAsync("/api/settings")).Content.ReadFromJsonAsync<UserSettingsDto>();
-        Assert.Null(settingsBefore!.ActiveStudyProgramId);
-        Assert.False(settingsBefore.BuiltInProgramDismissed);
-
-        var dismissResponse = await _client.PostAsync("/api/settings/builtin-program/dismiss", null);
-        Assert.Equal(HttpStatusCode.OK, dismissResponse.StatusCode);
-        var dismissed = await dismissResponse.Content.ReadFromJsonAsync<UserSettingsDto>();
-        Assert.True(dismissed!.BuiltInProgramDismissed);
-        Assert.Equal(created!.Id, dismissed.ActiveStudyProgramId);
-
-        // The synthetic built-in entry no longer appears in the switcher.
-        var list = await (await _client.GetAsync("/api/studyprograms"))
-            .Content.ReadFromJsonAsync<List<StudyProgramSummaryDto>>();
-        Assert.DoesNotContain(list!, p => p.Id == null);
-        Assert.Contains(list!, p => p.Id == created.Id);
-
-        // With the built-in fallback hidden, this is now the only program - deleting it must
-        // be refused instead of leaving ActiveStudyProgramId pointing at nothing.
-        var deleteOnlyResponse = await _client.DeleteAsync($"/api/studyprograms/{created.Id}");
-        Assert.Equal(HttpStatusCode.BadRequest, deleteOnlyResponse.StatusCode);
-        var settingsAfterRefusedDelete = await (await _client.GetAsync("/api/settings")).Content.ReadFromJsonAsync<UserSettingsDto>();
-        Assert.Equal(created.Id, settingsAfterRefusedDelete!.ActiveStudyProgramId);
-
-        // A second program exists now - deleting the (still inactive) first one is fine again.
-        var second = await (await _client.PostAsJsonAsync("/api/studyprograms", MinimalValidRequest()))
-            .Content.ReadFromJsonAsync<StudyProgramSummaryDto>();
-        Assert.NotNull(second);
-        var deleteWithSiblingResponse = await _client.DeleteAsync($"/api/studyprograms/{second!.Id}");
-        Assert.Equal(HttpStatusCode.NoContent, deleteWithSiblingResponse.StatusCode);
-
-        // Hiding is reversible: restoring lists the built-in programme again, leaves the active
-        // programme alone and a repeated call changes nothing.
-        for (var i = 0; i < 2; i++)
-        {
-            var restoreResponse = await _client.PostAsync("/api/settings/builtin-program/restore", null);
-            Assert.Equal(HttpStatusCode.OK, restoreResponse.StatusCode);
-            var restored = await restoreResponse.Content.ReadFromJsonAsync<UserSettingsDto>();
-            Assert.False(restored!.BuiltInProgramDismissed);
-            Assert.Equal(created.Id, restored.ActiveStudyProgramId);
-        }
-        var settingsAfterRestore = await (await _client.GetAsync("/api/settings")).Content.ReadFromJsonAsync<UserSettingsDto>();
-        Assert.False(settingsAfterRestore!.BuiltInProgramDismissed);
-        var listAfterRestore = await (await _client.GetAsync("/api/studyprograms"))
-            .Content.ReadFromJsonAsync<List<StudyProgramSummaryDto>>();
-        Assert.Contains(listAfterRestore!, p => p.Id == null);
-        Assert.Contains(listAfterRestore!, p => p.Id == created.Id);
     }
 }

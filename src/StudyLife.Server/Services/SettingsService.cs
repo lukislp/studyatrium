@@ -10,8 +10,8 @@ namespace StudyLife.Server.Services;
 
 /// <summary>
 /// The /api/settings domain operations: reading the singleton row, the validated full-row
-/// upsert with its optional Version precondition, the three progress-share write paths and the
-/// built-in-program dismissal - each with the settings-cache bump it owes.
+/// upsert with its optional Version precondition and the three progress-share write paths - each
+/// with the settings-cache bump it owes.
 /// <see cref="SettingsController"/> keeps route binding, the ETag/Cache-Control wrapper around
 /// the cached GET, the ProgressShareToken masking for API-key callers (which reads
 /// HttpContext.Items and must happen after the cache lookup, see the controller) and the
@@ -39,8 +39,6 @@ public interface ISettingsService
     Task<UserSettingsDto> EnableProgressShareAsync();
     Task<ServiceResult<UserSettingsDto>> DisableProgressShareAsync();
     Task<ServiceResult<UserSettingsDto>> RegenerateProgressShareTokenAsync();
-    Task<ServiceResult<UserSettingsDto>> DismissBuiltInProgramAsync();
-    Task<ServiceResult<UserSettingsDto>> RestoreBuiltInProgramAsync();
 
     /// <summary>Stores the UI language the client reports (the language of the server's own
     /// push texts). Invalid for anything outside <see cref="SupportedLanguages.Codes"/>.</summary>
@@ -92,7 +90,7 @@ public class SettingsService(
         if (dto.MonthlyGoalMinHours is < 1 or > 400 || dto.MonthlyGoalMaxHours is < 1 or > 400 || dto.MonthlyGoalMaxHours <= dto.MonthlyGoalMinHours)
             return ServiceResult<UserSettingsDto>.Invalid("MonthlyGoalMinHours/MonthlyGoalMaxHours must be 1-400, max greater than min.");
 
-        // Null = built-in study program, otherwise the id must point to an existing program.
+        // Null = no active programme, otherwise the id must point to an existing program.
         if (dto.ActiveStudyProgramId.HasValue
             && !await db.StudyPrograms.AsNoTracking().AnyAsync(p => p.Id == dto.ActiveStudyProgramId.Value))
             return ServiceResult<UserSettingsDto>.Invalid("ActiveStudyProgramId does not reference an existing study program.");
@@ -122,8 +120,10 @@ public class SettingsService(
         if (dto.Version.HasValue && dto.Version.Value != entity.Version)
             return ServiceResult<UserSettingsDto>.Conflict(ToDto(entity));
 
-        entity.SelectedCourseIds = string.Join(",", dto.SelectedCourseIds);
-        entity.CompletedCourseIds = string.Join(",", dto.CompletedCourseIds);
+        // Ids of the former built-in programme (a client that still holds the list from before the
+        // upgrade) are no course any more and are dropped instead of being stored again.
+        entity.SelectedCourseIds = string.Join(",", dto.SelectedCourseIds.Where(id => !LegacyBuiltInProgramme.IsLegacyId(id)));
+        entity.CompletedCourseIds = string.Join(",", dto.CompletedCourseIds.Where(id => !LegacyBuiltInProgramme.IsLegacyId(id)));
         entity.Theme = dto.Theme;
         entity.AccentColor = dto.AccentColor;
         entity.AutoSwitchFocus = dto.AutoSwitchFocus;
@@ -232,50 +232,6 @@ public class SettingsService(
     }
 
     /// <summary>
-    /// Hides the built-in study program ("Applied Artificial Intelligence" - the developer's
-    /// own real degree, hardcoded as a shared fallback so a new user never sees zero
-    /// selectable programs, see StudyProgramService.LoadSummariesAsync) from this user's
-    /// switcher for good. Requires at least one real (custom) study program to already exist -
-    /// otherwise this account would be left with nothing to fall back to at all - mirrored by
-    /// StudyProgramService.DeleteAsync refusing to remove a user's last remaining custom
-    /// program once this flag is set. If the built-in program was the active one, switches to
-    /// the user's oldest custom program so ActiveStudyProgramId is never left null once the
-    /// fallback it means is gone.
-    /// </summary>
-    public async Task<ServiceResult<UserSettingsDto>> DismissBuiltInProgramAsync()
-    {
-        var oldestOwnProgramId = await db.StudyPrograms.AsNoTracking()
-            .OrderBy(p => p.CreatedAt).Select(p => (int?)p.Id).FirstOrDefaultAsync();
-        if (oldestOwnProgramId == null)
-            return ServiceResult<UserSettingsDto>.Invalid("Create your own study program before hiding the default one.");
-
-        var entity = await db.Settings.GetOrCreateAsync(db);
-        entity.BuiltInProgramDismissed = true;
-        entity.ActiveStudyProgramId ??= oldestOwnProgramId;
-        await db.SaveChangesAsync();
-        await settingsCacheVersion.BumpAsync(currentUser.AuthUserId);
-        return ServiceResult<UserSettingsDto>.Success(ToDto(entity));
-    }
-
-    /// <summary>
-    /// Undoes <see cref="DismissBuiltInProgramAsync"/>: the built-in programme is listed in the
-    /// switcher again. Idempotent (restoring a programme that is not hidden changes nothing) and
-    /// deliberately leaves <c>ActiveStudyProgramId</c> alone - showing the default again must not
-    /// switch the user away from the programme they work in.
-    /// </summary>
-    public async Task<ServiceResult<UserSettingsDto>> RestoreBuiltInProgramAsync()
-    {
-        var entity = await db.Settings.GetOrCreateAsync(db);
-        if (entity.BuiltInProgramDismissed)
-        {
-            entity.BuiltInProgramDismissed = false;
-            await db.SaveChangesAsync();
-            await settingsCacheVersion.BumpAsync(currentUser.AuthUserId);
-        }
-        return ServiceResult<UserSettingsDto>.Success(ToDto(entity));
-    }
-
-    /// <summary>
     /// The one write path of <c>UserSettingsEntity.Language</c>. Deliberately not part of
     /// <see cref="SaveAsync"/>: the generic PUT replaces the whole row from whatever the caller
     /// last read, so a device that read the settings before another device switched language
@@ -326,9 +282,7 @@ public class SettingsService(
     internal static UserSettingsDto ToDto(UserSettingsEntity e) => new()
     {
         Version = e.Version,
-        SelectedCourseIds = string.IsNullOrEmpty(e.SelectedCourseIds)
-            ? new List<int> { 1, 2, 3, 4 }
-            : CommaSeparatedIds.Parse(e.SelectedCourseIds),
+        SelectedCourseIds = CommaSeparatedIds.Parse(e.SelectedCourseIds),
         CompletedCourseIds = CommaSeparatedIds.Parse(e.CompletedCourseIds),
         Theme = e.Theme,
         AccentColor = string.IsNullOrWhiteSpace(e.AccentColor) ? "coral" : e.AccentColor,
@@ -364,7 +318,6 @@ public class SettingsService(
         TelemetryConsent = e.TelemetryConsent,
         LastBackupDownloadAt = e.LastBackupDownloadAt,
         ActiveStudyProgramId = e.ActiveStudyProgramId,
-        BuiltInProgramDismissed = e.BuiltInProgramDismissed,
         Language = e.Language,
         ProgressShareEnabled = e.ProgressShareEnabled,
         // Never read from the row, which holds only the hash (audit 2026-11-16 L5); the

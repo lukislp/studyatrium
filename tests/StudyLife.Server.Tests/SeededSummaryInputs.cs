@@ -28,30 +28,19 @@ internal static class SeededSummaryInputs
         var notes = (await db.Notes.IgnoreQueryFilters().AsNoTracking().Where(n => n.AuthUserId == userId).ToListAsync())
             .Select(NoteService.ToDto).ToList();
 
-        List<CourseDto> courses;
-        IReadOnlyDictionary<string, int> quotas;
-        if (settingsEntity.ActiveStudyProgramId is null)
-        {
-            courses = CourseCatalog.AppliedAICourses.ToList();
-            quotas = CourseCatalog.GroupEctsQuotas;
-        }
-        else
-        {
-            courses = (await db.CustomCourses.IgnoreQueryFilters().AsNoTracking()
-                    .Where(c => c.AuthUserId == userId && c.StudyProgramId == settingsEntity.ActiveStudyProgramId)
-                    .ToListAsync())
-                .Select(c => new CourseDto
-                {
-                    Id = StudyProgramCatalog.CustomCourseIdOffset + c.Id,
-                    Semester = c.Semester,
-                    Name = c.Name,
-                    Code = c.Code,
-                    Ects = c.Ects,
-                    Topics = c.Topics.Split(',').ToList(),
-                })
-                .ToList();
-            quotas = new Dictionary<string, int>();
-        }
+        // The active programme as ProgrammeScopeResolver loads it (catalog with group names, and
+        // the group quotas), read without the per-user query filter.
+        var programId = settingsEntity.ActiveStudyProgramId;
+        var groups = await db.CourseGroups.IgnoreQueryFilters().AsNoTracking()
+            .Where(g => g.AuthUserId == userId && g.StudyProgramId == programId).ToListAsync();
+        var groupNames = groups.ToDictionary(g => g.Id, g => g.Name);
+        var courses = (await db.CustomCourses.IgnoreQueryFilters().AsNoTracking()
+                .Where(c => c.AuthUserId == userId && c.StudyProgramId == programId)
+                .OrderBy(c => c.Semester).ThenBy(c => c.Id)
+                .ToListAsync())
+            .Select(c => StudyProgramCatalog.ToCourseDto(c, groupNames))
+            .ToList();
+        IReadOnlyDictionary<string, int> quotas = groups.ToDictionary(g => g.Name, g => g.EctsQuota);
 
         return new Inputs(
             new DashboardSummaryInput

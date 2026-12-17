@@ -8,9 +8,9 @@ using StudyLife.Shared;
 namespace StudyLife.Server.Services;
 
 /// <summary>
-/// The /api/studyprograms domain operations: the switcher list (incl. the synthetic built-in
-/// entry), the group-quota detail, the manual completion flag, creating a whole program in one
-/// transaction, editing its structure (UpdateAsync), and deleting one with its groups and courses.
+/// The /api/studyprograms domain operations: the switcher list, the group-quota detail, the manual
+/// completion flag, creating a whole program in one transaction (by hand or from a template),
+/// editing its structure (UpdateAsync), and deleting one with its groups and courses.
 /// <see cref="StudyProgramsController"/> keeps only route binding and status-code mapping.
 /// </summary>
 public interface IStudyProgramService
@@ -19,6 +19,11 @@ public interface IStudyProgramService
     Task<ServiceResult<StudyProgramDetailDto>> GetAsync(int id);
     Task<ServiceResult<StudyProgramSummaryDto>> SetCompletedAsync(int id, SetStudyProgramCompletedDto request);
     Task<ServiceResult<StudyProgramSummaryDto>> CreateAsync(CreateStudyProgramRequestDto request);
+    /// <summary>The templates "start from template" offers (<see cref="StudyProgramTemplates"/>).</summary>
+    List<StudyProgramTemplateDto> GetTemplates();
+    /// <summary>Makes the caller's own copy of a template: an ordinary programme, created through the
+    /// same path and validation as <see cref="CreateAsync"/>. 404 for an unknown template key.</summary>
+    Task<ServiceResult<StudyProgramSummaryDto>> CreateFromTemplateAsync(CreateStudyProgramFromTemplateRequestDto request);
     Task<ServiceResult<StudyProgramStructureDto>> GetStructureAsync(int id);
     Task<ServiceResult<StudyProgramStructureDto>> UpdateAsync(int id, UpdateStudyProgramRequestDto request);
     Task<ServiceResult> DeleteAsync(int id);
@@ -36,25 +41,15 @@ public class StudyProgramService(
     /// <summary>
     /// Core of <see cref="GetSummariesAsync"/> - also reused by the summary endpoints
     /// (Dashboard/Report/Setup/Stats/Wrapped, all of which serve the same "GET /api/studyprograms"
-    /// data the client's LoadDataAsync fetches), so the synthetic built-in entry stays defined in
-    /// exactly one place instead of being copy-pasted at every call site. Static and taking the
-    /// context explicitly because those call sites already hold their own <see cref="StudyLifeDb"/>
-    /// and need nothing else this service injects.
+    /// data the client's LoadDataAsync fetches), so the list stays defined in exactly one place.
+    /// Static and taking the context explicitly because those call sites already hold their own
+    /// <see cref="StudyLifeDb"/> and need nothing else this service injects. Oldest first.
     /// </summary>
-    internal static async Task<List<StudyProgramSummaryDto>> LoadSummariesAsync(StudyLifeDb db)
-    {
-        var dismissed = await db.Settings.AsNoTracking()
-            .Select(s => s.BuiltInProgramDismissed).FirstOrDefaultAsync();
-        var result = new List<StudyProgramSummaryDto>();
-        if (!dismissed)
-            result.Add(new() { Id = null, Name = CourseCatalog.BuiltInProgramName, IsBuiltIn = true });
-        var custom = await db.StudyPrograms.AsNoTracking()
-            .OrderBy(p => p.CreatedAt)
-            .Select(p => new StudyProgramSummaryDto { Id = p.Id, Name = p.Name, IsBuiltIn = false, IsCompleted = p.IsCompleted, Version = p.Version })
+    internal static Task<List<StudyProgramSummaryDto>> LoadSummariesAsync(StudyLifeDb db) =>
+        db.StudyPrograms.AsNoTracking()
+            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id)
+            .Select(p => new StudyProgramSummaryDto { Id = p.Id, Name = p.Name, IsCompleted = p.IsCompleted, Version = p.Version })
             .ToListAsync();
-        result.AddRange(custom);
-        return result;
-    }
 
     public async Task<ServiceResult<StudyProgramDetailDto>> GetAsync(int id)
     {
@@ -70,9 +65,8 @@ public class StudyProgramService(
     }
 
     /// <summary>
-    /// Sets/removes the purely MANUAL completion flag of a custom study program. No
+    /// Sets/removes the purely MANUAL completion flag of a study program. No
     /// automation: the flag is only ever changed through here, never, e.g., at 100% ECTS.
-    /// The built-in study program has no DB row and therefore cannot be marked (404).
     /// </summary>
     public async Task<ServiceResult<StudyProgramSummaryDto>> SetCompletedAsync(int id, SetStudyProgramCompletedDto request)
     {
@@ -87,21 +81,19 @@ public class StudyProgramService(
                 new { id = program.Id, name = program.Name }, CancellationToken.None);
         }
         return ServiceResult<StudyProgramSummaryDto>.Success(
-            new StudyProgramSummaryDto { Id = program.Id, Name = program.Name, IsBuiltIn = false, IsCompleted = program.IsCompleted, Version = program.Version });
+            new StudyProgramSummaryDto { Id = program.Id, Name = program.Name, IsCompleted = program.IsCompleted, Version = program.Version });
     }
 
     /// <summary>
-    /// Deletes a custom study program along with its elective groups and courses. The
-    /// built-in study program has no DB row and therefore cannot be deleted (the route only
-    /// matches int ids anyway, "no program" is never reached through here). Refuses (400) to
-    /// delete a user's LAST remaining custom program once they've dismissed the built-in one
-    /// (SettingsService.DismissBuiltInProgramAsync) - with no built-in fallback left either,
-    /// that would leave ActiveStudyProgramId pointing at nothing.
+    /// Deletes a study program along with its elective groups and courses - any programme, also the
+    /// user's last one (the user is then back in the empty state with no programme, from which they
+    /// create one or start from a template again). When the deleted programme was the active one,
+    /// the oldest remaining programme becomes active, or none when it was the last.
     ///
     /// Deliberately NOT deleted along with it: CourseGoalEntity (grades/deadlines) and
     /// StudySessionEntity (study sessions) - both reference courses only via a bare int
     /// CourseId without an FK (see StudyLifeDb.cs), and the value the client sends for that
-    /// is the externally shifted CourseDto.Id (StudyProgramCatalog.CustomCourseIdOffset +
+    /// is the externally shifted CourseDto.Id (StudyProgramCatalog.ToPublicId of
     /// CustomCourseEntity.Id), not the raw CustomCourseEntity.Id. There is no place anywhere
     /// in the codebase yet that deletes a single course while goals/sessions for it remain -
     /// deleting a program is the first such case. All existing consumers of these ids
@@ -119,14 +111,7 @@ public class StudyProgramService(
         if (program == null) return ServiceResult.NotFound();
         var programId = program.Id;
         var programName = program.Name;
-
-        // With the built-in program dismissed (SettingsService.DismissBuiltInProgramAsync), this
-        // user has no other fallback - refuse to delete their last remaining program so
-        // ActiveStudyProgramId is never left pointing at nothing.
         var settings = await db.Settings.FirstOrDefaultAsync();
-        if (settings?.BuiltInProgramDismissed == true
-            && !await db.StudyPrograms.AnyAsync(p => p.Id != id))
-            return ServiceResult.Invalid("Cannot delete your only study program while the default template is hidden.");
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 
@@ -144,12 +129,15 @@ public class StudyProgramService(
         db.StudyPrograms.Remove(program);
         await db.SaveChangesAsync();
 
-        // If the deleted program was active, the selection falls back to the built-in study
-        // program (ActiveStudyProgramId == null) - otherwise the client would point to a
-        // program that no longer exists.
+        // If the deleted program was active, the selection moves to the oldest remaining one (none
+        // when it was the last) - otherwise the client would point to a program that no longer
+        // exists.
         if (settings != null && settings.ActiveStudyProgramId == id)
         {
-            settings.ActiveStudyProgramId = null;
+            settings.ActiveStudyProgramId = await db.StudyPrograms.AsNoTracking()
+                .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id)
+                .Select(p => (int?)p.Id).FirstOrDefaultAsync();
+            settings.Version++;
             await db.SaveChangesAsync();
             // SettingsService/SettingsController.Get() caches for 15s via SettingsCacheVersion - without this
             // bump, a client polling shortly after the deletion would still see the old (now
@@ -168,48 +156,25 @@ public class StudyProgramService(
         if (StudyProgramRules.Validate(request.Name, request.Groups, request.Courses) is { } violation)
             return ServiceResult<StudyProgramSummaryDto>.Invalid(violation.Message);
 
-        var name = StudyProgramRules.NormalizeName(request.Name);
-        var groups = request.Groups ?? new List<CreateStudyProgramGroupDto>();
-
-        // Program → groups → courses in one transaction, because the children's FK ids
-        // are only known after the respective SaveChanges (codebase style: no navigation
-        // properties, only bare int FKs).
+        // Program → groups → courses in one transaction (StudyProgramWriter).
         await using var transaction = await db.Database.BeginTransactionAsync();
-
-        var program = new StudyProgramEntity { Name = name, CreatedAt = DateTime.UtcNow };
-        db.StudyPrograms.Add(program);
-        await db.SaveChangesAsync();
-
-        var groupEntities = groups.Select(g => new CourseGroupEntity
-        {
-            StudyProgramId = program.Id,
-            Name = g.Name.Trim(),
-            EctsQuota = g.EctsQuota,
-        }).ToList();
-        db.CourseGroups.AddRange(groupEntities);
-        await db.SaveChangesAsync();
-
-        var groupIdsByName = groupEntities.ToDictionary(g => g.Name, g => g.Id, StringComparer.OrdinalIgnoreCase);
-        db.CustomCourses.AddRange(request.Courses.Select(c => new CustomCourseEntity
-        {
-            StudyProgramId = program.Id,
-            Semester = c.Semester,
-            Name = StudyProgramRules.NormalizeName(c.Name),
-            Code = StudyProgramRules.NormalizeCode(c.Code),
-            Color = StudyProgramRules.NormalizeColor(c.Color),
-            Icon = StudyProgramRules.NormalizeIcon(c.Icon),
-            Ects = c.Ects,
-            CourseGroupId = string.IsNullOrWhiteSpace(c.Group) ? null : groupIdsByName[c.Group.Trim()],
-            Topics = StudyProgramRules.NormalizeTopics(c.Topics),
-        }));
-        await db.SaveChangesAsync();
+        var stored = await StudyProgramWriter.InsertAsync(db, currentUser.AuthUserId, request, DateTime.UtcNow);
         await transaction.CommitAsync();
 
+        var program = stored.Program;
         _ = webhooks.PublishEventAsync(currentUser.AuthUserId, WebhookEventTypes.StudyProgramCreated,
             new { id = program.Id, name = program.Name }, CancellationToken.None);
         return ServiceResult<StudyProgramSummaryDto>.Success(
-            new StudyProgramSummaryDto { Id = program.Id, Name = program.Name, IsBuiltIn = false, Version = program.Version });
+            new StudyProgramSummaryDto { Id = program.Id, Name = program.Name, Version = program.Version });
     }
+
+    public List<StudyProgramTemplateDto> GetTemplates() =>
+        StudyProgramTemplates.All.Select(t => t.ToDto()).ToList();
+
+    public Task<ServiceResult<StudyProgramSummaryDto>> CreateFromTemplateAsync(CreateStudyProgramFromTemplateRequestDto request) =>
+        StudyProgramTemplates.Find(request.TemplateKey) is { } template
+            ? CreateAsync(template.ToCreateRequest())
+            : Task.FromResult(ServiceResult<StudyProgramSummaryDto>.NotFound());
 
     public async Task<ServiceResult<StudyProgramStructureDto>> GetStructureAsync(int id)
     {
@@ -250,7 +215,7 @@ public class StudyProgramService(
 
         var groups = await db.CourseGroups.Where(g => g.StudyProgramId == id).ToListAsync();
         var courses = await db.CustomCourses.Where(c => c.StudyProgramId == id).ToListAsync();
-        var coursesByPublicId = courses.ToDictionary(c => StudyProgramCatalog.CustomCourseIdOffset + c.Id);
+        var coursesByPublicId = courses.ToDictionary(c => StudyProgramCatalog.ToPublicId(c.Id));
         var baseline = new StudyProgramBaseline(
             groups.Select(g => g.Id).ToHashSet(),
             coursesByPublicId.ToDictionary(c => c.Key, c => new BaselineCourse(
@@ -293,7 +258,7 @@ public class StudyProgramService(
             if (existing != null)
             {
                 listedIds.Add(existing.Id);
-                var publicId = StudyProgramCatalog.CustomCourseIdOffset + existing.Id;
+                var publicId = StudyProgramCatalog.ToPublicId(existing.Id);
                 if (existing.Name != name || existing.Color != color) restyled.Add((publicId, name, color));
                 var renames = StudyProgramRules.TopicRenames(requested.Topics);
                 if (renames.Count > 0) topicRenames.Add((publicId, renames));

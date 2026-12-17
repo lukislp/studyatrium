@@ -45,21 +45,12 @@ public partial class BackgroundTaskService
 
         // "All courses done" is based on creditable ECTS rather than a simple course count,
         // because elective groups only count up to the group quota - exactly how the client
-        // computes it (CalcTotalEcts/CalcEctsEarned on the same shared catalog). Program-aware:
-        // if a custom study program is active, its catalog + quotas count,
-        // otherwise the built-in one as before.
-        List<CourseDto> catalog;
-        IReadOnlyDictionary<string, int> groupQuotas;
-        if (settings?.ActiveStudyProgramId is int programId)
-        {
-            catalog = await StudyProgramCatalog.LoadCoursesAsync(db, programId);
-            groupQuotas = await StudyProgramCatalog.LoadGroupQuotasAsync(db, programId);
-        }
-        else
-        {
-            catalog = CourseCatalog.AppliedAICourses;
-            groupQuotas = CourseCatalog.GroupEctsQuotas;
-        }
+        // computes it (CalcTotalEcts/CalcEctsEarned on the same shared catalog): the active
+        // programme's catalog + quotas (none active = an empty catalog, nothing to complete).
+        var scope = await new ProgrammeScopeResolver(db).ResolveAsync(null, settings?.ActiveStudyProgramId)
+            ?? ProgrammeScope.None;
+        var catalog = scope.Catalog;
+        var groupQuotas = scope.GroupQuotas;
         var ectsTotal = CourseCatalog.CalcTotalEcts(catalog, groupQuotas);
         var ectsEarned = CourseCatalog.CalcEctsEarned(catalog, completedIds, groupQuotas);
 

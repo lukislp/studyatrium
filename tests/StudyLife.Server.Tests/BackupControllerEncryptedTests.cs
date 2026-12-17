@@ -26,7 +26,7 @@ public class BackupControllerEncryptedTests
     // derives CourseName server-side from the resolved catalog course).
     private static StudySessionDto MakeSession(string topicMarker) => new()
     {
-        CourseId = 1,
+        CourseId = SeededProgramme.Id(1),
         CourseName = "irrelevant",
         StartTime = DateTime.Today.AddDays(-1).AddHours(10),
         EndTime = DateTime.Today.AddDays(-1).AddHours(11),

@@ -16,7 +16,7 @@ public partial class Stats
     /// its course catalog and its ECTS group quotas. The comparison itself (hours, ECTS status,
     /// average grade) is computed by StatsSummaryBuilder from these - this method only fetches,
     /// so a server-side twin can source the exact same input from the database in one go instead
-    /// of this N+1 fan-out. With only the built-in programme, the per-programme fetches are
+    /// of this N+1 fan-out. With fewer than two programmes the per-programme fetches are
     /// skipped entirely (the card then stays hidden anyway).
     ///
     /// Every programme's fetch pair is independent of every other's, so they all run concurrently
@@ -32,13 +32,9 @@ public partial class Stats
         var catalogs = await Task.WhenAll(programs.Select(async program =>
         {
             // Same URL convention as AppStateService.GetCoursesAsync (?program= and the
-            // programme's version as cache busters, 0 = built-in catalog).
-            var coursesTask = State.GetJsonCachedAsync<List<CourseDto>>($"api/courses?program={program.Id ?? 0}&v={program.Version}");
-            // The built-in programme has no DB row, so it has no detail endpoint either - the
-            // builder uses the static CourseCatalog.GroupEctsQuotas for it.
-            var detailTask = program.Id is int programId
-                ? Http.GetFromJsonAsync<StudyProgramDetailDto>($"api/studyprograms/{programId}")
-                : Task.FromResult<StudyProgramDetailDto?>(null);
+            // programme's version as cache busters).
+            var coursesTask = State.GetJsonCachedAsync<List<CourseDto>>($"api/courses?program={program.Id}&v={program.Version}");
+            var detailTask = Http.GetFromJsonAsync<StudyProgramDetailDto>($"api/studyprograms/{program.Id}");
 
             var courses = await coursesTask ?? new();
             StudyProgramDetailDto? detail = null;

@@ -72,20 +72,20 @@ public class ProgressControllerTests : IClassFixture<CustomWebApplicationFactory
     public async Task GetShared_ValidTokenAndEnabled_ReturnsProgressSnapshotWithoutApiKey()
     {
         // Course 3 ("Mathematik: Analysis", 5 ECTS, ungrouped) completed with grade 1.7;
-        // courses 1 + 2 active (SelectedCourseIds), see CourseCatalog.AppliedAICourses.
+        // courses 1 + 2 active (SelectedCourseIds), see SeededProgramme.Courses.
         await SeedSettingsAsync(
             progressShareEnabled: true,
             progressShareToken: "share-token-valid",
-            selectedCourseIds: "1,2",
-            completedCourseIds: "3");
-        await SeedCourseGoalAsync(courseId: 3, grade: 1.7m);
+            selectedCourseIds: $"{SeededProgramme.Id(1)},{SeededProgramme.Id(2)}",
+            completedCourseIds: $"{SeededProgramme.Id(3)}");
+        await SeedCourseGoalAsync(courseId: SeededProgramme.Id(3), grade: 1.7m);
 
         var response = await _anonymousClient.GetAsync("/api/progress/shared/share-token-valid");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var dto = await response.Content.ReadFromJsonAsync<ProgressShareDto>();
         Assert.NotNull(dto);
-        Assert.Equal(CourseCatalog.CalcTotalEcts(CourseCatalog.AppliedAICourses), dto!.TotalEcts);
+        Assert.Equal(CourseCatalog.CalcTotalEcts(SeededProgramme.Courses, SeededProgramme.Quotas), dto!.TotalEcts);
         Assert.Equal(5, dto.EarnedEcts); // course 3 alone, 5 ECTS
         Assert.Equal(1.7m, dto.AverageGrade);
         Assert.Equal(1, dto.CoursesCompletedCount);
@@ -281,20 +281,19 @@ public class ProgressControllerMultiUserTests : IClassFixture<CustomWebApplicati
             // one's actual owner - harmless before the AddPerUserUniqueRows migration (both
             // rows just silently got the same wrong AuthUserId, masked by GetShared querying
             // by token, not AuthUserId), but a genuine UNIQUE constraint violation since.
-            db.Settings.Add(new UserSettingsEntity
-            {
-                AuthUserId = alex.Id,
-                ProgressShareEnabled = true,
-                ProgressShareTokenHash = AuthSessionService.HashToken("alex-share-token"),
-                SelectedCourseIds = "",
-                CompletedCourseIds = "3", // Mathematik: Analysis, 5 ECTS
-            });
+            // Alex claimed the seeded user, whose row the startup upgrade already created (with
+            // their copy of the former built-in programme active); Anna is new: no programme.
+            var alexSettings = await db.Settings.IgnoreQueryFilters().SingleAsync(s => s.AuthUserId == alex.Id);
+            alexSettings.ProgressShareEnabled = true;
+            alexSettings.ProgressShareTokenHash = AuthSessionService.HashToken("alex-share-token");
+            alexSettings.SelectedCourseIds = $"{SeededProgramme.Id(1)},{SeededProgramme.Id(2)}";
+            alexSettings.CompletedCourseIds = $"{SeededProgramme.Id(3)}"; // Mathematik: Analysis, 5 ECTS
             db.Settings.Add(new UserSettingsEntity
             {
                 AuthUserId = anna.Id,
                 ProgressShareEnabled = true,
                 ProgressShareTokenHash = AuthSessionService.HashToken("anna-share-token"),
-                SelectedCourseIds = "1,2",
+                SelectedCourseIds = "",
                 CompletedCourseIds = "",
             });
             await db.SaveChangesAsync();
@@ -310,7 +309,7 @@ public class ProgressControllerMultiUserTests : IClassFixture<CustomWebApplicati
         var annaDto = await annaResponse.Content.ReadFromJsonAsync<ProgressShareDto>();
         Assert.NotNull(annaDto);
         Assert.Equal(0, annaDto!.CoursesCompletedCount);
-        Assert.Equal(2, annaDto.ActiveCourses.Count);
+        Assert.Empty(annaDto.ActiveCourses);
 
         // Control: Alex' own link still returns his own, differently-shaped data.
         var alexResponse = await anonymousClient.GetAsync("/api/progress/shared/alex-share-token");
@@ -318,7 +317,7 @@ public class ProgressControllerMultiUserTests : IClassFixture<CustomWebApplicati
         var alexDto = await alexResponse.Content.ReadFromJsonAsync<ProgressShareDto>();
         Assert.NotNull(alexDto);
         Assert.Equal(1, alexDto!.CoursesCompletedCount);
-        Assert.Empty(alexDto.ActiveCourses);
+        Assert.Equal(2, alexDto.ActiveCourses.Count);
     }
 }
 
@@ -326,7 +325,7 @@ public class ProgressControllerMultiUserTests : IClassFixture<CustomWebApplicati
 /// GetShared with an ACTIVE CUSTOM STUDY PROGRAM (settings.ActiveStudyProgramId set): the
 /// course list/group quotas must come from StudyProgramCatalog (the user's own program
 /// tables) instead of the built-in CourseCatalog. Own class/factory: the other progress
-/// tests above rely on the built-in catalog and never reset ActiveStudyProgramId.
+/// tests above rely on the seeded programme and never reset ActiveStudyProgramId.
 /// </summary>
 public class ProgressControllerStudyProgramShareTests : IClassFixture<CustomWebApplicationFactory>
 {
@@ -374,7 +373,7 @@ public class ProgressControllerStudyProgramShareTests : IClassFixture<CustomWebA
         var dto = await response.Content.ReadFromJsonAsync<ProgressShareDto>();
         Assert.NotNull(dto);
         // An empty custom program has no courses at all - completely different shape than the
-        // built-in catalog (which always carries its full fixed course list).
+        // seeded programme (which always carries its full fixed course list).
         Assert.Equal(0, dto!.TotalEcts);
         Assert.Equal(0, dto.EarnedEcts);
         Assert.Equal(0, dto.CoursesTotalCount);

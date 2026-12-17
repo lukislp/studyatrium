@@ -188,14 +188,14 @@ public class ReportSummaryBuilderTests
     }
 
     [Fact]
-    public void ProgrammeName_FallsBackToTheBuiltInNameWhenNothingMatches()
+    public void ProgrammeName_IsEmptyWhenNoProgrammeIsActive()
     {
         var input = Input();
         input.Settings.ActiveStudyProgramId = null;
 
         var s = ReportSummaryBuilder.Build(input);
 
-        Assert.Equal(CourseCatalog.BuiltInProgramName, s.ProgrammeName);
+        Assert.Equal("", s.ProgrammeName);
     }
 
     [Fact]

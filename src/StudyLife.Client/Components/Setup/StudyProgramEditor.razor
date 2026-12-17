@@ -7,7 +7,7 @@
 @inject Toolbelt.Blazor.I18nText.I18nText I18nText
 
 @* The body of the "new programme" and "edit programme" dialogs: name, elective groups (with ECTS
-   quota, same semantics as CourseCatalog.GroupEctsQuotas) and the courses per semester. It edits
+   quota: at most that many ECTS of the group count) and the courses per semester. It edits
    the StudyProgramDraft it is given in place; the dialog around it (AddStudyProgramModal,
    EditStudyProgramModal) owns loading, sending and what happens after. What is valid is decided by
    StudyProgramRules through StudyProgramDraft.Validate, whose outcome (Issues) this component only

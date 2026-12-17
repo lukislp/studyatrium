@@ -30,7 +30,6 @@ public class StudyProgramVersionCacheTests
                 .OnJson("GET api/settings", new UserSettings { ActiveStudyProgramId = ProgramId })
                 .On("GET api/studyprograms", _ => Json(new[]
                 {
-                    new StudyProgramSummaryDto { Id = null, Name = "Built-in", IsBuiltIn = true },
                     new StudyProgramSummaryDto { Id = ProgramId, Name = "Mine", Version = ProgramVersion },
                 }))
                 .On("GET api/courses", request =>
@@ -115,15 +114,19 @@ public class StudyProgramVersionCacheTests
     }
 
     [Fact]
-    public async Task TheBuiltInProgramme_KeepsItsPlainUrl_WithoutAVersionLookup()
+    public async Task WithNoActiveProgramme_TheCatalogIsEmpty_WithoutAnyRequest()
     {
         var script = new Script();
         script.Server.OnJson("GET api/settings", new UserSettings { ActiveStudyProgramId = null });
         var state = AiConsentFixtures.NewAppState(script.Server);
 
-        await state.GetCoursesAsync();
+        var courses = await state.GetCoursesAsync();
+        var quotas = await state.GetActiveGroupQuotasAsync();
 
-        Assert.Equal([""], script.CourseQueries);
+        Assert.Empty(courses);
+        Assert.Empty(quotas);
+        Assert.Empty(script.CourseQueries);
         Assert.Equal(0, script.Server.Count("GET api/studyprograms"));
+        Assert.Equal(0, script.DetailFetches);
     }
 }

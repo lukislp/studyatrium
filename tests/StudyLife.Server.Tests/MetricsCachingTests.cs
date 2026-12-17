@@ -27,7 +27,7 @@ public class MetricsCachingTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task Summary_IsRevalidatable_AndReflectsAGoalWriteImmediately()
     {
-        await BackgroundTaskTestSettings.PutAsync(_client, s => s.ActiveStudyProgramId = null);
+        await BackgroundTaskTestSettings.PutAsync(_client, s => s.ActiveStudyProgramId = SeededProgramme.ProgramId);
         var first = await _client.GetAsync(Url);
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.NotNull(first.Headers.ETag);
@@ -39,7 +39,7 @@ public class MetricsCachingTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(HttpStatusCode.NotModified, (await _client.SendAsync(conditional)).StatusCode);
 
         // A grade on a course goal changes the average grade - must show up at once.
-        var courseId = CourseCatalog.AppliedAICourses[0].Id;
+        var courseId = SeededProgramme.Courses[0].Id;
         var put = await _client.PutAsJsonAsync($"/api/coursegoals/{courseId}", new CourseGoalDto
         {
             CourseId = courseId,

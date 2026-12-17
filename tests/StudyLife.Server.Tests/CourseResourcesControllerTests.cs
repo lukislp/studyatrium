@@ -10,7 +10,7 @@ namespace StudyLife.Server.Tests;
 /// <summary>
 /// All tests share one factory/DB, so each test uses its own CourseId (same pattern as
 /// CourseGoalsControllerTests) so that parallel/subsequent tests don't interfere with
-/// each other. Every CourseId used here must be a REAL course (built-in catalog or a seeded
+/// each other. Every CourseId used here must be a REAL course (seeded programme or a seeded
 /// custom course) - audit finding M2, see CourseResolver: CourseResourcesController now
 /// validates existence (it has no CourseName/CourseColor to derive, just the id check).
 /// </summary>
@@ -32,7 +32,7 @@ public class CourseResourcesControllerTests : IClassFixture<CustomWebApplication
     [Fact]
     public async Task Create_ValidResource_ReturnsCreatedWithId()
     {
-        var dto = ValidResource(1, title: "Kurswebsite", url: "https://uni.example.edu/course-1");
+        var dto = ValidResource(SeededProgramme.Id(1), title: "Kurswebsite", url: "https://uni.example.edu/course-1");
 
         var response = await _client.PostAsJsonAsync("/api/courseresources", dto);
 
@@ -40,7 +40,7 @@ public class CourseResourcesControllerTests : IClassFixture<CustomWebApplication
         var created = await response.Content.ReadFromJsonAsync<CourseResourceDto>();
         Assert.NotNull(created);
         Assert.True(created!.Id > 0);
-        Assert.Equal(1, created.CourseId);
+        Assert.Equal(SeededProgramme.Id(1), created.CourseId);
         Assert.Equal("Kurswebsite", created.Title);
         Assert.Equal("https://uni.example.edu/course-1", created.Url);
     }
@@ -73,7 +73,7 @@ public class CourseResourcesControllerTests : IClassFixture<CustomWebApplication
     [Fact]
     public async Task Create_TrimsTitleAndUrl()
     {
-        var dto = ValidResource(2, title: "  Buchlink  ", url: "  https://example.com/book  ");
+        var dto = ValidResource(SeededProgramme.Id(2), title: "  Buchlink  ", url: "  https://example.com/book  ");
 
         var response = await _client.PostAsJsonAsync("/api/courseresources", dto);
 
@@ -88,7 +88,7 @@ public class CourseResourcesControllerTests : IClassFixture<CustomWebApplication
     [Fact]
     public async Task Create_EmptyTitle_ReturnsBadRequest()
     {
-        var dto = ValidResource(3, title: "   ");
+        var dto = ValidResource(SeededProgramme.Id(3), title: "   ");
 
         var response = await _client.PostAsJsonAsync("/api/courseresources", dto);
 
@@ -112,7 +112,7 @@ public class CourseResourcesControllerTests : IClassFixture<CustomWebApplication
     [InlineData("")]
     public async Task Create_MalformedOrNonHttpUrl_ReturnsBadRequest(string url)
     {
-        var dto = ValidResource(4, url: url);
+        var dto = ValidResource(SeededProgramme.Id(4), url: url);
 
         var response = await _client.PostAsJsonAsync("/api/courseresources", dto);
 
@@ -122,7 +122,7 @@ public class CourseResourcesControllerTests : IClassFixture<CustomWebApplication
     [Fact]
     public async Task Create_HttpUrl_Succeeds()
     {
-        var dto = ValidResource(5, url: "http://example.com/plain-http");
+        var dto = ValidResource(SeededProgramme.Id(5), url: "http://example.com/plain-http");
 
         var response = await _client.PostAsJsonAsync("/api/courseresources", dto);
 
@@ -134,17 +134,17 @@ public class CourseResourcesControllerTests : IClassFixture<CustomWebApplication
     [Fact]
     public async Task GetByCourse_ReturnsOnlyResourcesForThatCourse()
     {
-        await _client.PostAsJsonAsync("/api/courseresources", ValidResource(6, title: "A"));
-        await _client.PostAsJsonAsync("/api/courseresources", ValidResource(6, title: "B"));
-        await _client.PostAsJsonAsync("/api/courseresources", ValidResource(7, title: "C - anderer Kurs"));
+        await _client.PostAsJsonAsync("/api/courseresources", ValidResource(SeededProgramme.Id(6), title: "A"));
+        await _client.PostAsJsonAsync("/api/courseresources", ValidResource(SeededProgramme.Id(6), title: "B"));
+        await _client.PostAsJsonAsync("/api/courseresources", ValidResource(SeededProgramme.Id(7), title: "C - anderer Kurs"));
 
-        var response = await _client.GetAsync("/api/courseresources?courseId=6");
+        var response = await _client.GetAsync($"/api/courseresources?courseId={SeededProgramme.Id(6)}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var results = await response.Content.ReadFromJsonAsync<List<CourseResourceDto>>();
         Assert.NotNull(results);
         Assert.Equal(2, results!.Count);
-        Assert.All(results, r => Assert.Equal(6, r.CourseId));
+        Assert.All(results, r => Assert.Equal(SeededProgramme.Id(6), r.CourseId));
         Assert.DoesNotContain(results, r => r.Title == "C - anderer Kurs");
     }
 
@@ -162,7 +162,7 @@ public class CourseResourcesControllerTests : IClassFixture<CustomWebApplication
     }
 
     /// <summary>
-    /// Covers both course-Id ranges that the task explicitly requires: the built-in catalog
+    /// Covers both course-Id ranges that the task explicitly requires: the seeded programme
     /// (1-62) and custom courses (Ids starting at StudyProgramCatalog.CustomCourseIdOffset).
     /// Since POST now validates CourseId (audit finding M2), the custom-range id must be a REAL
     /// seeded custom course, not just a representative number - see CustomCourseTestHelper.
@@ -170,7 +170,7 @@ public class CourseResourcesControllerTests : IClassFixture<CustomWebApplication
     [Fact]
     public async Task GetByCourse_WorksForBuiltInAndCustomCourseIdRanges()
     {
-        const int builtInCourseId = 8;
+        var builtInCourseId = SeededProgramme.Id(8);
         var (customCourseId, _) = await CustomCourseTestHelper.CreateAsync(_client);
         await _client.PostAsJsonAsync("/api/courseresources", ValidResource(builtInCourseId, title: "Eingebauter Kurs"));
         await _client.PostAsJsonAsync("/api/courseresources", ValidResource(customCourseId, title: "Eigener Kurs"));
@@ -189,13 +189,13 @@ public class CourseResourcesControllerTests : IClassFixture<CustomWebApplication
     [Fact]
     public async Task Delete_ExistingResource_RemovesItFromSubsequentGet()
     {
-        var createResponse = await _client.PostAsJsonAsync("/api/courseresources", ValidResource(9));
+        var createResponse = await _client.PostAsJsonAsync("/api/courseresources", ValidResource(SeededProgramme.Id(9)));
         var created = await createResponse.Content.ReadFromJsonAsync<CourseResourceDto>();
 
         var deleteResponse = await _client.DeleteAsync($"/api/courseresources/{created!.Id}");
         Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
 
-        var remaining = await (await _client.GetAsync("/api/courseresources?courseId=9"))
+        var remaining = await (await _client.GetAsync($"/api/courseresources?courseId={SeededProgramme.Id(9)}"))
             .Content.ReadFromJsonAsync<List<CourseResourceDto>>();
         Assert.DoesNotContain(remaining!, r => r.Id == created.Id);
     }

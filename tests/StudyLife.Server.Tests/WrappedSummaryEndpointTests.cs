@@ -25,7 +25,7 @@ public class WrappedSummaryEndpointTests
         using var factory = new CustomWebApplicationFactory();
         var client = factory.CreateClient();
         var now = TruncateToSeconds(DateTime.Now);
-        var courseIds = new List<int> { 1, 2, 3, 4, 5 };
+        var courseIds = new[] { 1, 2, 3, 4, 5 }.Select(SeededProgramme.Id).ToList();
 
         await SeedRealisticDatasetAsync(client, now, courseIds);
 
@@ -210,7 +210,7 @@ public class WrappedSummaryEndpointTests
         var notes = await client.GetFromJsonAsync<List<NoteDto>>("/api/notes");
         var studyPrograms = await client.GetFromJsonAsync<List<StudyProgramSummaryDto>>("/api/studyprograms");
 
-        IReadOnlyDictionary<string, int> groupQuotas = CourseCatalog.GroupEctsQuotas;
+        IReadOnlyDictionary<string, int> groupQuotas = new Dictionary<string, int>(); // no programme: no quotas
         if (settings!.ActiveStudyProgramId is int programId)
         {
             var detail = await client.GetFromJsonAsync<StudyProgramDetailDto>($"/api/studyprograms/{programId}");

@@ -36,7 +36,7 @@ public static class CourseDataCascade
     };
 
     /// <summary>Key prefix of the sent-reminder markers of a course goal ("coursegoal:{courseId}:reminder7d").</summary>
-    internal static string GoalReminderPrefix(int courseId) => $"coursegoal:{courseId}:";
+    internal static string GoalReminderPrefix(int courseId) => CourseReminderKeys.GoalPrefixOf(courseId);
 
     /// <summary>How many rows of each kind reference the course (the numbers of the impact preview).</summary>
     public static async Task<StudyProgramCourseImpactDto> CountAsync(StudyLifeDb db, int courseId)
@@ -106,7 +106,7 @@ public static class CourseDataCascade
     private static async Task DeleteSessionReminderMarkersAsync(StudyLifeDb db, List<int> sessionIds)
     {
         var ids = sessionIds.ToHashSet();
-        var markers = await db.SentReminders.Where(r => r.Key.Contains(":reminder") && !r.Key.StartsWith("coursegoal:")).ToListAsync();
+        var markers = await db.SentReminders.Where(r => r.Key.Contains(":reminder") && !r.Key.StartsWith(CourseReminderKeys.GoalPrefix)).ToListAsync();
         var stale = markers.Where(r =>
         {
             var colon = r.Key.IndexOf(':');

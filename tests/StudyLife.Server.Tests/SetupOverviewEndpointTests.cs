@@ -53,9 +53,9 @@ public class SetupOverviewEndpointTests
         var program = await programResponse.Content.ReadFromJsonAsync<StudyProgramSummaryDto>();
         Assert.NotNull(program?.Id);
 
-        var goalResponse = await client.PutAsJsonAsync("/api/coursegoals/1", new CourseGoalDto
+        var goalResponse = await client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(1)}", new CourseGoalDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "x",
             Grade = 1.7m,
             CompletedTopics = "",
@@ -115,7 +115,7 @@ public class SetupOverviewEndpointTests
         Assert.True(overview.HaApiKey!.HasKey);
         Assert.Single(overview.WebhookApiKeys!);
         Assert.Single(overview.Invites!);
-        Assert.Contains(overview.CourseGoals!, g => g.CourseId == 1);
+        Assert.Contains(overview.CourseGoals!, g => g.CourseId == SeededProgramme.Id(1));
         Assert.True(overview.CalendarLink!.Exists);
         Assert.Null(overview.CalendarLink.CalendarToken); // stored as a hash only, never sent back
     }

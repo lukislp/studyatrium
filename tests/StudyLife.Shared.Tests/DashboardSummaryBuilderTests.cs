@@ -138,7 +138,6 @@ public class DashboardSummaryBuilderTests
             GroupQuotas = new Dictionary<string, int>(),
             StudyPrograms = new List<StudyProgramSummaryDto>
             {
-                new() { Id = null, Name = "Built-in", IsBuiltIn = true },
                 new() { Id = 1, Name = "Finished one", IsCompleted = true },
                 new() { Id = 2, Name = "Running one" },
             },

@@ -67,7 +67,7 @@ public class ApiCacheHeaderTests : IClassFixture<CustomWebApplicationFactory>
         var now = DateTime.Now;
         var created = await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 31,
+            CourseId = SeededProgramme.Id(31),
             CourseName = "x",
             CourseColor = "#000000",
             StartTime = now.AddDays(3),

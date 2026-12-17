@@ -127,7 +127,7 @@ public class SettingsToDtoNormalisationTests
             MonthlyGoalMaxHours = 401,
         });
 
-        Assert.Equal(new List<int> { 1, 2, 3, 4 }, dto.SelectedCourseIds);
+        Assert.Empty(dto.SelectedCourseIds); // no programme-specific default any more
         Assert.Equal("coral", dto.AccentColor);
         Assert.Equal("60,30,10,5,3,2,1", dto.SessionReminderMinutes);
         Assert.Equal("14,7,3,1,0", dto.CourseGoalReminderDays);

@@ -24,18 +24,18 @@ public class PlannerControllerTests : IClassFixture<CustomWebApplicationFactory>
         _client = factory.CreateClient();
     }
 
-    private Task UseBuiltInCatalogAsync() =>
-        BackgroundTaskTestSettings.PutAsync(_client, s => s.ActiveStudyProgramId = null);
+    private Task UseSeededProgrammeAsync() =>
+        BackgroundTaskTestSettings.PutAsync(_client, s => s.ActiveStudyProgramId = SeededProgramme.ProgramId);
 
     [Fact]
     public async Task ExamPlan_BuiltInCourse_CreatesSessionsBeforeExamDate()
     {
-        await UseBuiltInCatalogAsync();
+        await UseSeededProgrammeAsync();
         var examDate = DateTime.Today.AddDays(10);
 
         var response = await _client.PostAsJsonAsync("/api/planner/exam-plan", new ExamPlanRequestDto
         {
-            CourseId = CourseCatalog.AppliedAICourses[0].Id,
+            CourseId = SeededProgramme.Courses[0].Id,
             ExamDate = examDate,
             TotalHours = 3,
             SessionLengthMinutes = 90,
@@ -48,7 +48,7 @@ public class PlannerControllerTests : IClassFixture<CustomWebApplicationFactory>
         Assert.All(created!, s =>
         {
             Assert.True(s.Id > 0); // actually saved, not just proposed
-            Assert.Equal(CourseCatalog.AppliedAICourses[0].Id, s.CourseId);
+            Assert.Equal(SeededProgramme.Courses[0].Id, s.CourseId);
             Assert.True(s.EndTime <= examDate, "Session must end before the exam day");
             Assert.Equal(90, (s.EndTime - s.StartTime).TotalMinutes);
         });
@@ -57,11 +57,11 @@ public class PlannerControllerTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task ExamPlan_PastExamDate_IsRejected()
     {
-        await UseBuiltInCatalogAsync();
+        await UseSeededProgrammeAsync();
 
         var response = await _client.PostAsJsonAsync("/api/planner/exam-plan", new ExamPlanRequestDto
         {
-            CourseId = CourseCatalog.AppliedAICourses[0].Id,
+            CourseId = SeededProgramme.Courses[0].Id,
             ExamDate = DateTime.Today,
         });
 
@@ -71,7 +71,7 @@ public class PlannerControllerTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task ExamPlan_UnknownCourse_IsRejected()
     {
-        await UseBuiltInCatalogAsync();
+        await UseSeededProgrammeAsync();
 
         var response = await _client.PostAsJsonAsync("/api/planner/exam-plan", new ExamPlanRequestDto
         {
@@ -87,7 +87,7 @@ public class PlannerControllerTests : IClassFixture<CustomWebApplicationFactory>
     {
         // Create a custom study program and make it active - before the
         // course-resolution extension, the endpoint responded here with BadRequest
-        // ("not in catalog"), because it only knew CourseCatalog.AppliedAICourses.
+        // ("not in catalog"), because it only knew SeededProgramme.Courses.
         var createResponse = await _client.PostAsJsonAsync("/api/studyprograms", new CreateStudyProgramRequestDto
         {
             Name = "Planner-Testprogramm",
@@ -116,7 +116,7 @@ public class PlannerControllerTests : IClassFixture<CustomWebApplicationFactory>
         var created = await response.Content.ReadFromJsonAsync<List<StudySessionDto>>();
         Assert.NotEmpty(created!);
         Assert.All(created!, s => Assert.Equal("Planner-Testkurs", s.CourseName));
-        // Topics come from the custom course, not from the built-in catalog.
+        // Topics come from the custom course, not from the seeded programme.
         Assert.Contains(created!, s => s.Topic is "Thema A" or "Thema B");
     }
 
@@ -125,7 +125,7 @@ public class PlannerControllerTests : IClassFixture<CustomWebApplicationFactory>
     {
         await BackgroundTaskTestSettings.PutAsync(_client, s =>
         {
-            s.ActiveStudyProgramId = null;
+            s.ActiveStudyProgramId = SeededProgramme.ProgramId;
             s.StudyDays = "1"; // Monday only (DayOfWeek.Monday)
             s.StudyWindowStartHour = 9;
             s.StudyWindowEndHour = 12;
@@ -133,7 +133,7 @@ public class PlannerControllerTests : IClassFixture<CustomWebApplicationFactory>
 
         var response = await _client.PostAsJsonAsync("/api/planner/exam-plan", new ExamPlanRequestDto
         {
-            CourseId = CourseCatalog.AppliedAICourses[0].Id,
+            CourseId = SeededProgramme.Courses[0].Id,
             ExamDate = DateTime.Today.AddDays(15), // reliably covers at least one Monday
             TotalHours = 1.5,
             SessionLengthMinutes = 90,
@@ -150,6 +150,6 @@ public class PlannerControllerTests : IClassFixture<CustomWebApplicationFactory>
         });
 
         // Clean up for sibling tests in the same class (shared DB).
-        await BackgroundTaskTestSettings.PutAsync(_client, s => s.ActiveStudyProgramId = null);
+        await BackgroundTaskTestSettings.PutAsync(_client, s => s.ActiveStudyProgramId = SeededProgramme.ProgramId);
     }
 }

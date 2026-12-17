@@ -10,13 +10,10 @@ using StudyLife.Shared;
 
 namespace StudyLife.Client.Tests;
 
-/// <summary>The Setup page offers "Edit programme" for the active custom programme only (the built-in
-/// one has no row to edit), opens the editor on its structure, and shows the new state after a save.
+/// <summary>The Setup page offers "Edit programme" for the active programme, opens the editor on its structure, and shows the new state after a save.
 /// Texts render as their keys in these tests (see AiConsentFixtures.Register).</summary>
 public class SetupEditProgrammeTests : PageBunitTest
 {
-    private static readonly StudyProgramSummaryDto BuiltIn = new() { Id = null, Name = "Built-in", IsBuiltIn = true };
-
     private static StudyProgramStructureDto Structure(int version, string name) => new()
     {
         Id = 7,
@@ -30,7 +27,7 @@ public class SetupEditProgrammeTests : PageBunitTest
         Arrange(server =>
         {
             server.OnJson("GET api/settings", new UserSettings { ActiveStudyProgramId = activeProgramId })
-                .OnJson("GET api/studyprograms", new[] { BuiltIn, new StudyProgramSummaryDto { Id = 7, Name = "Mine", Version = 4 } });
+                .OnJson("GET api/studyprograms", new[] { new StudyProgramSummaryDto { Id = 7, Name = "Mine", Version = 4 } });
             script?.Invoke(server);
         });
         return Render<Setup>();
@@ -47,10 +44,10 @@ public class SetupEditProgrammeTests : PageBunitTest
     }
 
     [Fact]
-    public void TheBuiltInProgramme_IsNeverOfferedForEditing()
+    public void WithNoActiveProgramme_NothingIsOfferedForEditing()
     {
         var cut = RenderSetup(activeProgramId: null);
-        cut.WaitForElement(".btn-dismiss-programme", ChainTimeout);
+        cut.WaitForElement(".programme-select", ChainTimeout);
 
         Assert.Empty(cut.FindAll(".btn-edit-programme"));
     }
@@ -85,7 +82,7 @@ public class SetupEditProgrammeTests : PageBunitTest
             })
             .On("GET api/studyprograms", _ => new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = JsonContent.Create(new[] { BuiltIn, new StudyProgramSummaryDto { Id = 7, Name = saved ? "Renamed" : "Mine", Version = saved ? 5 : 4 } }),
+                Content = JsonContent.Create(new[] { new StudyProgramSummaryDto { Id = 7, Name = saved ? "Renamed" : "Mine", Version = saved ? 5 : 4 } }),
             }));
         cut.WaitForElement(".btn-edit-programme", ChainTimeout).Click();
         cut.WaitForElement("dialog .apm-section", ChainTimeout);
@@ -130,7 +127,7 @@ public class SetupEditProgrammeTests : PageBunitTest
             })
             .On("GET api/studyprograms", _ => new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = JsonContent.Create(new[] { BuiltIn, new StudyProgramSummaryDto { Id = 7, Name = "Mine", Version = archived ? 5 : 4 } }),
+                Content = JsonContent.Create(new[] { new StudyProgramSummaryDto { Id = 7, Name = "Mine", Version = archived ? 5 : 4 } }),
             })
             .On("GET api/courses", _ => new HttpResponseMessage(HttpStatusCode.OK)
             {
