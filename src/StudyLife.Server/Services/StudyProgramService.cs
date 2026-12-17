@@ -10,7 +10,7 @@ namespace StudyLife.Server.Services;
 /// <summary>
 /// The /api/studyprograms domain operations: the switcher list (incl. the synthetic built-in
 /// entry), the group-quota detail, the manual completion flag, creating a whole program in one
-/// transaction, and deleting one with its groups and courses.
+/// transaction, editing its structure (UpdateAsync), and deleting one with its groups and courses.
 /// <see cref="StudyProgramsController"/> keeps only route binding and status-code mapping.
 /// </summary>
 public interface IStudyProgramService
@@ -19,12 +19,15 @@ public interface IStudyProgramService
     Task<ServiceResult<StudyProgramDetailDto>> GetAsync(int id);
     Task<ServiceResult<StudyProgramSummaryDto>> SetCompletedAsync(int id, SetStudyProgramCompletedDto request);
     Task<ServiceResult<StudyProgramSummaryDto>> CreateAsync(CreateStudyProgramRequestDto request);
+    Task<ServiceResult<StudyProgramStructureDto>> GetStructureAsync(int id);
+    Task<ServiceResult<StudyProgramStructureDto>> UpdateAsync(int id, UpdateStudyProgramRequestDto request);
     Task<ServiceResult> DeleteAsync(int id);
 }
 
 public class StudyProgramService(
     StudyLifeDb db,
     SettingsCacheVersion settingsCacheVersion,
+    SessionHistoryCacheVersion historyCacheVersion,
     WebhooksProxyClient webhooks,
     ICurrentUserAccessor currentUser) : IStudyProgramService
 {
@@ -206,5 +209,169 @@ public class StudyProgramService(
             new { id = program.Id, name = program.Name }, CancellationToken.None);
         return ServiceResult<StudyProgramSummaryDto>.Success(
             new StudyProgramSummaryDto { Id = program.Id, Name = program.Name, IsBuiltIn = false, Version = program.Version });
+    }
+
+    public async Task<ServiceResult<StudyProgramStructureDto>> GetStructureAsync(int id)
+    {
+        var program = await db.StudyPrograms.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        return program == null
+            ? ServiceResult<StudyProgramStructureDto>.NotFound()
+            : ServiceResult<StudyProgramStructureDto>.Success(await LoadStructureAsync(program));
+    }
+
+    /// <summary>
+    /// Replaces the structure of a custom programme with the one in the request, in one
+    /// transaction. Groups and courses are matched by id, so ids never change and everything that
+    /// references a course (sessions, goals, notes, templates, resources, the selected/completed
+    /// course lists) stays attached. An edit never deletes: an active course missing from the
+    /// request is a 400 (archiving and deleting are separate operations); an ARCHIVED course may be
+    /// left out (it stays exactly as it is, only a group that is removed is unlinked from it) or
+    /// listed (then it is edited like any other, its ArchivedAt untouched). A removed group must
+    /// not be referenced by a course of the request. The programme's Version is the precondition:
+    /// required (400 without), 409 with the current structure when stale.
+    ///
+    /// Side effects, deliberately: a renamed or recoloured course gets its CourseName/CourseColor
+    /// rewritten on every row that copies them (sessions, course goals, session templates), so the
+    /// calendar feed and every list show the new name - this replaces the former "history is frozen
+    /// at creation" rule for custom courses. A renamed topic moves its tick in the course's goal
+    /// (CompletedTopics is a list of topic NAMES). Elective groups are matched by name at runtime
+    /// (CourseDto.Group, the quota dictionary); both are read from the same rows on every load, so a
+    /// group rename cannot make them disagree.
+    /// </summary>
+    public async Task<ServiceResult<StudyProgramStructureDto>> UpdateAsync(int id, UpdateStudyProgramRequestDto request)
+    {
+        var program = await db.StudyPrograms.FirstOrDefaultAsync(p => p.Id == id);
+        if (program == null) return ServiceResult<StudyProgramStructureDto>.NotFound();
+
+        if (StudyProgramRules.ValidateVersion(request.Version) is { } versionViolation)
+            return ServiceResult<StudyProgramStructureDto>.Invalid(versionViolation.Message);
+        if (request.Version != program.Version)
+            return ServiceResult<StudyProgramStructureDto>.Conflict(await LoadStructureAsync(program));
+
+        var groups = await db.CourseGroups.Where(g => g.StudyProgramId == id).ToListAsync();
+        var courses = await db.CustomCourses.Where(c => c.StudyProgramId == id).ToListAsync();
+        var coursesByPublicId = courses.ToDictionary(c => StudyProgramCatalog.CustomCourseIdOffset + c.Id);
+        var baseline = new StudyProgramBaseline(
+            groups.Select(g => g.Id).ToHashSet(),
+            coursesByPublicId.ToDictionary(c => c.Key, c => new BaselineCourse(
+                c.Value.Name, c.Value.ArchivedAt != null, StudyProgramRules.SplitTopics(c.Value.Topics).ToHashSet())));
+        if (StudyProgramRules.ValidateUpdate(request, baseline) is { } violation)
+            return ServiceResult<StudyProgramStructureDto>.Invalid(violation.Message);
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        program.Name = StudyProgramRules.NormalizeName(request.Name);
+        program.Version++;
+
+        // Groups first: the courses need the ids of new ones.
+        var groupsById = groups.ToDictionary(g => g.Id);
+        var groupIdsByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var keptGroups = new List<(UpdateStudyProgramGroupDto Request, CourseGroupEntity Entity)>();
+        foreach (var requested in request.Groups)
+        {
+            var entity = requested.Id is int groupId
+                ? groupsById[groupId]
+                : db.CourseGroups.Add(new CourseGroupEntity { StudyProgramId = id }).Entity;
+            entity.Name = StudyProgramRules.NormalizeName(requested.Name);
+            entity.EctsQuota = requested.EctsQuota;
+            keptGroups.Add((requested, entity));
+        }
+        var removedGroupIds = groups.Where(g => request.Groups.All(r => r.Id != g.Id)).Select(g => g.Id).ToHashSet();
+        db.CourseGroups.RemoveRange(groups.Where(g => removedGroupIds.Contains(g.Id)));
+        await db.SaveChangesAsync();
+        foreach (var (_, entity) in keptGroups) groupIdsByName[entity.Name] = entity.Id;
+
+        var restyled = new List<(int CourseId, string Name, string Color)>();
+        var topicRenames = new List<(int CourseId, Dictionary<string, string> Renames)>();
+        var listedIds = new HashSet<int>();
+        foreach (var requested in request.Courses)
+        {
+            var existing = requested.Id is int courseId ? coursesByPublicId[courseId] : null;
+            var entity = existing ?? db.CustomCourses.Add(new CustomCourseEntity { StudyProgramId = id }).Entity;
+            var name = StudyProgramRules.NormalizeName(requested.Name);
+            var color = StudyProgramRules.NormalizeColor(requested.Color);
+            if (existing != null)
+            {
+                listedIds.Add(existing.Id);
+                var publicId = StudyProgramCatalog.CustomCourseIdOffset + existing.Id;
+                if (existing.Name != name || existing.Color != color) restyled.Add((publicId, name, color));
+                var renames = StudyProgramRules.TopicRenames(requested.Topics);
+                if (renames.Count > 0) topicRenames.Add((publicId, renames));
+            }
+            entity.Semester = requested.Semester;
+            entity.Name = name;
+            entity.Code = StudyProgramRules.NormalizeCode(requested.Code);
+            entity.Color = color;
+            entity.Icon = StudyProgramRules.NormalizeIcon(requested.Icon);
+            entity.Ects = requested.Ects;
+            entity.CourseGroupId = string.IsNullOrWhiteSpace(requested.Group) ? null : groupIdsByName[requested.Group.Trim()];
+            entity.Topics = StudyProgramRules.NormalizeTopics(requested.Topics.Select(t => t.Name));
+        }
+        // Archived courses left out of the request keep everything but a group that is now gone.
+        foreach (var left in courses.Where(c => !listedIds.Contains(c.Id) && c.CourseGroupId is int g && removedGroupIds.Contains(g)))
+            left.CourseGroupId = null;
+        await db.SaveChangesAsync();
+
+        // Every row that copies a course's name/colour follows the rename (no FK ties them, see
+        // StudyLifeDb): sessions (also the ICS feed's SUMMARY), goals, session templates.
+        foreach (var (courseId, name, color) in restyled)
+        {
+            await db.Sessions.Where(s => s.CourseId == courseId)
+                .ExecuteUpdateAsync(u => u.SetProperty(s => s.CourseName, name).SetProperty(s => s.CourseColor, color));
+            await db.CourseGoals.Where(g => g.CourseId == courseId)
+                .ExecuteUpdateAsync(u => u.SetProperty(g => g.CourseName, name));
+            await db.SessionTemplates.Where(t => t.CourseId == courseId)
+                .ExecuteUpdateAsync(u => u.SetProperty(t => t.CourseName, name).SetProperty(t => t.CourseColor, color));
+        }
+        foreach (var (courseId, renames) in topicRenames)
+        {
+            var goal = await db.CourseGoals.FirstOrDefaultAsync(g => g.CourseId == courseId);
+            if (goal != null) goal.CompletedTopics = StudyProgramRules.RenameCompletedTopics(goal.CompletedTopics, renames);
+        }
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        // The course list is keyed by Version (already new); the settings copy of a client carries
+        // the programme list, and a renamed course changes what the cached session lists and the
+        // reports built from them show.
+        await settingsCacheVersion.BumpAsync(currentUser.AuthUserId);
+        if (restyled.Count > 0) await historyCacheVersion.BumpAsync(currentUser.AuthUserId);
+
+        _ = webhooks.PublishEventAsync(currentUser.AuthUserId, WebhookEventTypes.StudyProgramUpdated,
+            new { id = program.Id, name = program.Name, version = program.Version }, CancellationToken.None);
+        return ServiceResult<StudyProgramStructureDto>.Success(await LoadStructureAsync(program));
+    }
+
+    private async Task<StudyProgramStructureDto> LoadStructureAsync(StudyProgramEntity program)
+    {
+        var groups = await db.CourseGroups.AsNoTracking()
+            .Where(g => g.StudyProgramId == program.Id).OrderBy(g => g.Id).ToListAsync();
+        var courses = await db.CustomCourses.AsNoTracking()
+            .Where(c => c.StudyProgramId == program.Id).OrderBy(c => c.Semester).ThenBy(c => c.Id).ToListAsync();
+        var groupNames = groups.ToDictionary(g => g.Id, g => g.Name);
+        return new StudyProgramStructureDto
+        {
+            Id = program.Id,
+            Name = program.Name,
+            Version = program.Version,
+            Groups = groups.Select(g => new StudyProgramStructureGroupDto { Id = g.Id, Name = g.Name, EctsQuota = g.EctsQuota }).ToList(),
+            Courses = courses.Select(c =>
+            {
+                var dto = StudyProgramCatalog.ToCourseDto(c, groupNames);
+                return new StudyProgramStructureCourseDto
+                {
+                    Id = dto.Id,
+                    Semester = dto.Semester,
+                    Name = dto.Name,
+                    Code = dto.Code,
+                    Color = dto.Color,
+                    Icon = dto.Icon,
+                    Ects = dto.Ects,
+                    Group = dto.Group,
+                    Topics = dto.Topics,
+                    ArchivedAt = c.ArchivedAt,
+                };
+            }).ToList(),
+        };
     }
 }

@@ -87,7 +87,7 @@ flowchart LR
     Worker -- "shared secret\n(capture enrichment)" --> StudyLifeAI
     API -- "GET /metrics, OTLP" --> Telemetry
     Worker -- "GET /metrics, OTLP" --> Telemetry
-    API -- "shared secret\n(publishes 21 event types)" --> Webhooks
+    API -- "shared secret\n(publishes 22 event types)" --> Webhooks
     Webhooks -- "signed webhooks (outbound)" --> Telegram
     API -- "shared secret\n(registers portal key)" --> Developers
     Developers -- "X-Api-Key\n(fixed slot: registrations only)" --> API
@@ -571,7 +571,7 @@ Beyond the first-party integrations above, StudyAtrium has a generic, data-drive
 
 ## Webhooks
 
-[studyatrium-webhooks](https://github.com/lukislp/studyatrium-webhooks) delivers signed HTTP callbacks (`X-StudyLife-Webhook-Signature`, HMAC-SHA256 over the raw body) to your own automations (Zapier, n8n, Discord, and similar) or to add-ons such as studylife-telegram. Unlike the add-ons above it's an outbound event pipe rather than something that reads study data: StudyAtrium's backend publishes 21 event types (`Services/WebhookEventTypes.cs` - timer started/ended, session created/completed/deleted, new record, note created/updated/deleted, course goal created/updated/completed/deleted, course resource and session template created/deleted, study program created/completed/deleted, plan generated) to the service with a shared secret, and the service fans them out to every matching subscription. Subscriptions are created, listed, and deleted from the Setup page; alternatively, one or more independently-named `webhooks` API keys let an external program manage its own subscriptions through `api/webhooks` - and nothing else. Private, loopback, and cluster-internal target URLs are rejected before they are ever registered.
+[studyatrium-webhooks](https://github.com/lukislp/studyatrium-webhooks) delivers signed HTTP callbacks (`X-StudyLife-Webhook-Signature`, HMAC-SHA256 over the raw body) to your own automations (Zapier, n8n, Discord, and similar) or to add-ons such as studylife-telegram. Unlike the add-ons above it's an outbound event pipe rather than something that reads study data: StudyAtrium's backend publishes 22 event types (`Services/WebhookEventTypes.cs` - timer started/ended, session created/completed/deleted, new record, note created/updated/deleted, course goal created/updated/completed/deleted, course resource and session template created/deleted, study program created/updated/completed/deleted, plan generated) to the service with a shared secret, and the service fans them out to every matching subscription. Subscriptions are created, listed, and deleted from the Setup page; alternatively, one or more independently-named `webhooks` API keys let an external program manage its own subscriptions through `api/webhooks` - and nothing else. Private, loopback, and cluster-internal target URLs are rejected before they are ever registered.
 
 ## Home Assistant Integration
 

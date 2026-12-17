@@ -51,4 +51,21 @@ public class StudyProgramsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<StudyProgramSummaryDto>> Create(CreateStudyProgramRequestDto request) =>
         (await _programs.CreateAsync(request)).ToActionResult(this);
+
+    /// <summary>
+    /// The whole editable structure of a custom programme (name, groups, courses incl. archived
+    /// ones, version). Session-only; the built-in programme has no row (404).
+    /// </summary>
+    [HttpGet("{id:int}/structure")]
+    public async Task<ActionResult<StudyProgramStructureDto>> GetStructure(int id) =>
+        (await _programs.GetStructureAsync(id)).ToActionResult(this);
+
+    /// <summary>
+    /// Replaces the structure of a custom programme (see StudyProgramService.UpdateAsync): 400 for
+    /// a broken structure or a missing Version, 404 for an unknown (or the built-in) programme,
+    /// 409 with the current structure for a stale Version. Session-only.
+    /// </summary>
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<StudyProgramStructureDto>> Update(int id, UpdateStudyProgramRequestDto request) =>
+        (await _programs.UpdateAsync(id, request)).ToActionResult(this);
 }

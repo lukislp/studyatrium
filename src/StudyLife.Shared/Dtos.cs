@@ -350,7 +350,7 @@ public class CreateStudyProgramRequestDto
     public List<CreateStudyProgramCourseDto> Courses { get; set; } = new();
 }
 
-public class CreateStudyProgramGroupDto
+public class CreateStudyProgramGroupDto : IStudyProgramGroupShape
 {
     [MaxLength(StudyProgramRules.MaxRequestNameLength)]
     public string Name { get; set; } = "";
@@ -358,7 +358,7 @@ public class CreateStudyProgramGroupDto
     public int EctsQuota { get; set; }
 }
 
-public class CreateStudyProgramCourseDto
+public class CreateStudyProgramCourseDto : IStudyProgramCourseShape
 {
     public int Semester { get; set; } = 1;
     [MaxLength(StudyProgramRules.MaxRequestNameLength)]
@@ -374,6 +374,116 @@ public class CreateStudyProgramCourseDto
     [MaxLength(200)]
     public string? Group { get; set; }
     public List<string> Topics { get; set; } = new();
+}
+
+/// <summary>What the structure rules read of an elective group (create and edit requests).</summary>
+public interface IStudyProgramGroupShape
+{
+    string Name { get; }
+    int EctsQuota { get; }
+}
+
+/// <summary>What the structure rules read of a course (create and edit requests).</summary>
+public interface IStudyProgramCourseShape
+{
+    string Name { get; }
+    int Semester { get; }
+    int Ects { get; }
+    string? Group { get; }
+}
+
+/// <summary>
+/// The whole structure of a custom programme, for the editor: GET /api/studyprograms/{id}/structure
+/// and the body of the 409 an edit answers with when its Version is stale. Includes archived
+/// courses (ArchivedAt set), which the course list of GET /api/courses does too.
+/// </summary>
+public class StudyProgramStructureDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>Structure version, see <see cref="StudyProgramSummaryDto.Version"/>; send it back with the edit.</summary>
+    public int Version { get; set; }
+    public List<StudyProgramStructureGroupDto> Groups { get; set; } = new();
+    public List<StudyProgramStructureCourseDto> Courses { get; set; } = new();
+}
+
+public class StudyProgramStructureGroupDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public int EctsQuota { get; set; }
+}
+
+public class StudyProgramStructureCourseDto
+{
+    /// <summary>The course id every other endpoint uses (CourseDto.Id, 100000 + the stored id). Never changes.</summary>
+    public int Id { get; set; }
+    public int Semester { get; set; }
+    public string Name { get; set; } = "";
+    public string Code { get; set; } = "";
+    public string Color { get; set; } = "";
+    public string Icon { get; set; } = "";
+    public int Ects { get; set; }
+    /// <summary>Name of the elective group, null = mandatory module.</summary>
+    public string? Group { get; set; }
+    public List<string> Topics { get; set; } = new();
+    /// <summary>Null = active.</summary>
+    public DateTime? ArchivedAt { get; set; }
+}
+
+/// <summary>
+/// Request for PUT /api/studyprograms/{id}: the complete new structure of a custom programme.
+/// Groups and courses are matched by Id (null = new), so ids never change and everything that
+/// references a course stays attached. Every active course of the programme must be listed (an
+/// edit never deletes one); Version is required and must be the one the edit is based on.
+/// Semesters are implicit: each course carries its own (1-20).
+/// </summary>
+public class UpdateStudyProgramRequestDto
+{
+    [MaxLength(StudyProgramRules.MaxRequestNameLength)]
+    public string Name { get; set; } = "";
+    /// <summary>The structure version this edit is based on. Required: a stale one is answered
+    /// with 409 and the current <see cref="StudyProgramStructureDto"/>, a missing one with 400.</summary>
+    public int? Version { get; set; }
+    public List<UpdateStudyProgramGroupDto> Groups { get; set; } = new();
+    public List<UpdateStudyProgramCourseDto> Courses { get; set; } = new();
+}
+
+public class UpdateStudyProgramGroupDto : IStudyProgramGroupShape
+{
+    /// <summary>Id of an existing group, null = a new one. An existing group left out is removed.</summary>
+    public int? Id { get; set; }
+    [MaxLength(StudyProgramRules.MaxRequestNameLength)]
+    public string Name { get; set; } = "";
+    public int EctsQuota { get; set; }
+}
+
+public class UpdateStudyProgramCourseDto : IStudyProgramCourseShape
+{
+    /// <summary>CourseDto.Id of an existing course, null = a new one.</summary>
+    public int? Id { get; set; }
+    public int Semester { get; set; } = 1;
+    [MaxLength(StudyProgramRules.MaxRequestNameLength)]
+    public string Name { get; set; } = "";
+    [MaxLength(StudyProgramRules.MaxCodeLength)]
+    public string Code { get; set; } = "";
+    [MaxLength(StudyProgramRules.MaxColorLength)]
+    public string Color { get; set; } = StudyProgramRules.DefaultColor;
+    [MaxLength(StudyProgramRules.MaxIconLength)]
+    public string Icon { get; set; } = "📚";
+    public int Ects { get; set; } = 5;
+    /// <summary>Name of a group in Groups (the new name if the group is renamed in the same edit). Null/empty = mandatory module.</summary>
+    [MaxLength(200)]
+    public string? Group { get; set; }
+    public List<StudyProgramTopicEditDto> Topics { get; set; } = new();
+}
+
+/// <summary>A topic of a course in an edit. PreviousName is set when the topic is renamed, so
+/// the ticks in the course goal move with it.</summary>
+public class StudyProgramTopicEditDto
+{
+    public string Name { get; set; } = "";
+    public string? PreviousName { get; set; }
 }
 
 /// <summary>

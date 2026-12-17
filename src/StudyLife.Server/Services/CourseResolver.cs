@@ -27,8 +27,11 @@ namespace StudyLife.Server.Services;
 /// and .UpdateAsync when a non-null CourseId actually changes) - deliberately NOT used by
 /// BackupController's raw restore or JSON import (those intentionally carry historical ids and
 /// bypass validation by design, see BackupController's own doc comments) and NOT for a PUT
-/// that keeps a row's CourseId unchanged (frozen-at-creation semantics - editing/completing a
-/// session, goal, or note of a since-deleted custom course must keep working). Also used, in a
+/// that keeps a row's CourseId unchanged (editing/completing a session, goal, or note of a
+/// since-deleted custom course must keep working). The CourseName/CourseColor stamped here are
+/// copies: a programme edit that renames or recolours a custom course rewrites them on every row
+/// that holds one (StudyProgramService.UpdateAsync), so they are only a frozen snapshot for
+/// built-in courses. Also used, in a
 /// deliberately SOFTER form, by BackgroundTaskService.CaptureEnrichment: a course id supplied by
 /// studylife-ai that fails to resolve is stored as null with a logged warning instead of
 /// rejecting the whole enrichment - a background job degrading gracefully rather than throwing.

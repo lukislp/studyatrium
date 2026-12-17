@@ -60,6 +60,10 @@ public static class WebhookEventTypes
     public const string StudyProgramCompleted = "study_program.completed";
     public const string StudyProgramDeleted = "study_program.deleted";
 
+    /// <summary>StudyProgramService.UpdateAsync: the structure (name, groups, courses) of a
+    /// programme was edited and its Version bumped; payload: id, name, version.</summary>
+    public const string StudyProgramUpdated = "study_program.updated";
+
     /// <summary>ExamPlanService.GenerateAsync bulk-inserts StudySessionEntity rows
     /// directly (not through SessionsController), so none of those individually fire
     /// SessionCreated - this single summary event is the only webhook signal for the whole

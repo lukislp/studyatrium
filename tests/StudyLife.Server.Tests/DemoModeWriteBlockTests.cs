@@ -63,6 +63,8 @@ public class DemoModeWriteBlockTests : IClassFixture<AuthControllerDemoModeTests
     [InlineData("POST", "/api/settings/developer-api-key/generate")]
     [InlineData("POST", "/api/settings/builtin-program/dismiss")]
     [InlineData("POST", "/api/settings/builtin-program/restore")]
+    // Editing a programme's structure is a write like any other.
+    [InlineData("PUT", "/api/studyprograms/1")]
     // The client reports its language on every start; on a demo that must be answered 403 (the
     // client swallows it) rather than change the shared demo user's row.
     [InlineData("PUT", "/api/settings/language")]
