@@ -1,0 +1,346 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Models
+@using StudyLife.Shared
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The body of the "new programme" and "edit programme" dialogs: name, elective groups (with ECTS
+   quota, same semantics as CourseCatalog.GroupEctsQuotas) and the courses per semester. It edits
+   the StudyProgramDraft it is given in place; the dialog around it (AddStudyProgramModal,
+   EditStudyProgramModal) owns loading, sending and what happens after. What is valid is decided by
+   StudyProgramRules through StudyProgramDraft.Validate, whose outcome (Issues) this component only
+   maps to its own texts, next to the field that is wrong. The content gets its own .apm-*
+   styles (setup.css). *@
+
+<div class="modal-body program-modal-body">
+
+    <!-- Programme name -->
+    <div class="field">
+        <FormField Label="@T.ProgramNameLabel" LabelClass="" Error="@(Issues?.NameError == true ? T.ProgramErrorNameRequired : null)" Context="field">
+            <input class="input" maxlength="@StudyProgramRules.MaxNameLength" placeholder="@T.ProgramNamePlaceholder" @attributes="field.Attributes"
+                   autofocus="@AutoFocusName" @bind="Draft.Name" @bind:event="oninput" />
+        </FormField>
+    </div>
+
+    <!-- Elective groups -->
+    <div class="apm-section">
+        <div class="apm-section-title">@T.ProgramGroupsLabel</div>
+        <p class="apm-section-desc">@T.ProgramGroupsDesc</p>
+        @if (Draft.Groups.Count > 0)
+        {
+            <div class="apm-group-list">
+                @foreach (var group in Draft.Groups)
+                {
+                    var g = group;
+                    var groupErrorText = GroupErrorText(Issues, g);
+                    <div class="apm-group-row">
+                        <input class="input apm-group-name-input" maxlength="@StudyProgramRules.MaxNameLength" aria-label="@T.ProgramGroupNamePlaceholder"
+                               aria-invalid="@(groupErrorText != null ? "true" : null)" @bind="g.Name" @bind:event="oninput" />
+                        <input class="input apm-group-quota-input" type="number" min="1" max="300" aria-label="@T.ProgramGroupQuotaLabel"
+                               aria-invalid="@(groupErrorText != null ? "true" : null)" @bind="g.EctsQuota" />
+                        <span class="apm-group-unit" aria-hidden="true">ECTS</span>
+                        <button type="button" class="cm-delete" aria-label="@T.AriaRemoveGroup" title="@T.AriaRemoveGroup" @onclick="() => RemoveGroup(g)">✕</button>
+                    </div>
+                    @if (groupErrorText != null)
+                    {
+                        <FormMessage Class="apm-error" Text="@groupErrorText" />
+                    }
+                }
+            </div>
+        }
+        <div class="apm-add-group">
+            <input class="input" maxlength="@StudyProgramRules.MaxNameLength" placeholder="@T.ProgramGroupNamePlaceholder" aria-label="@T.ProgramGroupNamePlaceholder"
+                   @bind="_newGroupName" @bind:event="oninput" />
+            <div class="field apm-quota-field">
+                <FormField Label="@T.ProgramGroupQuotaLabel" LabelClass="" Context="field">
+                    <input class="input" type="number" min="1" max="300" @attributes="field.Attributes" @bind="_newGroupQuota" />
+                </FormField>
+            </div>
+            <button type="button" class="btn-secondary" disabled="@string.IsNullOrWhiteSpace(_newGroupName)"
+                    @onclick="AddGroup">@T.ProgramAddGroupButton</button>
+        </div>
+        @if (_groupError != null)
+        {
+            <FormMessage Class="apm-error" Text="@_groupError" />
+        }
+    </div>
+
+    <!-- Semesters & courses -->
+    <div class="apm-section">
+        <div class="apm-section-title">@T.ProgramSemestersLabel</div>
+        @if (Draft.ArchivedCourseCount > 0)
+        {
+            <p class="apm-section-desc">@string.Format(T.ProgramEditArchivedNote ?? "", Draft.ArchivedCourseCount)</p>
+        }
+        @for (var semester = 1; semester <= Draft.SemesterCount; semester++)
+        {
+            var sem = semester;
+            var form = FormFor(sem);
+            <div class="apm-semester">
+                <div class="apm-semester-head">
+                    <span class="apm-semester-title">@string.Format(T.SemesterLabel ?? "", sem)</span>
+                    @if (Draft.CanRemoveSemester(sem))
+                    {
+                        <button type="button" class="cm-delete" aria-label="@T.ProgramRemoveSemesterTitle" title="@T.ProgramRemoveSemesterTitle"
+                                @onclick="() => RemoveSemester(sem)">✕</button>
+                    }
+                </div>
+
+                @if (Draft.CoursesOf(sem).Any())
+                {
+                    <div class="apm-course-list">
+                        @foreach (var course in Draft.CoursesOf(sem).ToList())
+                        {
+                            var c = course;
+                            var open = _open.Contains(c);
+                            <div class="apm-course-item" @key="c">
+                                <div class="apm-course-row" style="--c: @c.Color">
+                                    <span class="apm-course-dot"></span>
+                                    <Icon Class="apm-course-icon" Glyph="@c.Icon" />
+                                    <span class="apm-course-name truncate">@c.Name</span>
+                                    <span class="apm-course-meta">
+                                        @(string.IsNullOrWhiteSpace(c.Code) ? "" : $"{c.Code} · ")@c.Ects ECTS
+                                    </span>
+                                    @if (c.Elective != null)
+                                    {
+                                        <span class="apm-course-group-pill truncate">@c.Elective.Name</span>
+                                    }
+                                    <button type="button" class="cm-delete apm-course-edit" aria-expanded="@(open ? "true" : "false")" aria-controls="@PanelId(c)"
+                                            aria-label="@string.Format(T.ProgramEditCourseLabel ?? "", c.Name)" title="@string.Format(T.ProgramEditCourseLabel ?? "", c.Name)"
+                                            @ref="_toggleRefs[c]" @onclick="() => ToggleEdit(c)">✎</button>
+                                    @if (!c.IsSaved)
+                                    {
+                                        @* Only a course added in this session can be taken out again; a saved one is archived or
+                                           deleted through its own action, never by an edit of the structure. *@
+                                        <button type="button" class="cm-delete" aria-label="@T.AriaRemoveCourse" title="@T.AriaRemoveCourse" @onclick="() => RemoveCourse(c)">✕</button>
+                                    }
+                                </div>
+                                @if (open)
+                                {
+                                    var courseError = Issues?.CourseErrors.GetValueOrDefault(c);
+                                    <div id="@PanelId(c)" class="apm-course-edit-panel" role="group" aria-label="@string.Format(T.ProgramEditCourseLabel ?? "", c.Name)">
+                                        <StudyProgramCourseForm @ref="_formRefs[c]" Course="c" Groups="Draft.Groups" ShowSemester="true" SemesterCount="Draft.SemesterCount"
+                                                                Error="courseError" OnEdited="OnCourseEdited" OnSemesterChanged="() => OnCourseMoved(c)" />
+                                        <div class="apm-course-edit-actions">
+                                            <button type="button" class="btn-secondary" @onclick="() => CloseEdit(c)">@T.ProgramDoneButton</button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+
+                <StudyProgramCourseForm Course="form" Groups="Draft.Groups" SemesterCount="Draft.SemesterCount" />
+                <div class="apm-course-form-actions">
+                    <button type="button" class="btn-secondary" disabled="@string.IsNullOrWhiteSpace(form.Name)"
+                            @onclick="() => AddCourse(sem)">+ @T.ProgramAddCourseButton</button>
+                </div>
+            </div>
+        }
+        @if (Draft.CanAddSemester)
+        {
+            <button type="button" class="btn-secondary apm-add-semester" @onclick="AddSemester">+ @T.ProgramAddSemesterButton</button>
+        }
+        @if (Issues?.NoCourses == true)
+        {
+            <FormMessage Class="apm-error" Text="@T.ProgramErrorNoCourses" />
+        }
+        @if (Issues?.LimitExceeded == true)
+        {
+            <FormMessage Class="apm-error" Text="@T.ProgramErrorLimits" />
+        }
+    </div>
+
+    <!-- Summary -->
+    <div class="apm-summary">@Plural.Format(T.ProgramSummaryLabel, Draft.TotalCourseCount, Draft.TotalCreditableEcts)</div>
+    @if (Issues?.Other == true)
+    {
+        <FormMessage Class="apm-error" Text="@T.ProgramErrorSaveFailed" />
+    }
+    @* The dialog adds its own messages (could not send, changed elsewhere) here. *@
+    @ChildContent
+</div>
+
+@code {
+    private static int _nextId;
+
+    /// <summary>The programme being built or edited; changed in place.</summary>
+    [Parameter, EditorRequired] public StudyProgramDraft Draft { get; set; } = StudyProgramDraft.ForNew();
+
+    /// <summary>What the last check of the draft found; null = nothing to show.</summary>
+    [Parameter] public DraftIssues? Issues { get; set; }
+
+    /// <summary>Puts the cursor in the programme name when the dialog opens (an edit has a name to change;
+    /// a new programme starts at the dialog's default).</summary>
+    [Parameter] public bool AutoFocusName { get; set; }
+
+    /// <summary>The structure of the draft changed (group, semester or course added or removed); the dialog
+    /// drops the findings of its last check, which no longer describe the draft.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>Shown below the summary (the dialog's own messages).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private readonly string _id = "apm-" + Interlocked.Increment(ref _nextId);
+    private I18nText.SetupText T = new();
+
+    private string _newGroupName = "";
+    private int _newGroupQuota = 10;
+    private string? _groupError;
+
+    // The "add course" form of each semester (index = semester - 1): UI state, not part of the programme.
+    private readonly List<CourseDraft> _forms = new();
+
+    // Courses whose edit form is open, and the element refs focus moves between.
+    private readonly HashSet<CourseDraft> _open = new();
+    private readonly Dictionary<CourseDraft, StudyProgramCourseForm?> _formRefs = new();
+    private readonly Dictionary<CourseDraft, ElementReference> _toggleRefs = new();
+    private CourseDraft? _focusForm;
+    private CourseDraft? _focusToggle;
+    private DraftIssues? _openedFor;
+
+    // A stable id per course for aria-controls (the panel it opens).
+    private readonly Dictionary<CourseDraft, string> _panelIds = new();
+    private int _panelCounter;
+
+    private string PanelId(CourseDraft course)
+    {
+        if (!_panelIds.TryGetValue(course, out var id)) _panelIds[course] = id = $"{_id}-course-{++_panelCounter}";
+        return id;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.SetupText>(this);
+    }
+
+    protected override void OnParametersSet()
+    {
+        // A failed check opens the edit forms of the courses it found fault with, so the message
+        // stands next to the field and not behind a closed row.
+        if (Issues != null && !ReferenceEquals(Issues, _openedFor))
+        {
+            _openedFor = Issues;
+            foreach (var course in Issues.CourseErrors.Keys) _open.Add(course);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusForm is { } form)
+        {
+            _focusForm = null;
+            if (_formRefs.GetValueOrDefault(form) is { } formRef) await formRef.FocusAsync();
+        }
+        else if (_focusToggle is { } toggle)
+        {
+            _focusToggle = null;
+            if (_toggleRefs.TryGetValue(toggle, out var element))
+            {
+                try { await element.FocusAsync(); }
+                catch (InvalidOperationException) { /* the row is gone */ }
+            }
+        }
+    }
+
+    private CourseDraft FormFor(int semester)
+    {
+        while (_forms.Count < semester) _forms.Add(new CourseDraft { Semester = _forms.Count + 1 });
+        var form = _forms[semester - 1];
+        form.Semester = semester;
+        return form;
+    }
+
+    private Task ChangedAsync() => OnChanged.InvokeAsync();
+
+    private async Task AddGroup()
+    {
+        _groupError = null;
+        if (Draft.TryAddGroup(_newGroupName, _newGroupQuota) is { } error)
+        {
+            _groupError = (error == StudyProgramRuleError.GroupDuplicate ? T.ProgramErrorDuplicateGroup : T.ProgramErrorGroupInvalid) ?? "";
+            return;
+        }
+        _newGroupName = "";
+        _newGroupQuota = 10;
+        await ChangedAsync();
+    }
+
+    private async Task RemoveGroup(GroupDraft group)
+    {
+        Draft.RemoveGroup(group);
+        foreach (var form in _forms.Where(f => f.Elective == group)) form.Elective = null;
+        await ChangedAsync();
+    }
+
+    private async Task AddSemester()
+    {
+        Draft.AddSemester();
+        await ChangedAsync();
+    }
+
+    private async Task RemoveSemester(int semester)
+    {
+        var removed = Draft.CoursesOf(semester).ToList();
+        Draft.RemoveSemester(semester);
+        foreach (var course in removed) ForgetCourse(course);
+        if (semester <= _forms.Count) _forms.RemoveAt(semester - 1);
+        await ChangedAsync();
+    }
+
+    private async Task AddCourse(int semester)
+    {
+        var form = FormFor(semester);
+        if (Draft.TryAddCourse(form) != null) return;
+        // The next course of a series keeps colour, ECTS and group: it then only needs name and code.
+        _forms[semester - 1] = form.NextForm();
+        await ChangedAsync();
+    }
+
+    private async Task RemoveCourse(CourseDraft course)
+    {
+        if (Draft.RemoveCourse(course)) ForgetCourse(course);
+        await ChangedAsync();
+    }
+
+    private void ForgetCourse(CourseDraft course)
+    {
+        _open.Remove(course);
+        _formRefs.Remove(course);
+        _toggleRefs.Remove(course);
+        _panelIds.Remove(course);
+    }
+
+    private void ToggleEdit(CourseDraft course)
+    {
+        if (_open.Contains(course))
+        {
+            CloseEdit(course);
+            return;
+        }
+        _open.Add(course);
+        _focusForm = course;
+    }
+
+    private void CloseEdit(CourseDraft course)
+    {
+        _open.Remove(course);
+        _formRefs.Remove(course);
+        _focusToggle = course;
+    }
+
+    // Only so the course row (name, colour, icon, group pill) shows what the form just changed: the
+    // event callback renders this component, whose method it is.
+    private void OnCourseEdited() { }
+
+    // The course now sits in another semester card, so its form is a new element: put the cursor back in it.
+    private void OnCourseMoved(CourseDraft course) => _focusForm = course;
+
+    private string? GroupErrorText(DraftIssues? issues, GroupDraft group) =>
+        issues != null && issues.GroupErrors.TryGetValue(group, out var error)
+            ? (error == StudyProgramRuleError.GroupDuplicate ? T.ProgramErrorDuplicateGroup : T.ProgramErrorGroupInvalid)
+            : null;
+}

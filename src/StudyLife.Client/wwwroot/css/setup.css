@@ -503,7 +503,7 @@
 .apm-input-ects { flex: 0 0 70px; }
 .apm-input-ects .input { width: 70px; }
 .apm-input-group { flex: 1 1 200px; }
-.apm-course-form-actions { display: flex; justify-content: flex-end; }
+.apm-course-form-actions, .apm-course-edit-actions { display: flex; justify-content: flex-end; }
 
 /* Icon picker (replaces the old free-text icon input) */
 .apm-icon-field { flex: 1 1 100%; }
@@ -548,6 +548,32 @@
     border-color: var(--text);
     transform: scale(1.15);
 }
+
+/* Editing: group rows with inputs, the course edit toggle and panel, topic list */
+.apm-group-name-input { flex: 1 1 140px; min-width: 0; }
+.apm-group-quota-input { flex: 0 0 76px; width: 76px; }
+.apm-group-unit { font-size: var(--fs-xs); color: var(--text3); flex-shrink: 0; }
+.apm-course-edit { margin-left: 0; }
+.apm-course-edit:hover { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.apm-course-edit[aria-expanded="true"] { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.apm-course-item { display: flex; flex-direction: column; gap: 0.4rem; }
+.apm-course-edit-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.7rem 0.8rem;
+    background: var(--bg2);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+}
+.apm-input-semester { flex: 0 1 150px; }
+.apm-topics { display: flex; flex-direction: column; gap: 0.4rem; flex: 1 1 100%; }
+.apm-topic-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.apm-topic-row { display: flex; align-items: center; gap: 0.4rem; }
+.apm-topic-row .input { flex: 1 1 auto; min-width: 0; }
+.apm-topic-add { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.apm-topic-add .input { flex: 1 1 200px; }
+.apm-reload { align-self: flex-start; margin-top: 0.4rem; }
 
 .apm-add-semester { align-self: flex-start; }
 

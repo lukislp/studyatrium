@@ -2,180 +2,25 @@
   SPDX-FileCopyrightText: 2026 Lukas Körber
   SPDX-License-Identifier: AGPL-3.0-only
 *@
+@using StudyLife.Client.Models
 @using StudyLife.Shared
 @inject HttpClient Http
 @inject Toolbelt.Blazor.I18nText.I18nText I18nText
 
-@* Modal for creating a complete custom study program:
-   name + elective groups (with ECTS quota, same semantics as CourseCatalog.GroupEctsQuotas)
-   + courses per semester. Everything lives as local draft state and is only sent as
-   ONE POST /api/studyprograms on submit. The shell is a ModalDialog, the content gets its own
-   .apm-* styles (setup.css). The parent renders the component only while it is open.
+@* Modal for creating a complete custom study program: the StudyProgramEditor on a new draft
+   (name + elective groups with ECTS quota + courses per semester). Everything lives as local
+   draft state and is only sent as ONE POST /api/studyprograms on submit. The shell is a
+   ModalDialog. The parent renders the component only while it is open.
    What makes a programme valid is decided by StudyProgramRules (Shared), the same code the
-   server runs on the POST - this form only maps its outcome to its own texts. *@
+   server runs on the POST - the editor maps its outcome to its own texts. *@
 
 <ModalDialog Open="true" Title="@T.ProgramModalTitle" OnClose="() => OnClose.InvokeAsync()" CloseOnBackdrop="true" Class="program-modal">
-    <div class="modal-body program-modal-body">
-
-        <!-- Programme name -->
-        <div class="field">
-            <FormField Label="@T.ProgramNameLabel" LabelClass="" Error="@(_nameError ? T.ProgramErrorNameRequired : null)" Context="field">
-                <input class="input" maxlength="@StudyProgramRules.MaxNameLength" placeholder="@T.ProgramNamePlaceholder" @attributes="field.Attributes"
-                       @bind="_name" @bind:event="oninput" />
-            </FormField>
-        </div>
-
-        <!-- Elective groups -->
-        <div class="apm-section">
-            <div class="apm-section-title">@T.ProgramGroupsLabel</div>
-            <p class="apm-section-desc">@T.ProgramGroupsDesc</p>
-            @if (_groups.Count > 0)
-            {
-                <div class="apm-group-list">
-                    @foreach (var group in _groups)
-                    {
-                        var g = group;
-                        <div class="apm-group-row">
-                            <span class="apm-group-name truncate">@g.Name</span>
-                            <span class="apm-group-quota">@g.EctsQuota ECTS</span>
-                            <button type="button" class="cm-delete" aria-label="@T.AriaRemoveGroup" @onclick="() => RemoveGroup(g)">✕</button>
-                        </div>
-                    }
-                </div>
-            }
-            <div class="apm-add-group">
-                <input class="input" maxlength="@StudyProgramRules.MaxNameLength" placeholder="@T.ProgramGroupNamePlaceholder" aria-label="@T.ProgramGroupNamePlaceholder"
-                       @bind="_newGroupName" @bind:event="oninput" />
-                <div class="field apm-quota-field">
-                    <FormField Label="@T.ProgramGroupQuotaLabel" LabelClass="" Context="field">
-                        <input class="input" type="number" min="1" max="300" @attributes="field.Attributes" @bind="_newGroupQuota" />
-                    </FormField>
-                </div>
-                <button type="button" class="btn-secondary" disabled="@string.IsNullOrWhiteSpace(_newGroupName)"
-                        @onclick="AddGroup">@T.ProgramAddGroupButton</button>
-            </div>
-            @if (_groupError != null)
-            {
-                <FormMessage Class="apm-error" Text="@_groupError" />
-            }
-        </div>
-
-        <!-- Semesters & courses -->
-        <div class="apm-section">
-            <div class="apm-section-title">@T.ProgramSemestersLabel</div>
-            @for (var i = 0; i < _semesters.Count; i++)
-            {
-                var semIndex = i;
-                var sem = _semesters[semIndex];
-                <div class="apm-semester">
-                    <div class="apm-semester-head">
-                        <span class="apm-semester-title">@string.Format(T.SemesterLabel ?? "", semIndex + 1)</span>
-                        @if (_semesters.Count > 1)
-                        {
-                            <button type="button" class="cm-delete" aria-label="@T.ProgramRemoveSemesterTitle" title="@T.ProgramRemoveSemesterTitle"
-                                    @onclick="() => RemoveSemester(semIndex)">✕</button>
-                        }
-                    </div>
-
-                    @if (sem.Courses.Count > 0)
-                    {
-                        <div class="apm-course-list">
-                            @foreach (var course in sem.Courses)
-                            {
-                                var c = course;
-                                <div class="apm-course-row" style="--c: @c.Color">
-                                    <span class="apm-course-dot"></span>
-                                    <Icon Class="apm-course-icon" Glyph="@c.Icon" />
-                                    <span class="apm-course-name truncate">@c.Name</span>
-                                    <span class="apm-course-meta">
-                                        @(string.IsNullOrWhiteSpace(c.Code) ? "" : $"{c.Code} · ")@c.Ects ECTS
-                                    </span>
-                                    @if (!string.IsNullOrEmpty(c.Group))
-                                    {
-                                        <span class="apm-course-group-pill truncate">@c.Group</span>
-                                    }
-                                    <button type="button" class="cm-delete" aria-label="@T.AriaRemoveCourse" @onclick="() => RemoveCourse(sem, c)">✕</button>
-                                </div>
-                            }
-                        </div>
-                    }
-
-                    <div class="apm-course-form">
-                        <div class="apm-course-form-row">
-                            <input class="input" maxlength="120" placeholder="@T.ProgramCourseNamePlaceholder" aria-label="@T.ProgramCourseNamePlaceholder"
-                                   @bind="sem.Form.Name" @bind:event="oninput" />
-                            <input class="input apm-input-code" maxlength="20" placeholder="@T.ProgramCourseCodePlaceholder" aria-label="@T.ProgramCourseCodePlaceholder"
-                                   @bind="sem.Form.Code" />
-                        </div>
-                        <div class="apm-course-form-row">
-                            <div class="field apm-input-ects">
-                                <FormField Label="@T.ProgramCourseEctsLabel" LabelClass="" Context="field">
-                                    <input class="input" type="number" min="1" max="60" @attributes="field.Attributes" @bind="sem.Form.Ects" />
-                                </FormField>
-                            </div>
-                            <div class="field apm-icon-field">
-                                <label>@T.ProgramCourseIconLabel</label>
-                                <div class="apm-icon-picker" role="group" aria-label="@T.ProgramCourseIconLabel">
-                                    @foreach (var icon in IconPalette)
-                                    {
-                                        var ic = icon;
-                                        <ToggleButton Class="@("apm-icon-btn " + (sem.Form.Icon == ic ? "selected" : ""))" Pressed="sem.Form.Icon == ic"
-                                                      title="@ic" OnClick="@(() => sem.Form.Icon = ic)">@ic</ToggleButton>
-                                    }
-                                </div>
-                            </div>
-                            <div class="field apm-color-field">
-                                <label>@T.ProgramCourseColorLabel</label>
-                                <div class="apm-color-swatches" role="group" aria-label="@T.ProgramCourseColorLabel">
-                                    @foreach (var color in ColorPalette)
-                                    {
-                                        var col = color;
-                                        <ToggleButton Class="@("apm-swatch hit-area " + (sem.Form.Color == col ? "selected" : ""))" Pressed="sem.Form.Color == col"
-                                                      style="@($"background:{col}")" aria-label="@string.Format(T.ProgramCourseColorOptionLabel, Array.IndexOf(ColorPalette, col) + 1)"
-                                                      OnClick="@(() => sem.Form.Color = col)" />
-                                    }
-                                </div>
-                            </div>
-                        </div>
-                        <div class="apm-course-form-row">
-                            @if (_groups.Count > 0)
-                            {
-                                <div class="field apm-input-group">
-                                    <FormField Label="@T.ProgramCourseGroupLabel" LabelClass="" Context="field">
-                                        <select class="select" @attributes="field.Attributes" @bind="sem.Form.Group">
-                                            <option value="">@T.ProgramCourseNoGroupOption</option>
-                                            @foreach (var group in _groups)
-                                            {
-                                                <option value="@group.Name">@group.Name</option>
-                                            }
-                                        </select>
-                                    </FormField>
-                                </div>
-                            }
-                            <input class="input" maxlength="300" placeholder="@T.ProgramCourseTopicsPlaceholder" aria-label="@T.ProgramCourseTopicsPlaceholder"
-                                   @bind="sem.Form.Topics" />
-                        </div>
-                        <div class="apm-course-form-actions">
-                            <button type="button" class="btn-secondary" disabled="@string.IsNullOrWhiteSpace(sem.Form.Name)"
-                                    @onclick="() => AddCourse(sem)">+ @T.ProgramAddCourseButton</button>
-                        </div>
-                    </div>
-                </div>
-            }
-            <button type="button" class="btn-secondary apm-add-semester" @onclick="AddSemester">+ @T.ProgramAddSemesterButton</button>
-            @if (_coursesError)
-            {
-                <FormMessage Class="apm-error" Text="@T.ProgramErrorNoCourses" />
-            }
-        </div>
-
-        <!-- Summary -->
-        <div class="apm-summary">@Plural.Format(T.ProgramSummaryLabel, TotalCourseCount, TotalCreditableEcts)</div>
+    <StudyProgramEditor Draft="_draft" Issues="_issues" OnChanged="ClearIssues">
         @if (_submitError)
         {
             <FormMessage Class="apm-error" Text="@T.ProgramErrorCreateFailed" />
         }
-    </div>
+    </StudyProgramEditor>
     <div class="modal-footer">
         <button type="button" class="btn-secondary" @onclick="() => OnClose.InvokeAsync()">@T.ProgramCancelButton</button>
         <button type="button" class="btn-primary" disabled="@_busy" @onclick="Submit">@T.ProgramCreateButton</button>
@@ -187,185 +32,31 @@
     /// <summary>Fires after a successful POST with the created study program - the parent activates it and reloads the list.</summary>
     [Parameter] public EventCallback<StudyProgramSummaryDto> OnCreated { get; set; }
 
-    // Same color palette used by the built-in catalog - keeps custom courses
-    // visually consistent with the rest of the app.
-    private static readonly string[] ColorPalette =
-    {
-        "#6C5CE7", "#A29BFE", "#0984E3", "#00CEC9", "#00B894", "#55EFC4",
-        "#FDCB6E", "#E17055", "#D63031", "#E84393", "#FD79A8",
-    };
-
-    // Curated emoji selection instead of free-text input - modeled after the icons used in
-    // the built-in CourseCatalog, extended with generic study-subject symbols. Covers the
-    // common subject areas (math/sciences, programming/tech, business,
-    // humanities/law, art, languages, health, engineering, miscellaneous).
-    private static readonly string[] IconPalette =
-    {
-        "📚", "📖", "✏", "🧮", "∫", "∑", "🔬", "🧪", "⚗", "🌍",
-        "🏛", "⚖", "💬", "🐍", "💾", "🖥", "🤖", "🔍", "🔒", "⚙",
-        "🔧", "🏗", "🚀", "📊", "📈", "💼", "🤝", "🎨", "🖌", "🎮",
-        "🧠", "🩺",
-    };
-
-    private sealed class GroupDraft
-    {
-        public string Name = "";
-        public int EctsQuota = 10;
-    }
-
-    private sealed class CourseDraft
-    {
-        public string Name = "";
-        public string Code = "";
-        public string Color = StudyProgramRules.DefaultColor;
-        public string Icon = StudyProgramRules.DefaultIcon;
-        public int Ects = 5;
-        public string Group = "";
-        public string Topics = "";
-    }
-
-    private sealed class SemesterDraft
-    {
-        public List<CourseDraft> Courses { get; } = new();
-        public CourseDraft Form { get; set; } = new();
-    }
-
-    private string _name = "";
-    private readonly List<GroupDraft> _groups = new();
-    private readonly List<SemesterDraft> _semesters = new() { new SemesterDraft() };
-
-    private string _newGroupName = "";
-    private int _newGroupQuota = 10;
-
-    private bool _nameError;
-    private string? _groupError;
-    private bool _coursesError;
+    private readonly StudyProgramDraft _draft = StudyProgramDraft.ForNew();
+    private DraftIssues? _issues;
     private bool _submitError;
     private bool _busy;
 
     private I18nText.SetupText T = new();
-
-    private int TotalCourseCount => _semesters.Sum(s => s.Courses.Count);
-
-    // Creditable total ECTS of the draft - same semantics as CourseCatalog.CalcTotalEcts
-    // with an explicit quota dictionary: mandatory modules in full, elective groups up to the quota.
-    private int TotalCreditableEcts
-    {
-        get
-        {
-            var all = _semesters.SelectMany(s => s.Courses).ToList();
-            var ungrouped = all.Where(c => string.IsNullOrEmpty(c.Group)).Sum(c => c.Ects);
-            var grouped = all
-                .Where(c => !string.IsNullOrEmpty(c.Group))
-                .GroupBy(c => c.Group)
-                .Sum(g =>
-                {
-                    var quota = _groups.FirstOrDefault(x => x.Name == g.Key)?.EctsQuota;
-                    return quota ?? g.Sum(c => c.Ects);
-                });
-            return ungrouped + grouped;
-        }
-    }
 
     protected override async Task OnInitializedAsync()
     {
         T = await I18nText.GetTextTableAsync<I18nText.SetupText>(this);
     }
 
-    private void AddGroup()
-    {
-        _groupError = null;
-        var group = new CreateStudyProgramGroupDto { Name = _newGroupName, EctsQuota = _newGroupQuota };
-        var existing = new HashSet<string>(_groups.Select(g => g.Name), StringComparer.OrdinalIgnoreCase);
-        if (StudyProgramRules.ValidateGroup(group, existing) is { } violation)
-        {
-            _groupError = (violation.Error == StudyProgramRuleError.GroupDuplicate
-                ? T.ProgramErrorDuplicateGroup
-                : T.ProgramErrorGroupInvalid) ?? "";
-            return;
-        }
-        _groups.Add(new GroupDraft { Name = StudyProgramRules.NormalizeName(_newGroupName), EctsQuota = Math.Clamp(_newGroupQuota, 1, 300) });
-        _newGroupName = "";
-        _newGroupQuota = 10;
-    }
-
-    private void RemoveGroup(GroupDraft group)
-    {
-        _groups.Remove(group);
-        // Courses pointing to the removed group become mandatory modules again.
-        foreach (var course in _semesters.SelectMany(s => s.Courses).Where(c => c.Group == group.Name))
-            course.Group = "";
-        foreach (var sem in _semesters.Where(s => s.Form.Group == group.Name))
-            sem.Form.Group = "";
-    }
-
-    private void AddSemester() => _semesters.Add(new SemesterDraft());
-
-    private void RemoveSemester(int index)
-    {
-        if (_semesters.Count <= 1) return;
-        _semesters.RemoveAt(index);
-    }
-
-    private void AddCourse(SemesterDraft sem)
-    {
-        var form = sem.Form;
-        var groupNames = new HashSet<string>(_groups.Select(g => g.Name), StringComparer.OrdinalIgnoreCase);
-        if (StudyProgramRules.ValidateCourse(ToRequestCourse(_semesters.IndexOf(sem) + 1, form), groupNames) != null) return;
-        sem.Courses.Add(new CourseDraft
-        {
-            Name = StudyProgramRules.NormalizeName(form.Name),
-            Code = StudyProgramRules.NormalizeCode(form.Code),
-            Color = form.Color,
-            Icon = StudyProgramRules.NormalizeIcon(form.Icon),
-            Ects = Math.Clamp(form.Ects, 1, 60),
-            Group = form.Group,
-            Topics = form.Topics.Trim(),
-        });
-        _coursesError = false;
-        // Keep color/ECTS/group for the next course - typical input series
-        // (several courses of the same group) then only need name/code.
-        sem.Form = new CourseDraft { Color = form.Color, Ects = form.Ects, Group = form.Group };
-    }
-
-    private void RemoveCourse(SemesterDraft sem, CourseDraft course) => sem.Courses.Remove(course);
-
-    private static CreateStudyProgramCourseDto ToRequestCourse(int semester, CourseDraft c) => new()
-    {
-        Semester = semester,
-        Name = c.Name,
-        Code = c.Code,
-        Color = c.Color,
-        Icon = c.Icon,
-        Ects = c.Ects,
-        Group = string.IsNullOrEmpty(c.Group) ? null : c.Group,
-        Topics = StudyProgramRules.SplitTopics(c.Topics),
-    };
+    private void ClearIssues() => _issues = null;
 
     private async Task Submit()
     {
-        var request = new CreateStudyProgramRequestDto
-        {
-            Name = StudyProgramRules.NormalizeName(_name),
-            Groups = _groups.Select(g => new CreateStudyProgramGroupDto { Name = g.Name, EctsQuota = g.EctsQuota }).ToList(),
-            Courses = _semesters
-                .SelectMany((sem, index) => sem.Courses.Select(c => ToRequestCourse(index + 1, c)))
-                .ToList(),
-        };
-
-        var nameViolation = StudyProgramRules.ValidateName(request.Name);
-        var contentViolation = StudyProgramRules.ValidateContent(request.Groups, request.Courses);
-        _nameError = nameViolation != null;
-        _coursesError = contentViolation?.Error == StudyProgramRuleError.NoCourses;
-        // Any other content violation cannot be produced by this form's inputs (they are
-        // clamped); if it ever is, the generic failure text is the honest answer.
-        _submitError = contentViolation != null && !_coursesError;
-        if (nameViolation != null || contentViolation != null) return;
+        _submitError = false;
+        var issues = _draft.Validate();
+        _issues = issues.Any ? issues : null;
+        if (issues.Any) return;
 
         _busy = true;
         try
         {
-            var response = await Http.PostAsJsonAsync("api/studyprograms", request);
+            var response = await Http.PostAsJsonAsync("api/studyprograms", _draft.ToCreateRequest());
             if (response.IsSuccessStatusCode)
             {
                 var created = await response.Content.ReadFromJsonAsync<StudyProgramSummaryDto>();

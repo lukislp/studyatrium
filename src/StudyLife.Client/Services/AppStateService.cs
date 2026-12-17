@@ -1661,6 +1661,23 @@ public class AppStateService : IAsyncDisposable
 
     private void ObserveProgramVersion(int programId, int version) => _programVersions[programId] = version;
 
+    /// <summary>
+    /// This client just saved an edit of a programme's structure (StudyProgramEditService): the new
+    /// version makes the next course/quota read go to the server (see <see cref="GetCoursesAsync"/>),
+    /// and the cached sessions and reports are dropped because the server rewrote the course name and
+    /// colour they copy. The change stream would announce the edit to this client too, but not for a
+    /// write it made itself (NoteOwnWrite), so it is applied here.
+    /// </summary>
+    public void NoteStudyProgramEdited(StudyProgramStructureDto structure)
+    {
+        NoteOwnWrite("studyprograms");
+        ObserveProgramVersion(structure.Id, structure.Version);
+        InvalidateSessionsCache();
+        InvalidateHistoryMemo();
+        OnSessionsChanged?.Invoke();
+        NotifyStateChanged();
+    }
+
     private int KnownProgramVersion(int? programId) =>
         programId is int id && _programVersions.TryGetValue(id, out var version) ? version : 0;
 

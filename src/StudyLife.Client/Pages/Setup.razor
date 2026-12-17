@@ -98,6 +98,9 @@
                         {
                             <span class="programme-completed-hint">@T.ProgramCompletedHint</span>
                         }
+                        <button type="button" class="btn-secondary btn-edit-programme" @onclick="() => OpenEditProgram(activeProgram.Id)">
+                            <Icon Glyph="✏" /> @T.EditProgramButton
+                        </button>
                         <button type="button" class="btn-danger btn-delete-programme" title="@T.DeleteProgramButton" @onclick="() => _confirmingDeleteProgram = true">
                             <Icon Glyph="🗑" /> @T.DeleteProgramButton
                         </button>
@@ -112,6 +115,11 @@
                             <Icon Glyph="🙈" /> @T.DismissBuiltInProgramButton
                         </button>
                     </div>
+                }
+                @if (_programSaved)
+                {
+                    @* Spoken (role=status) after the edit dialog closed on its own: the user must hear that it worked. *@
+                    <FormMessage Kind="FormMessageKind.Success" Text="@T.ProgramSavedMessage" />
                 }
                 @* Hidden built-in programme: a neutral way back (POST api/settings/builtin-program/restore). *@
                 @if (_settings.BuiltInProgramDismissed)
@@ -502,6 +510,12 @@
                               OnCreated="OnProgramCreated" />
     }
 
+    <!-- Edit study programme modal: only ever for a custom programme (the built-in one has no row to edit) -->
+    @if (_editingProgramId is int editingId)
+    {
+        <EditStudyProgramModal ProgramId="editingId" OnClose="() => _editingProgramId = null" OnSaved="OnProgramEdited" />
+    }
+
     <!-- Completion note modal -->
     @if (_showCompletionModal && _completionGoal != null)
     {
@@ -565,6 +579,9 @@
     // Programme switcher: built-in programme (Id null) + user-created ones from the DB.
     private List<StudyProgramSummaryDto> _programs = new();
     private bool _showAddProgramModal;
+    // The custom programme whose structure is open in the edit dialog; null = closed.
+    private int? _editingProgramId;
+    private bool _programSaved;
     // Two-step confirmation before deleting a programme - same pattern as
     // Notes.razor._confirmingDelete, no native confirm() dialog.
     private bool _confirmingDeleteProgram;
@@ -922,6 +939,7 @@
         var raw = e.Value?.ToString();
         _settings.ActiveStudyProgramId = int.TryParse(raw, out var id) ? id : null;
         _confirmingDeleteProgram = false;
+        _programSaved = false;
         // Save immediately (like SetTheme) so the switch takes effect without the Save button.
         await State.SaveSettingsAsync(_settings);
         _allCourses = await State.GetCoursesAsync();
@@ -935,6 +953,22 @@
         _settings.ActiveStudyProgramId = created.Id;
         await State.SaveSettingsAsync(_settings);
         _allCourses = await State.GetCoursesAsync();
+    }
+
+    private void OpenEditProgram(int? id)
+    {
+        _programSaved = false;
+        _editingProgramId = id;
+    }
+
+    // The edit dialog saved: close it, take the new name into the switcher and read the courses again
+    // (AppStateService already knows the new version, so this is a fetch of the edited structure).
+    private async Task OnProgramEdited(StudyProgramStructureDto saved)
+    {
+        _editingProgramId = null;
+        await LoadProgramsAsync();
+        _allCourses = await State.GetCoursesAsync();
+        _programSaved = true;
     }
 
     // Toggle the manual completion flag of the active user-created programme.
