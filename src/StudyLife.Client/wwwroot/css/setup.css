@@ -388,7 +388,7 @@
     color: var(--text3);
     font-style: italic;
 }
-.btn-delete-programme { flex-shrink: 0; white-space: nowrap; margin-left: auto; }
+.btn-delete-programme, .btn-dismiss-programme { flex-shrink: 0; white-space: nowrap; margin-left: auto; }
 /* Delete-confirmation dialog is a ModalDialog with the shared .modal/.modal-footer shell
    (see shared.css) - no dedicated CSS needed here. */
 

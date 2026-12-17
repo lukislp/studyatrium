@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Lukas Körber
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Net;
+using System.Net.Http.Json;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using StudyLife.Client.Models;
 using StudyLife.Client.Pages;
 using StudyLife.Shared;
 
@@ -25,7 +28,7 @@ public class SetupDismissBuiltInProgramTests : PageBunitTest
             new StudyProgramSummaryDto { Id = 7, Name = "My programme" },
         }));
         var cut = Render<Setup>();
-        cut.WaitForElement(".btn-delete-programme", ChainTimeout).Click();
+        cut.WaitForElement(".btn-dismiss-programme", ChainTimeout).Click();
         cut.WaitForElement("dialog", ChainTimeout);
         return cut;
     }
@@ -35,7 +38,7 @@ public class SetupDismissBuiltInProgramTests : PageBunitTest
     {
         var cut = OpenDismissDialog();
 
-        Assert.DoesNotContain("🗑", cut.Find(".btn-delete-programme").TextContent);
+        Assert.DoesNotContain("🗑", cut.Find(".btn-dismiss-programme").TextContent);
     }
 
     [Fact]
@@ -43,9 +46,48 @@ public class SetupDismissBuiltInProgramTests : PageBunitTest
     {
         var cut = OpenDismissDialog();
 
-        var confirm = cut.Find("dialog .modal-footer .btn-danger");
+        var confirm = cut.Find("dialog .modal-footer .btn-primary");
         Assert.Equal("ConfirmDismissBuiltInProgramYes", confirm.TextContent.Trim());
         Assert.DoesNotContain("ConfirmDeleteProgramYes", cut.Find("dialog").TextContent);
+    }
+
+    [Fact]
+    public void TheDismissButtonAndConfirm_AreNotStyledAsDestructive()
+    {
+        var cut = OpenDismissDialog();
+
+        Assert.Empty(cut.FindAll(".btn-danger"));
+    }
+
+    [Fact]
+    public void WhenHidden_TheRestoreButton_PostsRestoreAndListsTheBuiltInAgain()
+    {
+        var restored = false;
+        var mine = new StudyProgramSummaryDto { Id = 7, Name = "My programme" };
+        var builtIn = new StudyProgramSummaryDto { Id = null, Name = "Built-in", IsBuiltIn = true };
+        Arrange(server => server
+            .OnJson("GET api/settings", new UserSettings { ActiveStudyProgramId = 7, BuiltInProgramDismissed = true })
+            .On("GET api/studyprograms", _ => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(restored ? new[] { builtIn, mine } : new[] { mine }),
+            })
+            .On("POST api/settings/builtin-program/restore", _ =>
+            {
+                restored = true;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = JsonContent.Create(new UserSettingsDto { ActiveStudyProgramId = 7, BuiltInProgramDismissed = false }),
+                };
+            }));
+        var cut = Render<Setup>();
+        var button = cut.WaitForElement(".btn-restore-programme", ChainTimeout);
+        Assert.Contains("RestoreBuiltInProgramButton", button.TextContent);
+        Assert.Single(cut.FindAll(".programme-select option"));
+
+        button.Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".programme-select option").Count), ChainTimeout);
+        Assert.Empty(cut.FindAll(".btn-restore-programme"));
     }
 
     [Fact]
