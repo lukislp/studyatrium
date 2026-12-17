@@ -176,6 +176,7 @@
   "ConfirmDeleteProgramYes": "Yes, delete",
   "DismissBuiltInProgramButton": "Hide default programme",
   "ConfirmDismissBuiltInProgramQuestion": "Really hide the built-in programme for good? It won't appear in your switcher again.",
+  "ConfirmDismissBuiltInProgramYes": "Yes, hide",
   "DismissBuiltInProgramError": "Couldn't hide it - add a study programme of your own first.",
   "HomeAssistantHeading": "Home Assistant pairing",
   "HomeAssistantDesc": "Generate a personal, long-lived API key for Home Assistant (and similar integrations). It never rotates and never expires — it stays valid until you regenerate or revoke it here. Treat it like a password.",

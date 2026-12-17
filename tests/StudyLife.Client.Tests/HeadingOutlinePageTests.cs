@@ -20,37 +20,8 @@ namespace StudyLife.Client.Tests;
 /// the app renders them and their markup is parsed; texts render as their keys here (see
 /// AiConsentFixtures.Register), which is enough: the test is about the elements, not the words.
 /// </summary>
-public class HeadingOutlinePageTests(ITestOutputHelper output) : ConsentBunitTest
+public class HeadingOutlinePageTests(ITestOutputHelper output) : PageBunitTest
 {
-    /// <summary>The app's services, with the scripted server behind the HTTP client and the browser-only
-    /// parts replaced by the same no-op / fake implementations the other page tests use.</summary>
-    private ScriptedServer Arrange(Action<ScriptedServer>? script = null)
-    {
-        var server = new ScriptedServer()
-            .OnJson("GET api/settings", new UserSettings())
-            .OnJson("GET api/courses", new[] { new CourseDto { Id = 1, Name = "Math", Code = "M1", Icon = "M", Color = "#112233" } })
-            .OnJson("GET api/sessions", Array.Empty<StudySession>())
-            .OnJson("GET api/notes", Array.Empty<NoteDto>())
-            .OnJson("GET api/auth/methods", new AuthMethodsDto { PasswordSignIn = true });
-        script?.Invoke(server);
-        var state = AiConsentFixtures.Register(Ctx, server);
-        var js = new StubJSRuntime();
-        Services.AddSingleton(new SessionTokenStore(js));
-        Services.AddSingleton<IClientPlatform>(new FakePlatform());
-        Services.AddSingleton<IServerLinks>(new HttpServerLinks(new HttpClient { BaseAddress = new Uri("https://studylife.test/") }));
-        Services.AddSingleton<INativeAppAuth>(new NoNativeAppAuth());
-        Services.AddSingleton<INativePush>(new NoNativePush());
-        Services.AddSingleton<INativeIcsIntake>(new NoNativeIcsIntake());
-        Services.AddSingleton<INativeHealthData>(new NoNativeHealthData());
-        Services.AddSingleton<INativeTelemetry>(new NoNativeTelemetry());
-        Services.AddSingleton<IFileDownloadService>(new RecordingFileDownloads());
-        Services.AddSingleton<NotificationService>();
-        Services.AddSingleton<TimerService>();
-        Ctx.JSInterop.Setup<bool>("isNarrowViewport").SetResult(false);
-        _ = state;
-        return server;
-    }
-
     /// <summary>Waits until the page has drawn at least <paramref name="minH2"/> section headings (its cards
     /// load asynchronously), then asserts the outline.</summary>
     private void AssertOutline<T>(IRenderedComponent<T> cut, int minH2) where T : IComponent

@@ -176,6 +176,7 @@
   "ConfirmDeleteProgramYes": "Jā, dzēst",
   "DismissBuiltInProgramButton": "Slēpt noklusējuma programmu",
   "ConfirmDismissBuiltInProgramQuestion": "Vai tiešām neatgriezeniski paslēpt iebūvēto programmu? Tā vairs neparādīsies pārslēdzējā.",
+  "ConfirmDismissBuiltInProgramYes": "Jā, paslēpt",
   "DismissBuiltInProgramError": "Neizdevās paslēpt – vispirms pievienojiet savu programmu.",
   "HomeAssistantHeading": "Savienošana pārī ar Home Assistant",
   "HomeAssistantDesc": "Ģenerējiet personisku, ilglaicīgu API atslēgu Home Assistant (un līdzīgām integrācijām). Tā nekad nemainās automātiski, un tai nav derīguma termiņa — tā ir spēkā, līdz šeit ģenerēsiet jaunu vai to atsauksiet. Izturieties pret to kā pret paroli.",

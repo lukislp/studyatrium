@@ -109,7 +109,7 @@
                        programme exists to fall back to (server enforces the same rule). *@
                     <div class="programme-completed-row">
                         <button type="button" class="btn-danger btn-delete-programme" title="@T.DismissBuiltInProgramButton" @onclick="() => _confirmingDismissBuiltIn = true">
-                            <Icon Glyph="🗑" /> @T.DismissBuiltInProgramButton
+                            <Icon Glyph="🙈" /> @T.DismissBuiltInProgramButton
                         </button>
                     </div>
                 }
@@ -131,7 +131,8 @@
 
         @if (_confirmingDismissBuiltIn)
         {
-            <ModalDialog Open="true" Title="@T.DismissBuiltInProgramButton" OnClose="CancelDismissBuiltInProgram" CloseOnBackdrop="true">
+            <ModalDialog Open="true" Title="@T.DismissBuiltInProgramButton" OnClose="CancelDismissBuiltInProgram" CloseOnBackdrop="true"
+                         InitialFocus="() => _dismissCancelButton">
                 <div class="modal-body">
                     <p>@T.ConfirmDismissBuiltInProgramQuestion</p>
                     @if (_dismissBuiltInFailed)
@@ -140,8 +141,8 @@
                     }
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn-secondary" @onclick="CancelDismissBuiltInProgram">@T.ConfirmDeleteProgramCancel</button>
-                    <button type="button" class="btn-danger" @onclick="ConfirmDismissBuiltInProgram">@T.ConfirmDeleteProgramYes</button>
+                    <button type="button" class="btn-secondary" @ref="_dismissCancelButton" @onclick="CancelDismissBuiltInProgram">@T.ConfirmDeleteProgramCancel</button>
+                    <button type="button" class="btn-danger" @onclick="ConfirmDismissBuiltInProgram">@T.ConfirmDismissBuiltInProgramYes</button>
                 </div>
             </ModalDialog>
         }
@@ -558,6 +559,8 @@
     // api/settings/builtin-program/dismiss) - only offered once a real programme exists, see
     // the @if guard around DismissBuiltInProgramButton below.
     private bool _confirmingDismissBuiltIn;
+    // Cancel takes the initial focus of the dismiss dialog, so Enter right after it opens backs out.
+    private ElementReference _dismissCancelButton;
     private bool _dismissBuiltInFailed;
 
     /// <summary>The currently active (= selected in the switcher) programme; null while the list is loading.</summary>

@@ -176,6 +176,7 @@
   "ConfirmDeleteProgramYes": "Igen, törlés",
   "DismissBuiltInProgramButton": "Alapértelmezett program elrejtése",
   "ConfirmDismissBuiltInProgramQuestion": "Valóban véglegesen elrejti a beépített programot? Ezután nem jelenik meg a váltóban.",
+  "ConfirmDismissBuiltInProgramYes": "Igen, elrejtés",
   "DismissBuiltInProgramError": "Nem sikerült elrejteni – előbb hozzon létre saját programot.",
   "HomeAssistantHeading": "Home Assistant párosítás",
   "HomeAssistantDesc": "Generálj személyes, hosszú élettartamú API-kulcsot a Home Assistanthoz (és hasonló integrációkhoz). Soha nem cserélődik és nem jár le — addig érvényes, amíg itt újat nem generálsz vagy vissza nem vonod. Kezeld úgy, mint egy jelszót.",

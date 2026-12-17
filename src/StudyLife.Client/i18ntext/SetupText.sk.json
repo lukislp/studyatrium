@@ -176,6 +176,7 @@
   "ConfirmDeleteProgramYes": "Áno, odstrániť",
   "DismissBuiltInProgramButton": "Skryť predvolený program",
   "ConfirmDismissBuiltInProgramQuestion": "Naozaj natrvalo skryť vstavaný program? V prepínači sa už nezobrazí.",
+  "ConfirmDismissBuiltInProgramYes": "Áno, skryť",
   "DismissBuiltInProgramError": "Nepodarilo sa skryť – najprv si vytvorte vlastný program.",
   "HomeAssistantHeading": "Spárovanie s Home Assistantom",
   "HomeAssistantDesc": "Vygenerujte si osobný, dlhodobo platný API kľúč pre Home Assistant (a podobné integrácie). Nikdy sa neobmieňa a nevyprší — platí, kým ho tu znova nevygenerujete alebo neodvoláte. Zaobchádzajte s ním ako s heslom.",

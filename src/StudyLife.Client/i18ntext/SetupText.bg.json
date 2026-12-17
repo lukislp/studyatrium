@@ -176,6 +176,7 @@
   "ConfirmDeleteProgramYes": "Да, изтрий",
   "DismissBuiltInProgramButton": "Скриване на стандартната програма",
   "ConfirmDismissBuiltInProgramQuestion": "Наистина ли да се скрие вградената програма завинаги? Няма да се появи отново в превключвателя.",
+  "ConfirmDismissBuiltInProgramYes": "Да, скрий",
   "DismissBuiltInProgramError": "Не можа да се скрие – първо добавете собствена програма.",
   "HomeAssistantHeading": "Сдвояване с Home Assistant",
   "HomeAssistantDesc": "Генерирайте личен, дълготраен API ключ за Home Assistant (и подобни интеграции). Той никога не се сменя автоматично и не изтича — важи, докато не генерирате нов или не го отмените тук. Отнасяйте се с него като с парола.",
