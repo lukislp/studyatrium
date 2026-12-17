@@ -287,7 +287,7 @@ https://github.com/user-attachments/assets/bf74e506-8362-4a4b-8779-dfb731015ce5
 - Set a course tag (free text, e.g. "exam soon") per course
 - Course resources: a list of links (lecture notes, scripts, videos) per course
 - Choose a preferred motivation profile
-- Switch between the built-in study program (a real degree program shipped as example content) and your own custom ones (create, mark complete, delete); once you have a program of your own, the built-in one can be hidden from the switcher for good
+- Switch between the built-in study program (a real degree program shipped as example content) and your own custom ones (create, edit, mark complete, delete). Editing a custom program covers its name, elective groups and ECTS quotas, and every course (name, code, colour, icon, ECTS, semester, group, topics); if the program was changed on another device in the meantime, the editor says so and offers to load the current state instead of overwriting it; once you have a program of your own, the built-in one can be hidden from the switcher for good
 - Calendar subscription URL for copying
 - Weekly and monthly study goals, a desired graduation date, and custom timer modes
 - Reminder thresholds (session lead time, course goal lead time, inactivity threshold) individually adjustable, plus on/off toggles for every optional nudge

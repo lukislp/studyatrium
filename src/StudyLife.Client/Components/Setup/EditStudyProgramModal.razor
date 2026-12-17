@@ -1,0 +1,175 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Models
+@using StudyLife.Client.Services
+@using StudyLife.Shared
+@inject HttpClient Http
+@inject AppStateService State
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* Modal for editing the structure of a custom study programme: loads it from GET
+   api/studyprograms/{id}/structure into a StudyProgramDraft, lets the user change it in the
+   StudyProgramEditor and sends it back as ONE PUT carrying the version it was loaded at
+   (StudyProgramEditService). If the programme was changed elsewhere in the meantime the server
+   answers 409; the dialog then says so and offers to load the current state - it never writes over
+   the other change. The parent renders the component only while it is open. *@
+
+<ModalDialog Open="true" Title="@T.ProgramEditModalTitle" OnClose="() => OnClose.InvokeAsync()" CloseOnBackdrop="false" Class="program-modal"
+             FocusKey="@_phase">
+    @if (_phase == Phase.Loading)
+    {
+        <div class="modal-body">
+            <SkeletonRegion>
+                <div class="sl-skeleton sl-skeleton-lg" aria-hidden="true"></div>
+            </SkeletonRegion>
+        </div>
+    }
+    else if (_phase == Phase.Failed || _draft == null)
+    {
+        <div class="modal-body">
+            <FormMessage Text="@T.ProgramLoadFailed" />
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" @onclick="() => OnClose.InvokeAsync()">@T.ProgramCancelButton</button>
+            <button type="button" class="btn-primary" autofocus @onclick="LoadAsync">@T.ProgramReloadButton</button>
+        </div>
+    }
+    else
+    {
+        <StudyProgramEditor Draft="_draft" Issues="_issues" AutoFocusName="true" OnChanged="ClearIssues">
+            @if (_conflict)
+            {
+                @* Spoken at once (role=alert) and not only drawn: the save did not happen, and the way on is a choice. *@
+                <FormMessage Class="apm-error" Text="@T.ProgramConflictMessage" />
+                <button type="button" class="btn-secondary apm-reload" @ref="_reloadButton" @onclick="ReloadCurrentAsync">@T.ProgramReloadButton</button>
+            }
+            @if (_saveError)
+            {
+                <FormMessage Class="apm-error" Text="@T.ProgramErrorSaveFailed" />
+            }
+        </StudyProgramEditor>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" @onclick="() => OnClose.InvokeAsync()">@T.ProgramCancelButton</button>
+            <button type="button" class="btn-primary" disabled="@(_busy || _conflict)" @onclick="Save">@T.ProgramSaveButton</button>
+        </div>
+    }
+</ModalDialog>
+
+@code {
+    private enum Phase { Loading, Editing, Failed }
+
+    [Parameter, EditorRequired] public int ProgramId { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Fires after a successful save with the programme's new structure - the parent reloads its lists.</summary>
+    [Parameter] public EventCallback<StudyProgramStructureDto> OnSaved { get; set; }
+
+    private StudyProgramEditService? _service;
+    private StudyProgramDraft? _draft;
+    private DraftIssues? _issues;
+    private Phase _phase = Phase.Loading;
+    private bool _busy;
+    private bool _conflict;
+    // What the 409 answered with: the programme as it is now (null if that answer could not be read).
+    private StudyProgramStructureDto? _current;
+    private bool _saveError;
+    private bool _focusReload;
+    private ElementReference _reloadButton;
+
+    private I18nText.SetupText T = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.SetupText>(this);
+        _service = new StudyProgramEditService(Http, State);
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusReload)
+        {
+            _focusReload = false;
+            try { await _reloadButton.FocusAsync(); }
+            catch (InvalidOperationException) { /* not rendered */ }
+        }
+    }
+
+    private void ClearIssues() => _issues = null;
+
+    private async Task LoadAsync()
+    {
+        _phase = Phase.Loading;
+        var structure = await _service!.LoadAsync(ProgramId);
+        if (structure == null)
+        {
+            _phase = Phase.Failed;
+            return;
+        }
+        Adopt(structure);
+    }
+
+    private void Adopt(StudyProgramStructureDto structure)
+    {
+        _draft = StudyProgramDraft.FromStructure(structure);
+        _issues = null;
+        _conflict = false;
+        _current = null;
+        _saveError = false;
+        _phase = Phase.Editing;
+    }
+
+    private async Task Save()
+    {
+        if (_draft == null || _service == null) return;
+        _saveError = false;
+        var issues = _draft.Validate();
+        _issues = issues.Any ? issues : null;
+        if (issues.Any) return;
+
+        _busy = true;
+        try
+        {
+            var result = await _service.SaveAsync(ProgramId, _draft.ToUpdateRequest());
+            switch (result.Outcome)
+            {
+                case StudyProgramSaveOutcome.Saved:
+                    await OnSaved.InvokeAsync(result.Structure!);
+                    return;
+                case StudyProgramSaveOutcome.Conflict:
+                    _conflict = true;
+                    _current = result.Structure;
+                    _focusReload = true;
+                    break;
+                default:
+                    _saveError = true;
+                    break;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The user chose to drop their edits and start from what the programme is now.
+    private async Task ReloadCurrentAsync()
+    {
+        _busy = true;
+        try
+        {
+            var structure = _current ?? await _service!.LoadAsync(ProgramId);
+            if (structure == null)
+            {
+                _saveError = true;
+                return;
+            }
+            Adopt(structure);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

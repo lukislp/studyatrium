@@ -358,7 +358,7 @@ public class HeatmapAccessibilityTests : IDisposable
     [InlineData("Components/Calendar/PlannerProposalBlock.razor", "cs-ghost-confirm hit-area")]
     [InlineData("Components/Calendar/PlannerProposalBlock.razor", "cs-ghost-remove hit-area")]
     [InlineData("Components/Setup/SetupCourseCard.razor", "topic-pill clickable hit-area")]
-    [InlineData("Components/Setup/AddStudyProgramModal.razor", "apm-swatch hit-area")]
+    [InlineData("Components/Setup/StudyProgramCourseForm.razor", "apm-swatch hit-area")]
     [InlineData("Components/Stats/StatsHeatmapCard.razor", "heatmap-detail-close hit-area")]
     [InlineData("Components/Stats/StatsTimeHeatmapCard.razor", "heatmap-detail-close hit-area")]
     public void The_small_targets_carry_the_hit_area_class(string file, string classes)

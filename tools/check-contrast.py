@@ -57,15 +57,15 @@ TINT_ALPHA = 0.18
 RETIRED_HEX = ["#00b894", "#55efc4", "#fdcb6e", "#e17055", "#e74c3c", "#e6a23c", "#e1a93c", "#b02e21", "#e33"]
 NO_FALLBACK = re.compile(r"var\(\s*--(success|warning|danger|accent-text|on-accent|control-border|focus-ring|muted-text|disabled-text|on-wrapped|wrapped-scrim)\s*,")
 # The colour picker of a study programme offers a fixed palette of course colours: user data, not UI roles.
-DATA_COLOUR_FILES = {"AddStudyProgramModal.razor"}
+DATA_COLOUR_FILES = {"StudyProgramCourseForm.razor"}
 UNDEFINED_TOKENS = re.compile(r"var\(\s*--(fg|fg-muted|card-bg)\b")
 
 # Muted states use a colour token, never opacity: opacity lowers the contrast of everything inside.
 MUTED_SELECTOR = re.compile(r"\.(past|is-done|is-past|dimmed|locked|completed|setup-version|sr-recurring|wrapped-slide[\w-]*)\b")
 # Course colours that stand in for "any user-chosen colour": the extremes, saturated primaries and the
-# palette of the course colour picker (AddStudyProgramModal.razor).
+# palette of the course colour picker (StudyProgramCourseForm.razor).
 COURSE_EXTREMES = ["#000000", "#ffffff", "#808080", "#ffff00", "#00ffff", "#ff00ff", "#0000ff", "#ff0000", "#00ff00"]
-PALETTE_FILE = CLIENT_DIR / "Components/Setup/AddStudyProgramModal.razor"
+PALETTE_FILE = CLIENT_DIR / "Components/Setup/StudyProgramCourseForm.razor"
 WRAPPED_PAGE = CLIENT_DIR / "Pages/Wrapped.razor"
 STATS_CSS = CSS_DIR / "stats.css"
 

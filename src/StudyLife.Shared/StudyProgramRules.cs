@@ -36,7 +36,7 @@ public sealed record StudyProgramViolation(StudyProgramRuleError Error, string M
 /// <summary>
 /// The one definition of what a valid study-programme structure is (name, elective groups with
 /// quotas, courses with semester/ECTS/group), shared by the server (StudyProgramService) and the
-/// client form (AddStudyProgramModal) so the two can no longer drift apart. It validates the
+/// programme editor (StudyProgramDraft in the client) so the two can no longer drift apart. It validates the
 /// create-request shape and, through <see cref="IStudyProgramGroupShape"/> and
 /// <see cref="IStudyProgramCourseShape"/>, the edit-request shape, so creating and editing
 /// follow one rule; what an edit may additionally not do (leave a course out, point at an id

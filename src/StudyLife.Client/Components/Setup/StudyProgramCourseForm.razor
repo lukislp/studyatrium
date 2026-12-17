@@ -1,0 +1,209 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Models
+@using StudyLife.Shared
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The fields of one course of a study programme: name, code, ECTS, semester (when the course can
+   move), icon, colour, elective group and topics. It edits the CourseDraft it is given in place,
+   for the "add course" form of a semester and for editing a course that is already in the
+   programme alike (StudyProgramEditor), so the two cannot drift apart. Which rule a value breaks is
+   decided by StudyProgramRules; the Error parameter only says which text to show. *@
+
+@{
+    var nameError = Error == StudyProgramRuleError.CourseNameEmpty ? T.ProgramErrorCourseName : null;
+    var ectsError = Error == StudyProgramRuleError.CourseEctsInvalid ? T.ProgramErrorCourseEcts : null;
+}
+<div class="apm-course-form">
+    <div class="apm-course-form-row">
+        <input class="input" maxlength="@StudyProgramRules.MaxRequestNameLength" placeholder="@T.ProgramCourseNamePlaceholder" aria-label="@T.ProgramCourseNamePlaceholder"
+               aria-invalid="@(nameError != null ? "true" : null)" aria-describedby="@(nameError != null ? _nameErrorId : null)"
+               @ref="_nameInput" @bind="Course.Name" @bind:event="oninput" @bind:after="NotifyEditedAsync" />
+        <input class="input apm-input-code" maxlength="@StudyProgramRules.MaxCodeLength" placeholder="@T.ProgramCourseCodePlaceholder" aria-label="@T.ProgramCourseCodePlaceholder"
+               @bind="Course.Code" @bind:after="NotifyEditedAsync" />
+    </div>
+    @if (nameError != null)
+    {
+        <FormMessage Id="@_nameErrorId" Class="apm-error" Text="@nameError" />
+    }
+    <div class="apm-course-form-row">
+        <div class="field apm-input-ects">
+            <FormField Label="@T.ProgramCourseEctsLabel" LabelClass="" Error="@ectsError" Context="field">
+                <input class="input" type="number" min="1" max="60" @attributes="field.Attributes" @bind="Course.Ects" @bind:after="NotifyEditedAsync" />
+            </FormField>
+        </div>
+        @if (ShowSemester)
+        {
+            <div class="field apm-input-semester">
+                <FormField Label="@T.ProgramCourseSemesterLabel" LabelClass="" Context="field">
+                    <select class="select" @attributes="field.Attributes" value="@Course.Semester" @onchange="OnSemesterChange">
+                        @for (var s = 1; s <= SemesterCount; s++)
+                        {
+                            <option value="@s">@string.Format(T.SemesterLabel ?? "", s)</option>
+                        }
+                    </select>
+                </FormField>
+            </div>
+        }
+        @if (Groups.Count > 0)
+        {
+            <div class="field apm-input-group">
+                <FormField Label="@T.ProgramCourseGroupLabel" LabelClass="" Context="field">
+                    <select class="select" @attributes="field.Attributes" value="@(Course.Elective?.LocalId.ToString() ?? "")" @onchange="OnGroupChange">
+                        <option value="">@T.ProgramCourseNoGroupOption</option>
+                        @foreach (var group in Groups)
+                        {
+                            <option value="@group.LocalId">@group.Name</option>
+                        }
+                    </select>
+                </FormField>
+            </div>
+        }
+    </div>
+    <div class="apm-course-form-row">
+        <div class="field apm-icon-field">
+            <label>@T.ProgramCourseIconLabel</label>
+            <div class="apm-icon-picker" role="group" aria-label="@T.ProgramCourseIconLabel">
+                @foreach (var icon in IconPalette)
+                {
+                    var ic = icon;
+                    <ToggleButton Class="@("apm-icon-btn " + (Course.Icon == ic ? "selected" : ""))" Pressed="Course.Icon == ic"
+                                  title="@ic" OnClick="@(() => SetIconAsync(ic))">@ic</ToggleButton>
+                }
+            </div>
+        </div>
+        <div class="field apm-color-field">
+            <label>@T.ProgramCourseColorLabel</label>
+            <div class="apm-color-swatches" role="group" aria-label="@T.ProgramCourseColorLabel">
+                @foreach (var color in ColorPalette)
+                {
+                    var col = color;
+                    <ToggleButton Class="@("apm-swatch hit-area " + (Course.Color == col ? "selected" : ""))" Pressed="Course.Color == col"
+                                  style="@($"background:{col}")" aria-label="@string.Format(T.ProgramCourseColorOptionLabel, Array.IndexOf(ColorPalette, col) + 1)"
+                                  OnClick="@(() => SetColorAsync(col))" />
+                }
+            </div>
+        </div>
+    </div>
+    <div class="field apm-topics" role="group" aria-labelledby="@_topicsLabelId">
+        <label id="@_topicsLabelId">@T.ProgramTopicsLabel</label>
+        @if (Course.Topics.Count > 0)
+        {
+            <ul class="apm-topic-list">
+                @foreach (var topic in Course.Topics)
+                {
+                    var t = topic;
+                    <li class="apm-topic-row">
+                        <input class="input" maxlength="@StudyProgramRules.MaxNameLength" aria-label="@T.ProgramTopicNameLabel" @bind="t.Name" @bind:event="oninput" />
+                        <button type="button" class="cm-delete" aria-label="@string.Format(T.ProgramRemoveTopicLabel ?? "", t.Name)"
+                                @onclick="() => Course.RemoveTopic(t)">✕</button>
+                    </li>
+                }
+            </ul>
+        }
+        <div class="apm-topic-add">
+            <input class="input" maxlength="300" placeholder="@T.ProgramCourseTopicsPlaceholder" aria-label="@T.ProgramCourseTopicsPlaceholder"
+                   @bind="Course.PendingTopics" @bind:event="oninput" @onkeydown="OnTopicKeyDown" />
+            <button type="button" class="btn-secondary" disabled="@string.IsNullOrWhiteSpace(Course.PendingTopics)"
+                    @onclick="Course.CommitPendingTopics">@T.ProgramTopicAddButton</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private static int _nextId;
+
+    /// <summary>The course the fields edit, in place.</summary>
+    [Parameter, EditorRequired] public CourseDraft Course { get; set; } = new();
+
+    /// <summary>The elective groups the course can belong to.</summary>
+    [Parameter] public IReadOnlyList<GroupDraft> Groups { get; set; } = Array.Empty<GroupDraft>();
+
+    /// <summary>Offer a semester select (a course that is already in the programme can move; the add form
+    /// of a semester has its semester fixed).</summary>
+    [Parameter] public bool ShowSemester { get; set; }
+
+    [Parameter] public int SemesterCount { get; set; } = 1;
+
+    /// <summary>The rule the course breaks (from <see cref="DraftIssues"/>), for the message next to the field.</summary>
+    [Parameter] public StudyProgramRuleError? Error { get; set; }
+
+    /// <summary>The course was changed (name, colour, ...): whoever shows it elsewhere (the course row) renders again.</summary>
+    [Parameter] public EventCallback OnEdited { get; set; }
+
+    /// <summary>The course was moved to another semester (the editor then shows it there).</summary>
+    [Parameter] public EventCallback OnSemesterChanged { get; set; }
+
+    private readonly string _id = "apm-cf-" + Interlocked.Increment(ref _nextId);
+    private string _nameErrorId => _id + "-name-error";
+    private string _topicsLabelId => _id + "-topics";
+    private ElementReference _nameInput;
+    private I18nText.SetupText T = new();
+
+    // Same color palette used by the built-in catalog - keeps custom courses
+    // visually consistent with the rest of the app.
+    private static readonly string[] ColorPalette =
+    {
+        "#6C5CE7", "#A29BFE", "#0984E3", "#00CEC9", "#00B894", "#55EFC4",
+        "#FDCB6E", "#E17055", "#D63031", "#E84393", "#FD79A8",
+    };
+
+    // Curated emoji selection instead of free-text input - modeled after the icons used in
+    // the built-in CourseCatalog, extended with generic study-subject symbols. Covers the
+    // common subject areas (math/sciences, programming/tech, business,
+    // humanities/law, art, languages, health, engineering, miscellaneous).
+    private static readonly string[] IconPalette =
+    {
+        "📚", "📖", "✏", "🧮", "∫", "∑", "🔬", "🧪", "⚗", "🌍",
+        "🏛", "⚖", "💬", "🐍", "💾", "🖥", "🤖", "🔍", "🔒", "⚙",
+        "🔧", "🏗", "🚀", "📊", "📈", "💼", "🤝", "🎨", "🖌", "🎮",
+        "🧠", "🩺",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.SetupText>(this);
+    }
+
+    /// <summary>Puts the cursor in the course name (a form that was just opened or whose course just moved).</summary>
+    public async ValueTask FocusAsync()
+    {
+        try { await _nameInput.FocusAsync(); }
+        catch (InvalidOperationException) { /* not rendered (any more): nothing to focus */ }
+    }
+
+    private Task NotifyEditedAsync() => OnEdited.InvokeAsync();
+
+    private Task SetIconAsync(string icon)
+    {
+        Course.Icon = icon;
+        return NotifyEditedAsync();
+    }
+
+    private Task SetColorAsync(string color)
+    {
+        Course.Color = color;
+        return NotifyEditedAsync();
+    }
+
+    private Task OnGroupChange(ChangeEventArgs e)
+    {
+        Course.Elective = int.TryParse(e.Value?.ToString(), out var localId) ? Groups.FirstOrDefault(g => g.LocalId == localId) : null;
+        return NotifyEditedAsync();
+    }
+
+    private async Task OnSemesterChange(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var semester)) return;
+        Course.Semester = Math.Clamp(semester, StudyProgramRules.MinSemester, Math.Max(1, SemesterCount));
+        await OnSemesterChanged.InvokeAsync();
+    }
+
+    // Enter in the topic field adds what is typed (the field is not inside a form).
+    private void OnTopicKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") Course.CommitPendingTopics();
+    }
+}
