@@ -42,8 +42,8 @@ public class CourseResourceService(
         // has no CourseName/CourseColor of its own to derive - just the existence check against
         // the user's full course universe (see CourseResolver). No update path exists here (see
         // the interface doc comment), so there is no "unchanged CourseId" exemption to apply.
-        if (await courseResolver.ResolveAsync(dto.CourseId) == null)
-            return ServiceResult<CourseResourceDto>.Invalid(CourseValidationMessages.UnknownCourseId(dto.CourseId));
+        var resolved = await courseResolver.ResolveForNewLinkAsync(dto.CourseId);
+        if (resolved.Outcome != ServiceOutcome.Success) return ServiceResult<CourseResourceDto>.Invalid(resolved.Error!);
 
         var entity = new CourseResourceEntity
         {

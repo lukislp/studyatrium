@@ -146,7 +146,7 @@ public static class DashboardSummaryBuilder
     /// the page can already render this from its first two fetches - long before the session
     /// history that everything else needs has arrived.</summary>
     public static List<CourseDto> BuildCourseList(UserSettingsDto settings, IEnumerable<CourseDto> allCourses) =>
-        allCourses.Where(c => settings.SelectedCourseIds.Contains(c.Id)).ToList();
+        CourseCatalog.Creditable(allCourses).Where(c => settings.SelectedCourseIds.Contains(c.Id)).ToList();
 
     /// <summary>
     /// Active-programme scope: AllCourses is already limited to the active programme, so this id
@@ -667,9 +667,7 @@ public static class DashboardSummaryBuilder
         result.EctsEarned = CourseCatalog.CalcEctsEarned(allCourses, settings.CompletedCourseIds, input.GroupQuotas);
         result.EctsPercent = result.EctsTotal > 0 ? Math.Min(100.0, result.EctsEarned / (double)result.EctsTotal * 100) : 0;
 
-        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(goals
-            .Where(g => g.Grade.HasValue)
-            .Select(g => new StudyMetrics.GradedCourse(g.Grade!.Value, allCourses.FirstOrDefault(c => c.Id == g.CourseId)?.Ects ?? 5)));
+        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(StudyMetrics.GradedCourses(goals, allCourses));
         result.AverageGradeLabel = averageGrade.HasValue ? StudyMetrics.FormatGrade(averageGrade.Value) : "–";
 
         var topics = StudyMetrics.CalcTopicsProgress(allCourses, settings.SelectedCourseIds, goals);
@@ -719,7 +717,7 @@ public static class DashboardSummaryBuilder
             GraduationGoal = BuildGraduationGoal(input, forecast),
             MonthComparison = BuildMonthComparison(allTimeHistory, input.Today),
             BestRecords = BuildBestRecords(allTimeHistory, input.Today),
-            Achievements = BuildAchievements(settings, activeCourseIds, allTimeHistory, goals, sessions.LatestNote.NotesCount),
+            Achievements = BuildAchievements(settings, input.AllCourses, activeCourseIds, allTimeHistory, goals, sessions.LatestNote.NotesCount),
         };
     }
 
@@ -826,11 +824,12 @@ public static class DashboardSummaryBuilder
     /// active id set explicitly.
     /// </summary>
     private static DashboardAchievementsDto BuildAchievements(
-        UserSettingsDto settings, HashSet<int> activeCourseIds, List<StudySessionDto> allTimeHistory,
+        UserSettingsDto settings, IReadOnlyList<CourseDto> allCourses, HashSet<int> activeCourseIds, List<StudySessionDto> allTimeHistory,
         DashboardGoalsSummaryDto goals, int notesCount)
     {
+        // An archived course no longer counts as a completed course (study time and streaks stay).
         var inputs = AchievementCatalog.BuildInputs(
-            allTimeHistory, settings.CompletedCourseIds, activeCourseIds,
+            allTimeHistory, CourseCatalog.CreditableCompletedIds(allCourses, settings.CompletedCourseIds), activeCourseIds,
             settings.WeeklyGoalMinHours, goals.EctsTotal, goals.EctsEarned, notesCount, goals.ProgramsCompleted);
 
         var tiers = new List<DashboardAchievementTierDto>();

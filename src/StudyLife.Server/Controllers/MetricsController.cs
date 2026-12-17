@@ -123,9 +123,7 @@ public class MetricsController : ControllerBase
         var ectsTotal = CourseCatalog.CalcTotalEcts(catalog, groupQuotas);
         var ectsEarned = CourseCatalog.CalcEctsEarned(catalog, settings.CompletedCourseIds, groupQuotas);
 
-        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(goals
-            .Where(g => g.Grade.HasValue)
-            .Select(g => new StudyMetrics.GradedCourse(g.Grade!.Value, catalog.FirstOrDefault(c => c.Id == g.CourseId)?.Ects ?? 5)));
+        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(StudyMetrics.GradedCourses(goals, catalog));
 
         var forecast = StudyMetrics.CalcForecast(
             ectsTotal, ectsEarned, catalog, settings.WeeklyGoalMinHours, settings.WeeklyGoalMaxHours, scoped, asOf);
@@ -245,7 +243,7 @@ public class MetricsController : ControllerBase
         var ectsEarned = CourseCatalog.CalcEctsEarned(catalog, settings.CompletedCourseIds, groupQuotas);
 
         var inputs = AchievementCatalog.BuildInputs(
-            studiedHistory, settings.CompletedCourseIds, activeCourseIds,
+            studiedHistory, CourseCatalog.CreditableCompletedIds(catalog, settings.CompletedCourseIds), activeCourseIds,
             settings.WeeklyGoalMinHours, ectsTotal, ectsEarned, notesCount, programsCompleted);
 
         var tiers = new List<MetricsAchievementTierDto>();

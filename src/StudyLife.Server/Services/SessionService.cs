@@ -214,8 +214,9 @@ public class SessionService : ISessionService
         // CourseName/CourseColor are derived from it server-side - the client-supplied values
         // in dto are ignored from here on (still required to be non-empty above for backward
         // compatibility, but no longer trusted for their content).
-        var course = await _courseResolver.ResolveAsync(dto.CourseId);
-        if (course == null) return ServiceResult<StudySessionDto>.Invalid(CourseValidationMessages.UnknownCourseId(dto.CourseId));
+        var resolved = await _courseResolver.ResolveForNewLinkAsync(dto.CourseId);
+        if (resolved.Outcome != ServiceOutcome.Success) return ServiceResult<StudySessionDto>.Invalid(resolved.Error!);
+        var course = resolved.Value!;
 
         var overlap = await FindOverlapAsync(dto.StartTime, dto.EndTime, excludeId: null);
         if (overlap != null)
@@ -254,8 +255,9 @@ public class SessionService : ISessionService
         // which re-derives (and re-freezes) CourseName/CourseColor from the newly bound course.
         if (dto.CourseId != entity.CourseId)
         {
-            var course = await _courseResolver.ResolveAsync(dto.CourseId);
-            if (course == null) return ServiceResult<StudySessionDto>.Invalid(CourseValidationMessages.UnknownCourseId(dto.CourseId));
+            var resolved = await _courseResolver.ResolveForNewLinkAsync(dto.CourseId);
+            if (resolved.Outcome != ServiceOutcome.Success) return ServiceResult<StudySessionDto>.Invalid(resolved.Error!);
+            var course = resolved.Value!;
             entity.CourseId = dto.CourseId;
             entity.CourseName = course.Name;
             entity.CourseColor = course.Color;

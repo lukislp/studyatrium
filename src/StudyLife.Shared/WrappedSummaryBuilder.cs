@@ -111,7 +111,7 @@ public static class WrappedSummaryBuilder
         var totalHours = allTimeHistory.Sum(s => (s.EndTime - s.StartTime).TotalHours);
         var totalSessions = allTimeHistory.Count;
         var longestStreak = StudyMetrics.CalcLongestStreak(allTimeHistory.Select(s => s.StartTime));
-        var coursesCompleted = settings.CompletedCourseIds.Count(id => activeCourseIds.Contains(id));
+        var coursesCompleted = CourseCatalog.CreditableCompletedIds(allCourses, settings.CompletedCourseIds).Count;
 
         var ectsTotal = CourseCatalog.CalcTotalEcts(allCourses, input.GroupQuotas);
         var ectsEarned = CourseCatalog.CalcEctsEarned(allCourses, settings.CompletedCourseIds, input.GroupQuotas);

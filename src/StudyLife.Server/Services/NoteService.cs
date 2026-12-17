@@ -72,8 +72,8 @@ public class NoteService(
         // checked" contract as the CourseId re-validation on UpdateAsync below.
         if (dto.CourseId is { } courseId)
         {
-            var course = await courseResolver.ResolveAsync(courseId);
-            if (course == null) return ServiceResult<NoteDto>.Invalid(CourseValidationMessages.UnknownCourseId(courseId));
+            var resolved = await courseResolver.ResolveForNewLinkAsync(courseId);
+            if (resolved.Outcome != ServiceOutcome.Success) return ServiceResult<NoteDto>.Invalid(resolved.Error!);
         }
         if (dto.SessionId is { } sessionId)
         {
@@ -111,8 +111,8 @@ public class NoteService(
         // TO null (detaching) never needs validation either way.
         if (dto.CourseId != entity.CourseId && dto.CourseId is { } courseId)
         {
-            var course = await courseResolver.ResolveAsync(courseId);
-            if (course == null) return ServiceResult<NoteDto>.Invalid(CourseValidationMessages.UnknownCourseId(courseId));
+            var resolved = await courseResolver.ResolveForNewLinkAsync(courseId);
+            if (resolved.Outcome != ServiceOutcome.Success) return ServiceResult<NoteDto>.Invalid(resolved.Error!);
         }
         if (dto.SessionId != entity.SessionId && dto.SessionId is { } sessionId)
         {

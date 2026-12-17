@@ -64,6 +64,14 @@ public static class WebhookEventTypes
     /// programme was edited and its Version bumped; payload: id, name, version.</summary>
     public const string StudyProgramUpdated = "study_program.updated";
 
+    /// <summary>StudyProgramCourseService: a course of a programme was archived / restored / deleted
+    /// with all its data. Payload: programId, courseId (CourseDto.Id), name, version (the programme's
+    /// new structure version); the delete adds removedItems (the rows that went with the course).
+    /// Only a real change publishes: archiving an archived course is a no-op.</summary>
+    public const string StudyProgramCourseArchived = "study_program.course_archived";
+    public const string StudyProgramCourseRestored = "study_program.course_restored";
+    public const string StudyProgramCourseDeleted = "study_program.course_deleted";
+
     /// <summary>ExamPlanService.GenerateAsync bulk-inserts StudySessionEntity rows
     /// directly (not through SessionsController), so none of those individually fire
     /// SessionCreated - this single summary event is the only webhook signal for the whole

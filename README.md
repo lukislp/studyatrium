@@ -87,7 +87,7 @@ flowchart LR
     Worker -- "shared secret\n(capture enrichment)" --> StudyLifeAI
     API -- "GET /metrics, OTLP" --> Telemetry
     Worker -- "GET /metrics, OTLP" --> Telemetry
-    API -- "shared secret\n(publishes 22 event types)" --> Webhooks
+    API -- "shared secret\n(publishes 25 event types)" --> Webhooks
     Webhooks -- "signed webhooks (outbound)" --> Telegram
     API -- "shared secret\n(registers portal key)" --> Developers
     Developers -- "X-Api-Key\n(fixed slot: registrations only)" --> API
@@ -287,7 +287,7 @@ https://github.com/user-attachments/assets/bf74e506-8362-4a4b-8779-dfb731015ce5
 - Set a course tag (free text, e.g. "exam soon") per course
 - Course resources: a list of links (lecture notes, scripts, videos) per course
 - Choose a preferred motivation profile
-- Switch between the built-in study program (a real degree program shipped as example content) and your own custom ones (create, edit, mark complete, delete). Editing a custom program covers its name, elective groups and ECTS quotas, and every course (name, code, colour, icon, ECTS, semester, group, topics); if the program was changed on another device in the meantime, the editor says so and offers to load the current state instead of overwriting it; once you have a program of your own, the built-in one can be hidden from the switcher for good
+- Switch between the built-in study program (a real degree program shipped as example content) and your own custom ones (create, edit, mark complete, delete). Editing a custom program covers its name, elective groups and ECTS quotas, and every course (name, code, colour, icon, ECTS, semester, group, topics); if the program was changed on another device in the meantime, the editor says so and offers to load the current state instead of overwriting it; a saved course can be archived (it keeps its sessions, notes and study time, but no longer counts for ECTS, the forecast or the grade average and takes no new sessions, goals, notes, templates or resources until it is restored from the editor's "Archived courses" list) or deleted (a dialog first shows how many sessions, notes, goals, templates and resources go with it, and offers archiving instead); once you have a program of your own, the built-in one can be hidden from the switcher for good
 - Calendar subscription URL for copying
 - Weekly and monthly study goals, a desired graduation date, and custom timer modes
 - Reminder thresholds (session lead time, course goal lead time, inactivity threshold) individually adjustable, plus on/off toggles for every optional nudge
@@ -571,7 +571,7 @@ Beyond the first-party integrations above, StudyAtrium has a generic, data-drive
 
 ## Webhooks
 
-[studyatrium-webhooks](https://github.com/lukislp/studyatrium-webhooks) delivers signed HTTP callbacks (`X-StudyLife-Webhook-Signature`, HMAC-SHA256 over the raw body) to your own automations (Zapier, n8n, Discord, and similar) or to add-ons such as studylife-telegram. Unlike the add-ons above it's an outbound event pipe rather than something that reads study data: StudyAtrium's backend publishes 22 event types (`Services/WebhookEventTypes.cs` - timer started/ended, session created/completed/deleted, new record, note created/updated/deleted, course goal created/updated/completed/deleted, course resource and session template created/deleted, study program created/updated/completed/deleted, plan generated) to the service with a shared secret, and the service fans them out to every matching subscription. Subscriptions are created, listed, and deleted from the Setup page; alternatively, one or more independently-named `webhooks` API keys let an external program manage its own subscriptions through `api/webhooks` - and nothing else. Private, loopback, and cluster-internal target URLs are rejected before they are ever registered.
+[studyatrium-webhooks](https://github.com/lukislp/studyatrium-webhooks) delivers signed HTTP callbacks (`X-StudyLife-Webhook-Signature`, HMAC-SHA256 over the raw body) to your own automations (Zapier, n8n, Discord, and similar) or to add-ons such as studylife-telegram. Unlike the add-ons above it's an outbound event pipe rather than something that reads study data: StudyAtrium's backend publishes 25 event types (`Services/WebhookEventTypes.cs` - timer started/ended, session created/completed/deleted, new record, note created/updated/deleted, course goal created/updated/completed/deleted, course resource and session template created/deleted, study program created/updated/completed/deleted, study program course archived/restored/deleted, plan generated) to the service with a shared secret, and the service fans them out to every matching subscription. Subscriptions are created, listed, and deleted from the Setup page; alternatively, one or more independently-named `webhooks` API keys let an external program manage its own subscriptions through `api/webhooks` - and nothing else. Private, loopback, and cluster-internal target URLs are rejected before they are ever registered.
 
 ## Home Assistant Integration
 

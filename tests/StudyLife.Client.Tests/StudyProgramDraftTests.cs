@@ -25,7 +25,7 @@ public class StudyProgramDraftTests
     };
 
     [Fact]
-    public void LoadingAStructure_KeepsIds_AndLeavesArchivedCoursesOut()
+    public void LoadingAStructure_KeepsIds_AndListsArchivedCoursesApart()
     {
         var draft = StudyProgramDraft.FromStructure(Structure());
 
@@ -33,6 +33,7 @@ public class StudyProgramDraftTests
         Assert.Equal(4, draft.Version);
         Assert.Equal(["Analysis", "Option"], draft.Courses.Select(c => c.Name));
         Assert.Equal(1, draft.ArchivedCourseCount);
+        Assert.Equal(["Old"], draft.ArchivedCourses.Select(c => c.Name));
         Assert.Equal(3, draft.SemesterCount); // an empty semester 2 shows while editing
         Assert.All(draft.Courses, c => Assert.True(c.IsSaved));
         Assert.Same(draft.Groups[0], draft.Courses[1].Elective);
@@ -218,5 +219,101 @@ public class StudyProgramDraftTests
         var course = Assert.Single(request.Courses);
         Assert.Equal(("A", "c1", 60), (course.Name, course.Code, course.Ects));
         Assert.Equal(["x", "y"], course.Topics);
+    }
+
+    private static StudyProgramStructureDto Next(Action<StudyProgramStructureDto> change)
+    {
+        var next = Structure();
+        next.Version = 5;
+        change(next);
+        return next;
+    }
+
+    [Fact]
+    public void Apply_AnArchivedCourse_LeavesTheEditableList_AndKeepsOtherUnsavedEdits()
+    {
+        var draft = StudyProgramDraft.FromStructure(Structure());
+        draft.Name = "Renamed, not saved";
+        draft.Courses[1].Name = "Option, edited";
+
+        var applied = draft.Apply(Next(s => s.Courses[0].ArchivedAt = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc)));
+
+        Assert.True(applied);
+        Assert.Equal(5, draft.Version);
+        Assert.Equal(["Option, edited"], draft.Courses.Select(c => c.Name));
+        Assert.Equal("Renamed, not saved", draft.Name);
+        Assert.Equal(["Analysis", "Old"], draft.ArchivedCourses.Select(c => c.Name));
+        Assert.Equal(5, draft.ToUpdateRequest().Version);
+    }
+
+    [Fact]
+    public void Apply_ARestoredCourse_ComesBackAsASavedCourse_InItsGroup()
+    {
+        var draft = StudyProgramDraft.FromStructure(Structure());
+        draft.Groups[0].Name = "Electives (renamed, not saved)";
+
+        draft.Apply(Next(s =>
+        {
+            s.Courses[2].ArchivedAt = null;
+            s.Courses[2].Group = "Wahl";
+            s.Courses[2].Semester = 5;
+        }));
+
+        var restored = draft.Courses.Single(c => c.Name == "Old");
+        Assert.True(restored.IsSaved);
+        Assert.Same(draft.Groups[0], restored.Elective); // found through the stored group id, not the unsaved name
+        Assert.Equal(5, draft.SemesterCount);
+        Assert.Empty(draft.ArchivedCourses);
+    }
+
+    [Fact]
+    public void Apply_ADeletedCourse_IsGone()
+    {
+        var draft = StudyProgramDraft.FromStructure(Structure());
+
+        draft.Apply(Next(s => s.Courses.RemoveAt(0)));
+
+        Assert.Equal(["Option"], draft.Courses.Select(c => c.Name));
+        Assert.Equal(1, draft.ArchivedCourseCount);
+    }
+
+    [Fact]
+    public void Apply_RefusesAVersionThatIsNotTheNextOne_AndChangesNothing()
+    {
+        var draft = StudyProgramDraft.FromStructure(Structure());
+        var elsewhere = Next(s => s.Courses.RemoveAt(0));
+        elsewhere.Version = 7; // also saved by someone else
+
+        Assert.False(draft.Apply(elsewhere));
+        Assert.Equal(4, draft.Version);
+        Assert.Equal(2, draft.Courses.Count);
+        Assert.False(StudyProgramDraft.ForNew().Apply(Next(_ => { })));
+    }
+
+    [Fact]
+    public void ADraftWithOnlyArchivedCourses_IsValid_ButOneWithNothingIsNot()
+    {
+        var onlyArchived = Structure();
+        onlyArchived.Courses.RemoveRange(0, 2);
+        var draft = StudyProgramDraft.FromStructure(onlyArchived);
+
+        Assert.False(draft.Validate().Any);
+        Assert.Empty(draft.ToUpdateRequest().Courses);
+
+        var nothing = StudyProgramDraft.FromStructure(new StudyProgramStructureDto { Id = 7, Name = "Empty", Version = 1 });
+        Assert.True(nothing.Validate().NoCourses);
+    }
+
+    [Fact]
+    public void CanRemoveSemester_StaysBlockedBySavedCourses_ArchivedOnesDoNotBlockIt()
+    {
+        var draft = StudyProgramDraft.FromStructure(Structure());
+
+        // Option (saved) sits in semester 3, so semesters 1-3 are all blocked; the archived course in 2 is not what blocks.
+        Assert.False(draft.CanRemoveSemester(2));
+        Assert.False(draft.CanRemoveSemester(3));
+        draft.Apply(Next(s => s.Courses.RemoveAt(1))); // Option deleted
+        Assert.False(draft.CanRemoveSemester(1)); // Analysis (saved, semester 1) still blocks 1
+        Assert.True(draft.CanRemoveSemester(3));
     }
 }

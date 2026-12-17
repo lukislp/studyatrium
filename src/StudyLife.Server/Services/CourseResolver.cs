@@ -47,6 +47,16 @@ public interface ICourseResolver
     Task<CourseDto?> ResolveAsync(int courseId);
 
     /// <summary>
+    /// The resolution every write path that creates a NEW link between a row and a course uses
+    /// (session, goal, template, resource, note, exam plan): <see cref="ResolveAsync"/> plus the
+    /// refusal of an ARCHIVED course. Invalid carries the stable text of
+    /// <see cref="CourseValidationMessages"/> (unknown id / archived course). Existing rows of an
+    /// archived course stay readable and editable (a PUT that keeps its CourseId never gets here);
+    /// only binding something new to it is refused.
+    /// </summary>
+    Task<ServiceResult<CourseDto>> ResolveForNewLinkAsync(int courseId);
+
+    /// <summary>
     /// Deliberate contrast with <see cref="ResolveAsync"/>: scoped to only the caller's currently
     /// ACTIVE study program (falling back to the built-in catalog if none is active), and with
     /// Topics/Group populated - narrower scope, wider payload, both on purpose. Used by the
@@ -89,7 +99,16 @@ public class CourseResolver : ICourseResolver
             Color = entity.Color,
             Icon = entity.Icon,
             Ects = entity.Ects,
+            ArchivedAt = entity.ArchivedAt,
         };
+    }
+
+    public async Task<ServiceResult<CourseDto>> ResolveForNewLinkAsync(int courseId)
+    {
+        var course = await ResolveAsync(courseId);
+        if (course == null) return ServiceResult<CourseDto>.Invalid(CourseValidationMessages.UnknownCourseId(courseId));
+        if (CourseCatalog.IsArchived(course)) return ServiceResult<CourseDto>.Invalid(CourseValidationMessages.ArchivedCourseId(courseId));
+        return ServiceResult<CourseDto>.Success(course);
     }
 
     public async Task<CourseDto?> ResolveInActiveProgramAsync(int courseId, UserSettingsEntity settings)
@@ -117,6 +136,11 @@ public class CourseResolver : ICourseResolver
 public static class CourseValidationMessages
 {
     public static string UnknownCourseId(int courseId) => $"CourseId {courseId} does not exist.";
+
+    /// <summary>A new session/goal/template/note/resource/plan must not bind to an archived course
+    /// (it keeps its history, but takes no new work); restore the course first.</summary>
+    public static string ArchivedCourseId(int courseId) =>
+        $"CourseId {courseId} belongs to an archived course; restore it first to add new items to it.";
 }
 
 /// <summary>Stable, user-facing error text for a SessionId that doesn't exist (or doesn't belong

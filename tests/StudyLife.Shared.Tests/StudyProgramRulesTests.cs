@@ -259,6 +259,48 @@ public class StudyProgramRulesTests
     }
 
     [Fact]
+    public void ArchivedCourses_CountTowardsTheAtLeastOneCourseRule()
+    {
+        // A programme whose courses are all archived has nothing active left, but is still a programme.
+        Assert.Null(StudyProgramRules.Validate("P", null, new List<CreateStudyProgramCourseDto>(), archivedCourseCount: 2));
+        Assert.Null(StudyProgramRules.ValidateContent(null, new List<CreateStudyProgramCourseDto>(), archivedCourseCount: 1));
+        Assert.Equal(StudyProgramRuleError.NoCourses,
+            StudyProgramRules.Validate("P", null, new List<CreateStudyProgramCourseDto>(), archivedCourseCount: 0)!.Error);
+    }
+
+    [Fact]
+    public void ArchivedCourses_CountTowardsTheCourseLimit()
+    {
+        var courses = Enumerable.Range(0, 299).Select(i => Course($"K{i}")).ToList();
+
+        Assert.Null(StudyProgramRules.Validate("P", null, courses, archivedCourseCount: 1));
+        Assert.Equal(StudyProgramRuleError.TooManyCourses,
+            StudyProgramRules.Validate("P", null, courses, archivedCourseCount: 2)!.Error);
+    }
+
+    [Fact]
+    public void AnEditMayRenameAProgrammeWhoseCoursesAreAllArchived()
+    {
+        var baseline = new StudyProgramBaseline(
+            new HashSet<int> { 1 },
+            new Dictionary<int, BaselineCourse>
+            {
+                [100001] = new("A", true, new HashSet<string>()),
+                [100002] = new("B", true, new HashSet<string>()),
+            });
+
+        Assert.Null(StudyProgramRules.ValidateUpdate(Edit(), baseline));
+    }
+
+    [Fact]
+    public void AnEditWithNoCoursesAtAll_IsStillRejected()
+    {
+        var baseline = new StudyProgramBaseline(new HashSet<int> { 1 }, new Dictionary<int, BaselineCourse>());
+
+        Assert.Equal(StudyProgramRuleError.NoCourses, StudyProgramRules.ValidateUpdate(Edit(), baseline)!.Error);
+    }
+
+    [Fact]
     public void ATopicRename_MustNameAnExistingTopicOfThatCourse()
     {
         var ok = Edit(Edited(100001, new StudyProgramTopicEditDto { Name = "New", PreviousName = "T1" }), Edited(100002));

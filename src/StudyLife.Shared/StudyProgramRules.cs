@@ -62,24 +62,33 @@ public static class StudyProgramRules
     public const string DefaultIcon = "\U0001F4DA"; // books
 
     /// <summary>Checks a whole structure; null = valid. Order of the checks is part of the
-    /// observable behaviour (the first violation wins).</summary>
+    /// observable behaviour (the first violation wins). <paramref name="archivedCourseCount"/>: the
+    /// archived courses the programme keeps that are not part of <paramref name="courses"/> (see
+    /// <see cref="ValidateContent"/>).</summary>
     public static StudyProgramViolation? Validate(
         string? name,
         IReadOnlyList<IStudyProgramGroupShape>? groups,
-        IReadOnlyList<IStudyProgramCourseShape>? courses)
+        IReadOnlyList<IStudyProgramCourseShape>? courses,
+        int archivedCourseCount = 0)
     {
-        return ValidateName(name) ?? ValidateContent(groups, courses);
+        return ValidateName(name) ?? ValidateContent(groups, courses, archivedCourseCount);
     }
 
     /// <summary>Everything except the name: course/group counts, the groups, the courses. A form
-    /// that shows the name error and the course error side by side asks for the two separately.</summary>
+    /// that shows the name error and the course error side by side asks for the two separately.
+    /// A programme needs at least one course, and an archived course is a course:
+    /// <paramref name="archivedCourseCount"/> is how many archived courses the programme keeps
+    /// outside of <paramref name="courses"/> (an edit may leave them out), so a programme whose
+    /// courses are all archived can still be renamed and edited. They count towards
+    /// <see cref="MaxCourses"/> as well - they are stored rows like any other.</summary>
     public static StudyProgramViolation? ValidateContent(
         IReadOnlyList<IStudyProgramGroupShape>? groups,
-        IReadOnlyList<IStudyProgramCourseShape>? courses)
+        IReadOnlyList<IStudyProgramCourseShape>? courses,
+        int archivedCourseCount = 0)
     {
-        if (courses == null || courses.Count == 0)
+        if (courses == null || courses.Count + archivedCourseCount == 0)
             return new(StudyProgramRuleError.NoCourses, "At least one course is required.");
-        if (courses.Count > MaxCourses)
+        if (courses.Count + archivedCourseCount > MaxCourses)
             return new(StudyProgramRuleError.TooManyCourses, $"At most {MaxCourses} courses per study program.");
         groups ??= Array.Empty<IStudyProgramGroupShape>();
         if (groups.Count > MaxGroups)
@@ -147,8 +156,13 @@ public static class StudyProgramRules
     /// <summary>Validates an edit request as a whole: the structure rules above plus the
     /// edit-only ones against what the programme currently holds. Check <see cref="ValidateVersion"/>
     /// and the version match first (a stale edit is a conflict, not a validation error).</summary>
-    public static StudyProgramViolation? ValidateUpdate(UpdateStudyProgramRequestDto request, StudyProgramBaseline baseline) =>
-        Validate(request.Name, request.Groups, request.Courses) ?? ValidateEdit(request, baseline);
+    public static StudyProgramViolation? ValidateUpdate(UpdateStudyProgramRequestDto request, StudyProgramBaseline baseline)
+    {
+        // Archived courses the request leaves out stay in the programme and count as its courses.
+        var listed = request.Courses.Where(c => c.Id.HasValue).Select(c => c.Id!.Value).ToHashSet();
+        var archivedLeftOut = baseline.Courses.Count(c => c.Value.Archived && !listed.Contains(c.Key));
+        return Validate(request.Name, request.Groups, request.Courses, archivedLeftOut) ?? ValidateEdit(request, baseline);
+    }
 
     /// <summary>The rules that only exist because the programme already has rows: ids must belong
     /// to it and be used once, every active course must stay in the request (an edit never

@@ -76,7 +76,7 @@ public partial class BackgroundTaskService
         // here to avoid two extra queries this sub-task has no other use for).
         var inputs = AchievementCatalog.BuildInputs(
             studied.Select(s => new StudySessionDto { StartTime = s.StartTime, EndTime = s.EndTime, CourseId = s.CourseId }).ToList(),
-            completedIds, activeCourseIds, settings?.WeeklyGoalMinHours ?? 0, ectsTotal, ectsEarned,
+            CourseCatalog.CreditableCompletedIds(catalog, completedIds), activeCourseIds, settings?.WeeklyGoalMinHours ?? 0, ectsTotal, ectsEarned,
             notesCount: 0, programsCompleted: 0);
 
         // Thresholds come from AchievementCatalog (StudyLife.Shared) - the full tier sets, same as

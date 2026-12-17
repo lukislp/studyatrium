@@ -3,6 +3,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using StudyLife.Server.Data;
+using StudyLife.Shared;
 
 namespace StudyLife.Server.Services;
 
@@ -99,7 +100,8 @@ public partial class BackgroundTaskService
                     // rather than throw/400 like the interactive write paths - an unresolvable id
                     // is stored as null instead of aborting the whole enrichment.
                     var course = await new CourseResolver(db).ResolveAsync(result.CourseId.Value);
-                    if (course != null)
+                    // An archived course takes no new links either (the note stays unassigned).
+                    if (course != null && !CourseCatalog.IsArchived(course))
                         note.CourseId = result.CourseId;
                     else
                         _logger.LogWarning(
@@ -130,6 +132,8 @@ public partial class BackgroundTaskService
         var selectedCourseIds = await db.Settings
             .Select(s => s.SelectedCourseIds)
             .FirstOrDefaultAsync();
-        return CommaSeparatedIds.Parse(selectedCourseIds);
+        // The AI may only pick from courses that can still take new links: not an archived one.
+        var archived = await StudyProgramCatalog.LoadArchivedCourseIdsAsync(db);
+        return CommaSeparatedIds.Parse(selectedCourseIds).Where(id => !archived.Contains(id)).ToList();
     }
 }

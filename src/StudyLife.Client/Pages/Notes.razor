@@ -192,7 +192,8 @@ else
                         <FormField Label="@T.CourseLabel" Context="field">
                         <select @bind="_editCourseId" @attributes="field.Attributes" class="select">
                             <option value="0">@T.NoCourse</option>
-                            @foreach (var c in _courses)
+                            @* An archived course takes no new notes: it is offered only to the note that already belongs to it. *@
+                            @foreach (var c in _courses.Where(c => !CourseCatalog.IsArchived(c) || c.Id == _editCourseId))
                             {
                                 <option value="@c.Id">@c.Icon @c.Name</option>
                             }

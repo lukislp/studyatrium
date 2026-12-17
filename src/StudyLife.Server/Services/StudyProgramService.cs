@@ -342,36 +342,6 @@ public class StudyProgramService(
         return ServiceResult<StudyProgramStructureDto>.Success(await LoadStructureAsync(program));
     }
 
-    private async Task<StudyProgramStructureDto> LoadStructureAsync(StudyProgramEntity program)
-    {
-        var groups = await db.CourseGroups.AsNoTracking()
-            .Where(g => g.StudyProgramId == program.Id).OrderBy(g => g.Id).ToListAsync();
-        var courses = await db.CustomCourses.AsNoTracking()
-            .Where(c => c.StudyProgramId == program.Id).OrderBy(c => c.Semester).ThenBy(c => c.Id).ToListAsync();
-        var groupNames = groups.ToDictionary(g => g.Id, g => g.Name);
-        return new StudyProgramStructureDto
-        {
-            Id = program.Id,
-            Name = program.Name,
-            Version = program.Version,
-            Groups = groups.Select(g => new StudyProgramStructureGroupDto { Id = g.Id, Name = g.Name, EctsQuota = g.EctsQuota }).ToList(),
-            Courses = courses.Select(c =>
-            {
-                var dto = StudyProgramCatalog.ToCourseDto(c, groupNames);
-                return new StudyProgramStructureCourseDto
-                {
-                    Id = dto.Id,
-                    Semester = dto.Semester,
-                    Name = dto.Name,
-                    Code = dto.Code,
-                    Color = dto.Color,
-                    Icon = dto.Icon,
-                    Ects = dto.Ects,
-                    Group = dto.Group,
-                    Topics = dto.Topics,
-                    ArchivedAt = c.ArchivedAt,
-                };
-            }).ToList(),
-        };
-    }
+    private Task<StudyProgramStructureDto> LoadStructureAsync(StudyProgramEntity program) =>
+        StudyProgramCatalog.LoadStructureAsync(db, program);
 }

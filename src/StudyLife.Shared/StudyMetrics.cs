@@ -75,6 +75,34 @@ public static partial class StudyMetrics
     public readonly record struct GradedCourse(decimal Grade, int Ects);
 
     /// <summary>
+    /// The graded courses the average is built from: every goal with a grade whose course is not
+    /// archived (an archived course no longer counts towards the grade average, see
+    /// <see cref="CourseCatalog.Creditable"/>), weighted with the course's ECTS (5 for a goal whose
+    /// course is not in <paramref name="courses"/>, as before). The one place that decides which
+    /// grades the average sees - every caller of <see cref="CalcWeightedAverageGrade"/> starts here.
+    /// </summary>
+    public static List<GradedCourse> GradedCourses(IEnumerable<CourseGoalDto> goals, IEnumerable<CourseDto> courses)
+    {
+        var byId = new Dictionary<int, CourseDto>();
+        foreach (var course in courses) byId.TryAdd(course.Id, course);
+        var result = new List<GradedCourse>();
+        foreach (var goal in goals)
+        {
+            if (!goal.Grade.HasValue) continue;
+            if (byId.TryGetValue(goal.CourseId, out var course))
+            {
+                if (CourseCatalog.IsArchived(course)) continue;
+                result.Add(new GradedCourse(goal.Grade.Value, course.Ects));
+            }
+            else
+            {
+                result.Add(new GradedCourse(goal.Grade.Value, 5));
+            }
+        }
+        return result;
+    }
+
+    /// <summary>
     /// ECTS-weighted average grade (Grade × Ects / sum of Ects), falls back to the
     /// unweighted mean when the Ects sum is 0. Null for empty input.
     /// </summary>
@@ -183,7 +211,9 @@ public static partial class StudyMetrics
         if (remainingEcts <= 0)
             return new ForecastResult(false, ectsTotal > 0, null, 0, 0, 0);
 
-        var totalSemesters = allCourses.Count > 0 ? allCourses.Max(c => c.Semester) : 0;
+        // The semesters the remaining ECTS are spread over: those of the courses that still count.
+        var creditable = CourseCatalog.Creditable(allCourses).ToList();
+        var totalSemesters = creditable.Count > 0 ? creditable.Max(c => c.Semester) : 0;
         if (totalSemesters <= 0)
             return new ForecastResult(false, false, null, 0, 0, 0);
 

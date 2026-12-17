@@ -159,9 +159,13 @@ public partial class BackgroundTaskService
 
         var today = LocalNow.Date;
 
-        var goals = await db.CourseGoals
-            .Where(g => g.TargetDate != null && g.CompletedAt == null)
-            .ToListAsync();
+        // A goal of an archived course no longer reminds (the course is retired).
+        var archivedIds = await StudyProgramCatalog.LoadArchivedCourseIdsAsync(db);
+        var goals = (await db.CourseGoals
+                .Where(g => g.TargetDate != null && g.CompletedAt == null)
+                .ToListAsync())
+            .Where(g => !archivedIds.Contains(g.CourseId))
+            .ToList();
 
         if (!goals.Any()) return;
 
@@ -292,6 +296,8 @@ public partial class BackgroundTaskService
             .Select(v => v!.Value)
             .Distinct()
             .ToList();
+        // An archived course is retired: nothing to be reminded about.
+        courseIds.RemoveAll((await StudyProgramCatalog.LoadArchivedCourseIdsAsync(db)).Contains);
         if (!courseIds.Any()) return;
 
         var now = LocalNow;

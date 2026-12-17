@@ -165,7 +165,7 @@
         try
         {
             var courses = await coursesTask;
-            results.AddRange(courses
+            results.AddRange(CourseCatalog.Creditable(courses)
                 .Where(c => c.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
                     || c.Code.Contains(q, StringComparison.OrdinalIgnoreCase))
                 .Take(MaxPerGroup)

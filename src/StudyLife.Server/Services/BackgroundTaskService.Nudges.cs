@@ -189,7 +189,7 @@ public partial class BackgroundTaskService
             ? await StudyProgramCatalog.LoadCoursesAsync(db, programId)
             : CourseCatalog.AppliedAICourses;
 
-        var activeCourses = catalog.Where(c => activeIds.Contains(c.Id) && c.Topics.Count > 0).ToList();
+        var activeCourses = CourseCatalog.Creditable(catalog).Where(c => activeIds.Contains(c.Id) && c.Topics.Count > 0).ToList();
         if (activeCourses.Count == 0) return;
 
         var subscriptions = await getSubscriptions();
