@@ -43,7 +43,9 @@ public class StudyProgramVersionCacheTests
                     DetailFetches++;
                     return Json(new StudyProgramDetailDto
                     {
-                        Id = ProgramId, Name = "Mine", Version = ProgramVersion,
+                        Id = ProgramId,
+                        Name = "Mine",
+                        Version = ProgramVersion,
                         GroupEctsQuotas = new Dictionary<string, int> { ["Wahl"] = 10 },
                     });
                 });
