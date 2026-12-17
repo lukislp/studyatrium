@@ -113,7 +113,7 @@ public partial class Report
     {
         _goalsUnfilteredTask = State.GetJsonCachedAsync<List<CourseGoalDto>>("api/coursegoals");
         _historyTask = State.GetHistoryAsync(ReportSummaryBuilder.HistoryDays);
-        _programsTask = State.GetJsonCachedAsync<List<StudyProgramSummaryDto>>("api/studyprograms");
+        _programsTask = State.GetStudyProgramsAsync();
         _groupQuotasTask = State.GetActiveGroupQuotasAsync();
     }
 

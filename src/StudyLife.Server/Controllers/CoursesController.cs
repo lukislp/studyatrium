@@ -32,8 +32,13 @@ public class CoursesController : ControllerBase
     /// list of the previous program for up to an hour. Without a parameter (existing clients,
     /// Home Assistant) the active study program is resolved from settings.
     /// </param>
+    /// <param name="v">
+    /// The programme's structure version (StudyProgramSummaryDto.Version) as the client knows
+    /// it. Ignored by the server - it reads the current version itself - and only there to make
+    /// the URL, and with it the browser's hour-long cache entry, change when the programme does.
+    /// </param>
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<CourseDto>>> GetAll([FromQuery] int? program = null)
+    public async Task<ActionResult<IEnumerable<CourseDto>>> GetAll([FromQuery] int? program = null, [FromQuery] int? v = null)
     {
         int? programId;
         if (program.HasValue)
@@ -47,8 +52,16 @@ public class CoursesController : ControllerBase
         }
 
         // Unknown id (e.g. stale client state) → defensively fall back to the built-in catalog.
-        if (programId.HasValue && !await _db.StudyPrograms.AsNoTracking().AnyAsync(p => p.Id == programId.Value))
-            programId = null;
+        int version = 0;
+        if (programId.HasValue)
+        {
+            var programVersion = await _db.StudyPrograms.AsNoTracking()
+                .Where(p => p.Id == programId.Value)
+                .Select(p => (int?)p.Version)
+                .FirstOrDefaultAsync();
+            if (programVersion.HasValue) version = programVersion.Value;
+            else programId = null;
+        }
 
         if (programId == null)
         {
@@ -60,11 +73,13 @@ public class CoursesController : ControllerBase
                 clientMaxAge: TimeSpan.FromHours(1));
         }
 
-        // Custom study program: immutable after creation (no edit endpoint), so the same
-        // hourly max-age can be set here - the program-specific URL (?program=...) keeps the
+        // Custom study program: a programme can only change by bumping its Version (an edit
+        // endpoint arrives in a later change), so the cache key carries it and an edit can never
+        // be served from the old entry. The same version in the client's URL (?v=) does that for
+        // the browser's hour-long max-age, and the program-specific URL (?program=...) keeps the
         // browser caches of the different programs apart.
         var id = programId.Value;
-        return await _cache.GetOrSetAsync<IEnumerable<CourseDto>>(this, $"courses:program:{id}", TimeSpan.FromHours(1),
+        return await _cache.GetOrSetAsync<IEnumerable<CourseDto>>(this, $"courses:program:{id}:v{version}", TimeSpan.FromHours(1),
             async () => await StudyProgramCatalog.LoadCoursesAsync(_db, id),
             clientMaxAge: TimeSpan.FromHours(1));
     }

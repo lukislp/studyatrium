@@ -441,7 +441,7 @@ public class DtoContractSnapshotTests : IClassFixture<CustomWebApplicationFactor
     public async Task StudyProgramSummaryDto_PropertyNames_MatchExpectedContract()
     {
         // Mirrors StudyLife.Shared.Dtos.StudyProgramSummaryDto (src/StudyLife.Shared/Dtos.cs).
-        var expected = new HashSet<string> { "id", "name", "isBuiltIn", "isCompleted" };
+        var expected = new HashSet<string> { "id", "name", "isBuiltIn", "isCompleted", "version" };
 
         var request = new CreateStudyProgramRequestDto
         {

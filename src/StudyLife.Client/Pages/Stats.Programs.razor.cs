@@ -26,14 +26,14 @@ public partial class Stats
     /// </summary>
     private async Task<(List<StudyProgramSummaryDto> Programs, List<StatsProgramCatalogDto> Catalogs)> LoadProgramCatalogsAsync()
     {
-        var programs = await State.GetJsonCachedAsync<List<StudyProgramSummaryDto>>("api/studyprograms") ?? new();
+        var programs = await State.GetStudyProgramsAsync() ?? new();
         if (programs.Count < 2) return (programs, new List<StatsProgramCatalogDto>());
 
         var catalogs = await Task.WhenAll(programs.Select(async program =>
         {
-            // Same URL convention as AppStateService.GetCoursesAsync (?program= as
-            // cache buster, 0 = built-in catalog).
-            var coursesTask = State.GetJsonCachedAsync<List<CourseDto>>($"api/courses?program={program.Id ?? 0}");
+            // Same URL convention as AppStateService.GetCoursesAsync (?program= and the
+            // programme's version as cache busters, 0 = built-in catalog).
+            var coursesTask = State.GetJsonCachedAsync<List<CourseDto>>($"api/courses?program={program.Id ?? 0}&v={program.Version}");
             // The built-in programme has no DB row, so it has no detail endpoint either - the
             // builder uses the static CourseCatalog.GroupEctsQuotas for it.
             var detailTask = program.Id is int programId

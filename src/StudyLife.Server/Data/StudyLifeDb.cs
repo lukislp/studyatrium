@@ -1396,6 +1396,15 @@ public class StudyProgramEntity
     /// marked there with a checkmark.
     /// </summary>
     public bool IsCompleted { get; set; }
+    /// <summary>
+    /// Structure version of the programme (name, groups, quotas, courses): 0 when created, to be
+    /// incremented by exactly 1 by every successful structure edit (an edit endpoint arrives in a
+    /// later change). It is the cache key of the programme's course list
+    /// (CoursesController: courses:program:{id}:v{Version}) and the optimistic-concurrency
+    /// precondition of the edit, same app-incremented plain int pattern as
+    /// UserSettingsEntity.Version. The manual completion flag does not change it.
+    /// </summary>
+    public int Version { get; set; }
 }
 
 /// <summary>
@@ -1436,6 +1445,11 @@ public class CustomCourseEntity
     public int? CourseGroupId { get; set; }
     /// <summary>Comma-separated topic list (same convention as CourseGoalEntity.CompletedTopics).</summary>
     public string Topics { get; set; } = "";
+    /// <summary>
+    /// Set when a later edit retires the course instead of deleting it (so sessions/goals that
+    /// reference it keep their course). Null = active. Not interpreted anywhere yet.
+    /// </summary>
+    public DateTime? ArchivedAt { get; set; }
 }
 
 /// <summary>

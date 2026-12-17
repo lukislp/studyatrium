@@ -843,6 +843,7 @@
         if (overview?.StudyPrograms is { } bundledPrograms)
         {
             _programs = bundledPrograms;
+            State.ObserveStudyPrograms(_programs);
             // Keeps GetJsonCachedAsync's own offline fallback warm for other pages/navigations
             // that hit "api/studyprograms" directly, exactly as if this had been a normal
             // GetJsonCachedAsync call.
@@ -855,7 +856,7 @@
             // own fetch can't be started this early without touching its signature.
             try
             {
-                _programs = await State.GetJsonCachedAsync<List<StudyProgramSummaryDto>>("api/studyprograms") ?? new();
+                _programs = await State.GetStudyProgramsAsync() ?? new();
             }
             catch { /* offline: fallback below */ }
         }
@@ -908,7 +909,7 @@
     {
         try
         {
-            _programs = await State.GetJsonCachedAsync<List<StudyProgramSummaryDto>>("api/studyprograms") ?? new();
+            _programs = await State.GetStudyProgramsAsync() ?? new();
         }
         catch { /* offline: fallback below */ }
         // Defensive: the switcher needs at least the built-in programme.

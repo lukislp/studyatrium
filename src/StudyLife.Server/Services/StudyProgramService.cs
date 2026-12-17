@@ -47,7 +47,7 @@ public class StudyProgramService(
             result.Add(new() { Id = null, Name = CourseCatalog.BuiltInProgramName, IsBuiltIn = true });
         var custom = await db.StudyPrograms.AsNoTracking()
             .OrderBy(p => p.CreatedAt)
-            .Select(p => new StudyProgramSummaryDto { Id = p.Id, Name = p.Name, IsBuiltIn = false, IsCompleted = p.IsCompleted })
+            .Select(p => new StudyProgramSummaryDto { Id = p.Id, Name = p.Name, IsBuiltIn = false, IsCompleted = p.IsCompleted, Version = p.Version })
             .ToListAsync();
         result.AddRange(custom);
         return result;
@@ -61,6 +61,7 @@ public class StudyProgramService(
         {
             Id = program.Id,
             Name = program.Name,
+            Version = program.Version,
             GroupEctsQuotas = await StudyProgramCatalog.LoadGroupQuotasAsync(db, id),
         });
     }
@@ -83,7 +84,7 @@ public class StudyProgramService(
                 new { id = program.Id, name = program.Name }, CancellationToken.None);
         }
         return ServiceResult<StudyProgramSummaryDto>.Success(
-            new StudyProgramSummaryDto { Id = program.Id, Name = program.Name, IsBuiltIn = false, IsCompleted = program.IsCompleted });
+            new StudyProgramSummaryDto { Id = program.Id, Name = program.Name, IsBuiltIn = false, IsCompleted = program.IsCompleted, Version = program.Version });
     }
 
     /// <summary>
@@ -161,42 +162,11 @@ public class StudyProgramService(
 
     public async Task<ServiceResult<StudyProgramSummaryDto>> CreateAsync(CreateStudyProgramRequestDto request)
     {
-        var name = request.Name?.Trim() ?? "";
-        if (name.Length == 0)
-            return ServiceResult<StudyProgramSummaryDto>.Invalid("Name must not be empty.");
-        if (name.Length > 100)
-            return ServiceResult<StudyProgramSummaryDto>.Invalid("Name must be at most 100 characters long.");
-        if (request.Courses == null || request.Courses.Count == 0)
-            return ServiceResult<StudyProgramSummaryDto>.Invalid("At least one course is required.");
-        if (request.Courses.Count > 300)
-            return ServiceResult<StudyProgramSummaryDto>.Invalid("At most 300 courses per study program.");
+        if (StudyProgramRules.Validate(request.Name, request.Groups, request.Courses) is { } violation)
+            return ServiceResult<StudyProgramSummaryDto>.Invalid(violation.Message);
+
+        var name = StudyProgramRules.NormalizeName(request.Name);
         var groups = request.Groups ?? new List<CreateStudyProgramGroupDto>();
-        if (groups.Count > 50)
-            return ServiceResult<StudyProgramSummaryDto>.Invalid("At most 50 elective groups per study program.");
-
-        var groupNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var group in groups)
-        {
-            var groupName = group.Name?.Trim() ?? "";
-            if (groupName.Length is 0 or > 100)
-                return ServiceResult<StudyProgramSummaryDto>.Invalid("Every elective group needs a name (max. 100 characters).");
-            if (group.EctsQuota < 1)
-                return ServiceResult<StudyProgramSummaryDto>.Invalid("Every elective group's ECTS quota must be greater than 0.");
-            if (!groupNames.Add(groupName))
-                return ServiceResult<StudyProgramSummaryDto>.Invalid($"Elective group '{groupName}' is duplicated.");
-        }
-
-        foreach (var course in request.Courses)
-        {
-            if (string.IsNullOrWhiteSpace(course.Name))
-                return ServiceResult<StudyProgramSummaryDto>.Invalid("Every course needs a name.");
-            if (course.Ects < 1)
-                return ServiceResult<StudyProgramSummaryDto>.Invalid($"Course '{course.Name.Trim()}': ECTS must be greater than 0.");
-            if (course.Semester is < 1 or > 20)
-                return ServiceResult<StudyProgramSummaryDto>.Invalid($"Course '{course.Name.Trim()}': semester must be between 1 and 20.");
-            if (!string.IsNullOrWhiteSpace(course.Group) && !groupNames.Contains(course.Group.Trim()))
-                return ServiceResult<StudyProgramSummaryDto>.Invalid($"Course '{course.Name.Trim()}': elective group '{course.Group.Trim()}' is not defined.");
-        }
 
         // Program → groups → courses in one transaction, because the children's FK ids
         // are only known after the respective SaveChanges (codebase style: no navigation
@@ -221,17 +191,13 @@ public class StudyProgramService(
         {
             StudyProgramId = program.Id,
             Semester = c.Semester,
-            Name = c.Name.Trim(),
-            Code = c.Code?.Trim() ?? "",
-            Color = string.IsNullOrWhiteSpace(c.Color) ? "#6C5CE7" : c.Color.Trim(),
-            Icon = string.IsNullOrWhiteSpace(c.Icon) ? "📚" : c.Icon.Trim(),
+            Name = StudyProgramRules.NormalizeName(c.Name),
+            Code = StudyProgramRules.NormalizeCode(c.Code),
+            Color = StudyProgramRules.NormalizeColor(c.Color),
+            Icon = StudyProgramRules.NormalizeIcon(c.Icon),
             Ects = c.Ects,
             CourseGroupId = string.IsNullOrWhiteSpace(c.Group) ? null : groupIdsByName[c.Group.Trim()],
-            // Comma-separated like CourseGoalEntity.CompletedTopics; the format can't carry
-            // commas within topic names by design, so filter them out here.
-            Topics = string.Join(",", c.Topics?
-                .Select(t => t.Trim().Replace(",", ""))
-                .Where(t => t.Length > 0) ?? Enumerable.Empty<string>()),
+            Topics = StudyProgramRules.NormalizeTopics(c.Topics),
         }));
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -239,6 +205,6 @@ public class StudyProgramService(
         _ = webhooks.PublishEventAsync(currentUser.AuthUserId, WebhookEventTypes.StudyProgramCreated,
             new { id = program.Id, name = program.Name }, CancellationToken.None);
         return ServiceResult<StudyProgramSummaryDto>.Success(
-            new StudyProgramSummaryDto { Id = program.Id, Name = program.Name, IsBuiltIn = false });
+            new StudyProgramSummaryDto { Id = program.Id, Name = program.Name, IsBuiltIn = false, Version = program.Version });
     }
 }
