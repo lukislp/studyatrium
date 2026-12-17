@@ -14,11 +14,15 @@
 
    The choice is per device, not per account (a phone and an iPad want different sizes), so it lives in
    localStorage next to the early script that applies it before the first paint (js/text-size.js), not in
-   the synced settings. All the work is the two functions of TextSizeInterop. *@
+   the synced settings. All the work is the two functions of TextSizeInterop.
+
+   The select is named with aria-label (the heading's text), not aria-labelledby: axe resolves an
+   aria-labelledby name only from a heading it counts as on screen, and on a phone this card sits below
+   the fold of the scrolling main area, so axe saw the select as named by its description only. *@
 <div class="setup-section">
     <SectionHeading Id="@HeadingId">@Label</SectionHeading>
     <p id="@DescId" class="ss-desc">@Desc</p>
-    <select class="select text-size-select" aria-labelledby="@HeadingId" aria-describedby="@DescId"
+    <select class="select text-size-select" aria-label="@Label" aria-describedby="@DescId"
             value="@TextSizes.ToKey(_size)" @onchange="OnChanged">
         @foreach (var size in TextSizes.All)
         {

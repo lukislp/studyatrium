@@ -249,7 +249,8 @@ public class SetupTextSizeCardTests : BunitContext
         var cut = RenderCard();
 
         var select = cut.Find("select");
-        Assert.Equal("text-size-heading", select.GetAttribute("aria-labelledby"));
+        // Named by aria-label with the heading's text (see the card's comment on why not aria-labelledby).
+        Assert.Equal("Text size", select.GetAttribute("aria-label"));
         Assert.Equal("text-size-desc", select.GetAttribute("aria-describedby"));
         Assert.Equal("Text size", cut.Find("#text-size-heading").TextContent);
         Assert.Equal(["system", "s", "m", "l", "xl", "xxl"], cut.FindAll("option").Select(o => o.GetAttribute("value")!).ToArray());
