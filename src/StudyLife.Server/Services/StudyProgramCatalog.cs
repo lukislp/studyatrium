@@ -47,7 +47,7 @@ public static class StudyProgramCatalog
             Icon = c.Icon,
             Ects = c.Ects,
             Group = c.CourseGroupId.HasValue && groupNames.TryGetValue(c.CourseGroupId.Value, out var name) ? name : null,
-            Topics = c.Topics.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
+            Topics = StudyProgramRules.SplitTopics(c.Topics),
         }).ToList();
     }
 

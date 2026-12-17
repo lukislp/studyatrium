@@ -342,7 +342,7 @@ public partial class Index
             $"api/system/capabilities?nocache={DateTime.UtcNow.Ticks}", StudyLifeJson.Options);
         var goalsTask = State.GetJsonCachedAsync<List<CourseGoalDto>>("api/coursegoals");
         var groupQuotasTask = State.GetActiveGroupQuotasAsync();
-        var studyProgramsTask = State.GetJsonCachedAsync<List<StudyProgramSummaryDto>>("api/studyprograms");
+        var studyProgramsTask = State.GetStudyProgramsAsync();
         var dueForHeavyRefresh = _lastHeavyFetchAt == DateTime.MinValue || DateTime.UtcNow - _lastHeavyFetchAt >= HeavyFetchThrottle;
         var heavyHistoryTask = refreshHeavyHistory && dueForHeavyRefresh
             ? State.GetHistoryAsync(DashboardSummaryBuilder.AchievementHistoryDays)

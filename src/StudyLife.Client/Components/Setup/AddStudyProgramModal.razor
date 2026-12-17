@@ -10,7 +10,9 @@
    name + elective groups (with ECTS quota, same semantics as CourseCatalog.GroupEctsQuotas)
    + courses per semester. Everything lives as local draft state and is only sent as
    ONE POST /api/studyprograms on submit. The shell is a ModalDialog, the content gets its own
-   .apm-* styles (setup.css). The parent renders the component only while it is open. *@
+   .apm-* styles (setup.css). The parent renders the component only while it is open.
+   What makes a programme valid is decided by StudyProgramRules (Shared), the same code the
+   server runs on the POST - this form only maps its outcome to its own texts. *@
 
 <ModalDialog Open="true" Title="@T.ProgramModalTitle" OnClose="() => OnClose.InvokeAsync()" CloseOnBackdrop="true" Class="program-modal">
     <div class="modal-body program-modal-body">
@@ -18,7 +20,7 @@
         <!-- Programme name -->
         <div class="field">
             <FormField Label="@T.ProgramNameLabel" LabelClass="" Error="@(_nameError ? T.ProgramErrorNameRequired : null)" Context="field">
-                <input class="input" maxlength="100" placeholder="@T.ProgramNamePlaceholder" @attributes="field.Attributes"
+                <input class="input" maxlength="@StudyProgramRules.MaxNameLength" placeholder="@T.ProgramNamePlaceholder" @attributes="field.Attributes"
                        @bind="_name" @bind:event="oninput" />
             </FormField>
         </div>
@@ -42,7 +44,7 @@
                 </div>
             }
             <div class="apm-add-group">
-                <input class="input" maxlength="100" placeholder="@T.ProgramGroupNamePlaceholder" aria-label="@T.ProgramGroupNamePlaceholder"
+                <input class="input" maxlength="@StudyProgramRules.MaxNameLength" placeholder="@T.ProgramGroupNamePlaceholder" aria-label="@T.ProgramGroupNamePlaceholder"
                        @bind="_newGroupName" @bind:event="oninput" />
                 <div class="field apm-quota-field">
                     <FormField Label="@T.ProgramGroupQuotaLabel" LabelClass="" Context="field">
@@ -215,8 +217,8 @@
     {
         public string Name = "";
         public string Code = "";
-        public string Color = "#6C5CE7";
-        public string Icon = "📚";
+        public string Color = StudyProgramRules.DefaultColor;
+        public string Icon = StudyProgramRules.DefaultIcon;
         public int Ects = 5;
         public string Group = "";
         public string Topics = "";
@@ -273,18 +275,16 @@
     private void AddGroup()
     {
         _groupError = null;
-        var name = _newGroupName.Trim();
-        if (name.Length == 0 || _newGroupQuota < 1)
+        var group = new CreateStudyProgramGroupDto { Name = _newGroupName, EctsQuota = _newGroupQuota };
+        var existing = new HashSet<string>(_groups.Select(g => g.Name), StringComparer.OrdinalIgnoreCase);
+        if (StudyProgramRules.ValidateGroup(group, existing) is { } violation)
         {
-            _groupError = T.ProgramErrorGroupInvalid ?? "";
+            _groupError = (violation.Error == StudyProgramRuleError.GroupDuplicate
+                ? T.ProgramErrorDuplicateGroup
+                : T.ProgramErrorGroupInvalid) ?? "";
             return;
         }
-        if (_groups.Any(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            _groupError = T.ProgramErrorDuplicateGroup ?? "";
-            return;
-        }
-        _groups.Add(new GroupDraft { Name = name, EctsQuota = Math.Clamp(_newGroupQuota, 1, 300) });
+        _groups.Add(new GroupDraft { Name = StudyProgramRules.NormalizeName(_newGroupName), EctsQuota = Math.Clamp(_newGroupQuota, 1, 300) });
         _newGroupName = "";
         _newGroupQuota = 10;
     }
@@ -310,14 +310,14 @@
     private void AddCourse(SemesterDraft sem)
     {
         var form = sem.Form;
-        var name = form.Name.Trim();
-        if (name.Length == 0) return;
+        var groupNames = new HashSet<string>(_groups.Select(g => g.Name), StringComparer.OrdinalIgnoreCase);
+        if (StudyProgramRules.ValidateCourse(ToRequestCourse(_semesters.IndexOf(sem) + 1, form), groupNames) != null) return;
         sem.Courses.Add(new CourseDraft
         {
-            Name = name,
-            Code = form.Code.Trim(),
+            Name = StudyProgramRules.NormalizeName(form.Name),
+            Code = StudyProgramRules.NormalizeCode(form.Code),
             Color = form.Color,
-            Icon = string.IsNullOrWhiteSpace(form.Icon) ? "📚" : form.Icon.Trim(),
+            Icon = StudyProgramRules.NormalizeIcon(form.Icon),
             Ects = Math.Clamp(form.Ects, 1, 60),
             Group = form.Group,
             Topics = form.Topics.Trim(),
@@ -330,33 +330,37 @@
 
     private void RemoveCourse(SemesterDraft sem, CourseDraft course) => sem.Courses.Remove(course);
 
+    private static CreateStudyProgramCourseDto ToRequestCourse(int semester, CourseDraft c) => new()
+    {
+        Semester = semester,
+        Name = c.Name,
+        Code = c.Code,
+        Color = c.Color,
+        Icon = c.Icon,
+        Ects = c.Ects,
+        Group = string.IsNullOrEmpty(c.Group) ? null : c.Group,
+        Topics = StudyProgramRules.SplitTopics(c.Topics),
+    };
+
     private async Task Submit()
     {
-        _nameError = string.IsNullOrWhiteSpace(_name);
-        _coursesError = TotalCourseCount == 0;
-        _submitError = false;
-        if (_nameError || _coursesError) return;
-
         var request = new CreateStudyProgramRequestDto
         {
-            Name = _name.Trim(),
+            Name = StudyProgramRules.NormalizeName(_name),
             Groups = _groups.Select(g => new CreateStudyProgramGroupDto { Name = g.Name, EctsQuota = g.EctsQuota }).ToList(),
             Courses = _semesters
-                .SelectMany((sem, index) => sem.Courses.Select(c => new CreateStudyProgramCourseDto
-                {
-                    Semester = index + 1,
-                    Name = c.Name,
-                    Code = c.Code,
-                    Color = c.Color,
-                    Icon = c.Icon,
-                    Ects = c.Ects,
-                    Group = string.IsNullOrEmpty(c.Group) ? null : c.Group,
-                    Topics = c.Topics
-                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                        .ToList(),
-                }))
+                .SelectMany((sem, index) => sem.Courses.Select(c => ToRequestCourse(index + 1, c)))
                 .ToList(),
         };
+
+        var nameViolation = StudyProgramRules.ValidateName(request.Name);
+        var contentViolation = StudyProgramRules.ValidateContent(request.Groups, request.Courses);
+        _nameError = nameViolation != null;
+        _coursesError = contentViolation?.Error == StudyProgramRuleError.NoCourses;
+        // Any other content violation cannot be produced by this form's inputs (they are
+        // clamped); if it ever is, the generic failure text is the honest answer.
+        _submitError = contentViolation != null && !_coursesError;
+        if (nameViolation != null || contentViolation != null) return;
 
         _busy = true;
         try

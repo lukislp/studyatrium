@@ -303,6 +303,13 @@ public class StudyProgramSummaryDto
     /// the switcher, just marked with a checkmark.
     /// </summary>
     public bool IsCompleted { get; set; }
+    /// <summary>
+    /// Structure version of the programme (0 when created, +1 per structure edit; 0 for the
+    /// built-in programme, which cannot change). Clients put it into the course-list URL
+    /// (GET /api/courses?program={id}&amp;v={Version}) and drop their cached course list and group
+    /// quotas when it differs from the one they cached.
+    /// </summary>
+    public int Version { get; set; }
 }
 
 /// <summary>
@@ -324,6 +331,8 @@ public class StudyProgramDetailDto
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
+    /// <summary>Structure version, see <see cref="StudyProgramSummaryDto.Version"/>.</summary>
+    public int Version { get; set; }
     /// <summary>Group name → maximum creditable ECTS (same semantics as CourseCatalog.GroupEctsQuotas).</summary>
     public Dictionary<string, int> GroupEctsQuotas { get; set; } = new();
 }
@@ -335,7 +344,7 @@ public class StudyProgramDetailDto
 /// </summary>
 public class CreateStudyProgramRequestDto
 {
-    [MaxLength(200)]
+    [MaxLength(StudyProgramRules.MaxRequestNameLength)]
     public string Name { get; set; } = "";
     public List<CreateStudyProgramGroupDto> Groups { get; set; } = new();
     public List<CreateStudyProgramCourseDto> Courses { get; set; } = new();
@@ -343,7 +352,7 @@ public class CreateStudyProgramRequestDto
 
 public class CreateStudyProgramGroupDto
 {
-    [MaxLength(200)]
+    [MaxLength(StudyProgramRules.MaxRequestNameLength)]
     public string Name { get; set; } = "";
     /// <summary>Maximum creditable ECTS of this group, no matter how many courses are completed.</summary>
     public int EctsQuota { get; set; }
@@ -352,13 +361,13 @@ public class CreateStudyProgramGroupDto
 public class CreateStudyProgramCourseDto
 {
     public int Semester { get; set; } = 1;
-    [MaxLength(200)]
+    [MaxLength(StudyProgramRules.MaxRequestNameLength)]
     public string Name { get; set; } = "";
-    [MaxLength(50)]
+    [MaxLength(StudyProgramRules.MaxCodeLength)]
     public string Code { get; set; } = "";
-    [MaxLength(32)]
-    public string Color { get; set; } = "#6C5CE7";
-    [MaxLength(50)]
+    [MaxLength(StudyProgramRules.MaxColorLength)]
+    public string Color { get; set; } = StudyProgramRules.DefaultColor;
+    [MaxLength(StudyProgramRules.MaxIconLength)]
     public string Icon { get; set; } = "📚";
     public int Ects { get; set; } = 5;
     /// <summary>Name of the elective group from Groups. Null/empty = mandatory module.</summary>
@@ -1735,6 +1744,8 @@ public class StudyProgramExportDto
     public string Name { get; set; } = "";
     public DateTime CreatedAt { get; set; }
     public bool IsCompleted { get; set; }
+    /// <summary>Structure version. Absent in files exported before programmes were versioned, which then read as 0.</summary>
+    public int Version { get; set; }
 }
 
 /// <summary>Export/import shape of an elective group row. StudyProgramId points at a
@@ -1768,6 +1779,8 @@ public class CustomCourseExportDto
     /// <summary>Comma-separated, same raw format as CustomCourseEntity.Topics (unlike
     /// CourseDto.Topics, which is already split into a List&lt;string&gt; for API clients).</summary>
     public string Topics { get; set; } = "";
+    /// <summary>Retirement time of the course, null = active. Absent in files exported before courses could be archived, which then read as null (active).</summary>
+    public DateTime? ArchivedAt { get; set; }
 }
 
 /// <summary>

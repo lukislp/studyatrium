@@ -93,6 +93,7 @@ public class BackupDataService(
                 Name = p.Name,
                 CreatedAt = p.CreatedAt,
                 IsCompleted = p.IsCompleted,
+                Version = p.Version,
             }).ToListAsync();
         var courseGroups = await db.CourseGroups.AsNoTracking()
             .Select(g => new CourseGroupExportDto
@@ -116,6 +117,7 @@ public class BackupDataService(
                 Ects = c.Ects,
                 CourseGroupId = c.CourseGroupId,
                 Topics = c.Topics,
+                ArchivedAt = c.ArchivedAt,
             }).ToListAsync();
         var sessionTemplates = await db.SessionTemplates.AsNoTracking()
             .OrderBy(t => t.Name)
@@ -238,6 +240,9 @@ public class BackupDataService(
                 Name = dto.Name,
                 CreatedAt = dto.CreatedAt,
                 IsCompleted = dto.IsCompleted,
+                // Files from before versioning carry no Version and read as 0. A negative one can
+                // only come from a hand-edited file.
+                Version = Math.Max(dto.Version, 0),
             }))
             .ToList();
         await InsertInBatchesAsync(programRows, r => r.Entity, r => programIdMap[r.Id] = r.Entity.Id);
@@ -282,6 +287,7 @@ public class BackupDataService(
                 Ects = dto.Ects,
                 CourseGroupId = newGroupId,
                 Topics = dto.Topics,
+                ArchivedAt = dto.ArchivedAt,
             };
             customCourseRows.Add((dto.Id, entity));
         }

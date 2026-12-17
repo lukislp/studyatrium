@@ -200,7 +200,7 @@ public partial class Wrapped
         // the original BuildAchievementCountAsync.
         var groupQuotasTask = State.GetActiveGroupQuotasAsync();
         var notesTask = State.GetJsonCachedAsync<List<NoteDto>>("api/notes");
-        var studyProgramsTask = State.GetJsonCachedAsync<List<StudyProgramSummaryDto>>("api/studyprograms");
+        var studyProgramsTask = State.GetStudyProgramsAsync();
 
         input.AllTimeHistory = await allTimeHistoryTask ?? new();
         input.GroupQuotas = await groupQuotasTask;

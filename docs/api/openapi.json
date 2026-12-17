@@ -2747,6 +2747,18 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -7536,6 +7548,13 @@
           },
           "topics": {
             "type": "string"
+          },
+          "archivedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -13062,6 +13081,7 @@
         "required": [
           "id",
           "name",
+          "version",
           "groupEctsQuotas"
         ],
         "type": "object",
@@ -13076,6 +13096,14 @@
           },
           "name": {
             "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "groupEctsQuotas": {
             "type": "object",
@@ -13095,7 +13123,8 @@
           "id",
           "name",
           "createdAt",
-          "isCompleted"
+          "isCompleted",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -13116,6 +13145,14 @@
           },
           "isCompleted": {
             "type": "boolean"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -13123,7 +13160,8 @@
         "required": [
           "name",
           "isBuiltIn",
-          "isCompleted"
+          "isCompleted",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -13144,6 +13182,14 @@
           },
           "isCompleted": {
             "type": "boolean"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

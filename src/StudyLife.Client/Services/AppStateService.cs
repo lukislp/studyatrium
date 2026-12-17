@@ -39,8 +39,15 @@ public class AppStateService : IAsyncDisposable
     private List<CourseDto>? _coursesCache;
     /// <summary>Program id that _coursesCache is valid for (null = built-in program).</summary>
     private int? _coursesCacheProgramId;
+    /// <summary>Programme structure version that _coursesCache was loaded for.</summary>
+    private int _coursesCacheVersion;
     private Dictionary<string, int>? _groupQuotasCache;
     private int? _groupQuotasCacheProgramId;
+    /// <summary>Programme structure version that _groupQuotasCache was loaded for.</summary>
+    private int _groupQuotasCacheVersion;
+    /// <summary>Latest structure version seen per custom programme id (summary list or detail).
+    /// A cached course list/quota map is only used while it was loaded for this version.</summary>
+    private readonly Dictionary<int, int> _programVersions = new();
     private Timer? _refreshTimer;
 
     // ── Offline write queue ──────────────────────────────────────────────────
@@ -150,7 +157,8 @@ public class AppStateService : IAsyncDisposable
     /// pass without needing to know the full set of keys that happen to exist.</summary>
     private const string CacheKeyPrefix = "studylife-cache-";
 
-    private sealed record CachedCourses(int? ProgramId, List<CourseDto> Courses);
+    /// <summary>Version defaults to 0 so a cache entry written before programmes were versioned still reads.</summary>
+    private sealed record CachedCourses(int? ProgramId, List<CourseDto> Courses, int Version = 0);
 
     // ── Per-account cache namespace resolution (audit S7) ────────────────────────────────────
     // Memoized exactly like _settingsFetchInFlight further below: the FIRST cache-touching call
@@ -1517,8 +1525,9 @@ public class AppStateService : IAsyncDisposable
     /// <summary>
     /// Course list of the ACTIVE study program. Cached program-aware: if
     /// UserSettings.ActiveStudyProgramId changes (locally or via a poll from another device),
-    /// it's automatically reloaded on the next call. For custom study
-    /// programs the program id is sent as a query parameter - purely a
+    /// it's automatically reloaded on the next call - and likewise when the programme's
+    /// structure version changes (see <see cref="ObserveStudyPrograms"/>). For custom study
+    /// programs the program id and its version are sent as query parameters - purely a
     /// URL cache buster against /api/courses's hourly browser max-age.
     /// </summary>
     // In-flight dedup (audit S8), keyed by programId in addition to the usual task-memo pattern:
@@ -1527,55 +1536,67 @@ public class AppStateService : IAsyncDisposable
     // single request already on the wire, same bug as GetSessionsAsync below. Keyed by programId
     // because, unlike settings/sessions, courses aren't a single global resource: a program
     // switch mid-fetch must start its OWN fetch rather than piggyback on (and wrongly return)
-    // whatever the PREVIOUS program's still-in-flight request resolves to.
+    // whatever the PREVIOUS program's still-in-flight request resolves to. The version is part of
+    // the key for the same reason: a fetch started before an edit must not answer a caller that
+    // already knows the newer version.
     private Task<List<CourseDto>>? _coursesFetchInFlight;
     private int? _coursesFetchInFlightProgramId;
+    private int _coursesFetchInFlightVersion;
 
     public async Task<List<CourseDto>> GetCoursesAsync()
     {
         var settings = await GetSettingsAsync();
         var programId = settings.ActiveStudyProgramId;
-        if (_coursesCache != null && _coursesCacheProgramId == programId) return _coursesCache;
+        await EnsureProgramVersionKnownAsync(programId);
+        var version = KnownProgramVersion(programId);
+        if (_coursesCache != null && _coursesCacheProgramId == programId && _coursesCacheVersion == version)
+            return _coursesCache;
 
-        if (_coursesFetchInFlight != null && _coursesFetchInFlightProgramId == programId)
+        if (_coursesFetchInFlight != null && _coursesFetchInFlightProgramId == programId
+            && _coursesFetchInFlightVersion == version)
             return await _coursesFetchInFlight;
 
-        var task = FetchCoursesDedupedAsync(programId);
+        var task = FetchCoursesDedupedAsync(programId, version);
         _coursesFetchInFlight = task;
         _coursesFetchInFlightProgramId = programId;
+        _coursesFetchInFlightVersion = version;
         return await task;
     }
 
-    private async Task<List<CourseDto>> FetchCoursesDedupedAsync(int? programId)
+    private async Task<List<CourseDto>> FetchCoursesDedupedAsync(int? programId, int version)
     {
-        try { return await FetchCoursesFromServerAsync(programId); }
+        try { return await FetchCoursesFromServerAsync(programId, version); }
         finally
         {
             // Only clear if we're still the CURRENT in-flight entry for this programId - a
             // program switch that started its own fetch while this one was still running
             // already overwrote both fields, and clearing them here would wrongly make that
             // NEWER fetch look like nothing is in flight to a caller arriving right after.
-            if (_coursesFetchInFlightProgramId == programId) _coursesFetchInFlight = null;
+            if (_coursesFetchInFlightProgramId == programId && _coursesFetchInFlightVersion == version)
+                _coursesFetchInFlight = null;
         }
     }
 
-    private async Task<List<CourseDto>> FetchCoursesFromServerAsync(int? programId)
+    private async Task<List<CourseDto>> FetchCoursesFromServerAsync(int? programId, int version)
     {
         try
         {
-            var url = programId.HasValue ? $"api/courses?program={programId.Value}" : "api/courses";
+            var url = programId.HasValue ? $"api/courses?program={programId.Value}&v={version}" : "api/courses";
             var courses = await _http.GetFromJsonAsync<List<CourseDto>>(url);
             _coursesCache = courses ?? new List<CourseDto>();
+            _coursesCacheVersion = version;
             if (courses != null)
-                await StoreReadCacheAsync(ReadCacheKeyCourses, new CachedCourses(programId, courses));
+                await StoreReadCacheAsync(ReadCacheKeyCourses, new CachedCourses(programId, courses, version));
         }
         catch
         {
             // Offline cold start: only use it if the cache belongs to the active study program.
+            // It keeps the version it was stored with, so a newer known version still reloads
+            // it as soon as the network is back.
             var cached = await LoadReadCacheAsync<CachedCourses>(ReadCacheKeyCourses);
-            _coursesCache = cached is not null && cached.ProgramId == programId
-                ? cached.Courses
-                : new List<CourseDto>();
+            var usable = cached is not null && cached.ProgramId == programId;
+            _coursesCache = usable ? cached!.Courses : new List<CourseDto>();
+            _coursesCacheVersion = usable ? cached!.Version : version;
         }
         _coursesCacheProgramId = programId;
         return _coursesCache;
@@ -1586,7 +1607,7 @@ public class AppStateService : IAsyncDisposable
     /// program-aware CourseCatalog.CalcTotalEcts/CalcEctsEarned overloads.
     /// Built-in study program: the static CourseCatalog.GroupEctsQuotas without any
     /// network access; custom program: fetched once from GET /api/studyprograms/{id}
-    /// and cached per program. Fetch failure ⇒ empty dictionary (uncached),
+    /// and cached per program and structure version. Fetch failure ⇒ empty dictionary (uncached),
     /// which makes groups count as defensively full instead of not at all.
     /// </summary>
     public async Task<IReadOnlyDictionary<string, int>> GetActiveGroupQuotasAsync()
@@ -1594,19 +1615,62 @@ public class AppStateService : IAsyncDisposable
         var settings = await GetSettingsAsync();
         if (settings.ActiveStudyProgramId is not int programId)
             return CourseCatalog.GroupEctsQuotas;
-        if (_groupQuotasCache != null && _groupQuotasCacheProgramId == programId) return _groupQuotasCache;
+        if (_groupQuotasCache != null && _groupQuotasCacheProgramId == programId
+            && _groupQuotasCacheVersion == KnownProgramVersion(programId))
+            return _groupQuotasCache;
         try
         {
             var detail = await _http.GetFromJsonAsync<StudyProgramDetailDto>($"api/studyprograms/{programId}", StudyLifeJson.Options);
             if (detail == null) return new Dictionary<string, int>();
+            ObserveProgramVersion(programId, detail.Version);
             _groupQuotasCache = detail.GroupEctsQuotas;
             _groupQuotasCacheProgramId = programId;
+            _groupQuotasCacheVersion = detail.Version;
             return _groupQuotasCache;
         }
         catch
         {
             return new Dictionary<string, int>();
         }
+    }
+
+    // ── Programme structure versions ─────────────────────────────────────────────────────────
+    // A custom programme carries a Version that changes whenever its structure does. The client
+    // learns it from the programme list (and from the detail), keeps the latest per programme,
+    // and only trusts a cached course list / quota map that was loaded for that very version.
+
+    /// <summary>The programme list ("api/studyprograms"), read through the offline cache like every
+    /// other GetJsonCachedAsync call, and noting each programme's structure version on the way.
+    /// Every reader of the list goes through here so a changed version is seen wherever the user
+    /// happens to look first.</summary>
+    public async Task<List<StudyProgramSummaryDto>?> GetStudyProgramsAsync()
+    {
+        var programs = await GetJsonCachedAsync<List<StudyProgramSummaryDto>>("api/studyprograms");
+        ObserveStudyPrograms(programs);
+        return programs;
+    }
+
+    /// <summary>Notes the versions of a programme list obtained some other way (e.g. the setup
+    /// overview bundle).</summary>
+    public void ObserveStudyPrograms(IEnumerable<StudyProgramSummaryDto>? programs)
+    {
+        if (programs == null) return;
+        foreach (var program in programs)
+            if (program.Id is int id) ObserveProgramVersion(id, program.Version);
+    }
+
+    private void ObserveProgramVersion(int programId, int version) => _programVersions[programId] = version;
+
+    private int KnownProgramVersion(int? programId) =>
+        programId is int id && _programVersions.TryGetValue(id, out var version) ? version : 0;
+
+    /// <summary>Makes sure the version of a custom programme is known before its course URL is
+    /// built - without it the URL would carry a wrong v= and could pick up a stale browser entry.
+    /// A programme whose list can't be read (offline, nothing cached) stays at 0.</summary>
+    private async Task EnsureProgramVersionKnownAsync(int? programId)
+    {
+        if (programId is int id && !_programVersions.ContainsKey(id))
+            await GetStudyProgramsAsync();
     }
 
     // ── Sessions ──────────────────────────────────────────────────────────────
