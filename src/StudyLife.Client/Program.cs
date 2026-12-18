@@ -37,6 +37,7 @@ builder.Services.AddScoped(sp =>
     return new HttpClient(handler) { BaseAddress = baseAddress };
 });
 builder.Services.AddScoped<IServerLinks, HttpServerLinks>();
+builder.Services.AddScoped<ServerCompatibilityState>();
 builder.Services.AddScoped<AppStateService>();
 builder.Services.AddScoped<TimerService>();
 builder.Services.AddScoped<LiveAnnouncer>();

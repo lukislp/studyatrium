@@ -550,6 +550,21 @@ button { font-family: var(--font); cursor: pointer; border: none; background: no
 }
 @keyframes ut-spin { to { transform: rotate(360deg); } }
 
+/* "Your server is out of date" notice (ServerOutdatedNotice, top of the MainLayout content): stays until the
+   server is updated, so it is a block in the flow rather than a toast. No motion. */
+.server-outdated-notice {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin: 0 0 12px; padding: 10px 14px;
+    background: var(--danger-bg); color: var(--text);
+    border: 1px solid var(--danger); border-radius: 12px;
+    font-size: 0.9rem; line-height: 1.4;
+}
+.server-outdated-notice p { margin: 0; }
+.son-icon {
+    flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--danger); color: var(--bg); font-weight: 700; font-size: 0.8rem;
+}
 /* "Timer running on another device" hint on the Focus page (user-scoped, purely informational) */
 .focus-remote-banner {
     align-self: center; margin: 0 auto 4px;
