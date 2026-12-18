@@ -405,6 +405,9 @@ An operator who does not want it sets `Alexa__Enabled=false`: the client disappe
 
 If you allow the skill, name the publisher's voice bridge and Amazon in your own privacy policy; the [template](docs/operator-privacy-template.md) has the wording, and the publisher's policy describes the bridge at <https://legal.lktec.org/en/studyatrium/#voice-bridge>.
 
+### App and server versions
+
+The native apps bundle the web client at a fixed release and connect it to your own server, so the two can drift apart. Since server 5.0.0 (the built-in programme became a per-user copy, programme templates have their own endpoints) the client needs **server 5.0.0 or newer**. Against an older server the client does not try to work half-way: it reads the server version from the anonymous `GET /api/instance`, and when it is older than 5.0.0 it shows a notice that cannot be dismissed ("Your StudyAtrium server is out of date ... Please update your server.") and leaves out the programme section of Setup. Update your server to use the app again. An unreadable or missing version never blocks anyone. The rule lives in `ServerCompatibility` (`src/StudyLife.Client/Services/ServerCompatibility.cs`).
 ### Your own certificate authority and internal addresses
 
 Two things the native apps cannot work around, because both are platform security rules:

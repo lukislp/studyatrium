@@ -14,6 +14,7 @@
 @inject NotificationService NotificationSvc
 @inject HttpClient Http
 @inject IServerLinks Links
+@inject ServerCompatibilityState ServerCompatibility
 @inject IJSRuntime JS
 @inject TimeProvider Clock
 
@@ -56,6 +57,8 @@
         {
         <!-- Programme: switcher between the user's programmes, plus the entry points for creating
              one by hand (AddStudyProgramModal) or from a template (StartFromTemplateModal). -->
+        @if (!_serverOutdated)
+        {
         <div class="setup-section">
             <SectionHeading>@T.ProgrammeLabel</SectionHeading>
             @if (_secondaryLoading)
@@ -131,6 +134,7 @@
                 }
             }
         </div>
+        }
 
         @if (_confirmingDeleteProgram)
         {
@@ -677,6 +681,8 @@
     // section - starting them unconditionally here would fire the very requests the bundle
     // exists to save, even on the success path.
     private Task<bool>? _isOwnerTask;
+    private Task<ServerCompatibilityStatus>? _compatibilityTask;
+    private bool _serverOutdated;
     private Task<SetupOverviewDto?>? _overviewTask;
     private Task<UserSettings>? _settingsTask;
     private Task<string>? _notifStatusTask;
@@ -684,6 +690,7 @@
     protected override Task OnInitializingAsync()
     {
         _isOwnerTask = State.GetIsOwnerAsync();
+        _compatibilityTask = ServerCompatibility.GetAsync();
         _overviewTask = FetchOverviewAsync();
         _settingsTask = State.FetchSettingsFromServerAsync();
         _notifStatusTask = NotificationSvc.GetPermissionStatusAsync();
@@ -759,6 +766,9 @@
     protected override async Task OnTextLoadedAsync()
     {
         _isOwner = await _isOwnerTask!;
+        // A server older than this client supports has no programme ids and no templates: the programme section stays out
+        // (the layout shows the notice, ServerOutdatedNotice) instead of reading "no programme" from it.
+        _serverOutdated = !(await _compatibilityTask!).IsSupported;
         // Awaited before Phase 1 (not just Phase 2) so the CascadingValue around setup-sections
         // already carries its final value by the time ANY card first renders - see the fields'
         // comment on _overview.

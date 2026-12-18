@@ -1,0 +1,25 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@inherits LocalizedComponentBase<I18nText.ServerCompatText>
+@inject ServerCompatibilityState Compatibility
+
+@* Shown app-wide (MainLayout) when the connected server is older than this client supports (see
+   ServerCompatibility: the version rule lives there, not here). Deliberately not dismissable: the
+   setup of programmes does not work against such a server, so the notice has to stay. role="alert"
+   makes a screen reader speak it when it appears. Colours come from the theme variables (light and
+   dark); there is no animation, so Reduced Motion needs nothing. *@
+@if (IsTextLoaded && _status is { IsSupported: false })
+{
+    <div class="server-outdated-notice" role="alert">
+        <span class="son-icon" aria-hidden="true">!</span>
+        <p>@string.Format(T.Message, _status.Version, ServerCompatibility.MinimumVersion)</p>
+    </div>
+}
+
+@code {
+    private ServerCompatibilityStatus? _status;
+
+    protected override async Task OnTextLoadedAsync() => _status = await Compatibility.GetAsync();
+}

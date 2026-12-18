@@ -97,6 +97,7 @@ internal static class AiConsentFixtures
         var state = NewAppState(server);
         ctx.Services.AddSingleton(new HttpClient(server) { BaseAddress = new Uri("https://studylife.test/") });
         ctx.Services.AddSingleton(state);
+        ctx.Services.AddSingleton(new ServerCompatibilityState(new HttpClient(server) { BaseAddress = new Uri("https://studylife.test/") }));
         ctx.Services.AddI18nText();
         return state;
     }

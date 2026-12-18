@@ -211,6 +211,8 @@
            for the split second until the forceLoad reload anyway; Recover() in OnLocationChanged
            resets the boundary on normal navigation so a genuine error on one page doesn't
            permanently block every following page. *@
+        @* Server older than this client supports: a notice instead of a half-working setup (ServerOutdatedNotice). *@
+        <ServerOutdatedNotice />
         <UiLanguageScope Language="@(_languageKnown ? _lang : null)">
         <ErrorBoundary @ref="_errorBoundary">
             <ChildContent>
