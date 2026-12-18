@@ -19,6 +19,9 @@ public static class ServerCompatibility
     /// <summary>The first server major version this client supports.</summary>
     public const int MinimumMajor = 5;
 
+    /// <summary>The version of a server built without a release stamp (the .NET default); treated as unknown.</summary>
+    private const string UnstampedVersion = "1.0.0";
+
     /// <summary>The oldest supported server version, as shown to the user.</summary>
     public const string MinimumVersion = "5.0.0";
 
@@ -27,13 +30,16 @@ public static class ServerCompatibility
         !TryGetMajor(version, out var major) || major >= MinimumMajor;
 
     /// <summary>Reads the major number of a semantic version ("4.23.2", "v5.1.0-rc.1", "5.0.0+abc").
-    /// Pre-release and build suffixes are ignored; anything else is not a version.</summary>
+    /// Pre-release and build suffixes are ignored; anything else, and an unstamped development build (1.0.0), is not a version.</summary>
     public static bool TryGetMajor(string? version, out int major)
     {
         major = 0;
         var text = version?.Trim();
         if (string.IsNullOrEmpty(text)) return false;
         if (text[0] is 'v' or 'V') text = text[1..];
+        // A build without a release stamp (the .NET default 1.0.0) says nothing about the server's age.
+        if (text.StartsWith(UnstampedVersion, StringComparison.Ordinal)
+            && (text.Length == UnstampedVersion.Length || text[UnstampedVersion.Length] is '+' or '-')) return false;
 
         var digits = 0;
         while (digits < text.Length && char.IsAsciiDigit(text[digits])) digits++;

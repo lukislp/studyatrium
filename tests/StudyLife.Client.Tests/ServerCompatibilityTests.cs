@@ -29,6 +29,10 @@ public class ServerCompatibilityTests
     [InlineData("   ", true)]
     [InlineData(null, true)]
     [InlineData("garbage", true)]
+    [InlineData("dev", true)]
+    [InlineData("1.0.0", true)]
+    [InlineData("1.0.0+abc", true)]
+    [InlineData("1.0.1", false)]
     [InlineData("4abc", true)]
     [InlineData("99999999999.0.0", true)]
     public void IsSupported_follows_the_major_version(string? version, bool expected) =>
