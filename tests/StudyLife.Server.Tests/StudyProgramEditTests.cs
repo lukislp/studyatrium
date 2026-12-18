@@ -46,7 +46,7 @@ public class StudyProgramEditTests : IClassFixture<CustomWebApplicationFactory>
         });
         response.EnsureSuccessStatusCode();
         var summary = (await response.Content.ReadFromJsonAsync<StudyProgramSummaryDto>())!;
-        return await GetStructureAsync(summary.Id!.Value);
+        return await GetStructureAsync(summary.Id);
     }
 
     private async Task<StudyProgramStructureDto> GetStructureAsync(int id) =>

@@ -171,8 +171,7 @@ public partial class BackgroundTaskService
     /// as ProgressController.ComputeTopicProgressPercent, deliberately kept separate here rather
     /// than shared - there it's a private read projection for the share link, here it's a
     /// push decision with an additional inactivity criterion) AND no session in this course
-    /// for >=7 days. Program-aware like RunAchievementCheckAsync (built-in catalog vs.
-    /// custom study program).
+    /// for >=7 days. Program-aware like RunAchievementCheckAsync (the active programme's catalog).
     /// </summary>
     internal async Task RunCourseAlmostDoneCheckAsync(StudyLifeDb db, Func<Task<List<PushSubscriptionEntity>>> getSubscriptions)
     {
@@ -185,9 +184,8 @@ public partial class BackgroundTaskService
         activeIds.ExceptWith(completedIds);
         if (activeIds.Count == 0) return;
 
-        List<CourseDto> catalog = settings.ActiveStudyProgramId is int programId
-            ? await StudyProgramCatalog.LoadCoursesAsync(db, programId)
-            : CourseCatalog.AppliedAICourses;
+        var scope = await new ProgrammeScopeResolver(db).ResolveAsync(null, settings.ActiveStudyProgramId);
+        var catalog = scope?.Catalog ?? new List<CourseDto>();
 
         var activeCourses = CourseCatalog.Creditable(catalog).Where(c => activeIds.Contains(c.Id) && c.Topics.Count > 0).ToList();
         if (activeCourses.Count == 0) return;
@@ -224,7 +222,7 @@ public partial class BackgroundTaskService
             var daysSince = lastSession == null ? int.MaxValue : (today - lastSession.StartTime.Date).Days;
             if (daysSince < 7) continue;
 
-            var key = $"coursealmostdone:{course.Id}:{weekId}";
+            var key = CourseReminderKeys.AlmostDone(course.Id, weekId);
             if (await db.SentReminders.AnyAsync(r => r.Key == key)) continue;
             if (!await TryClaimReminderAsync(db, key, now)) continue;
 

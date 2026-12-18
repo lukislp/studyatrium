@@ -145,11 +145,9 @@ public class MetricsGoldenFixtureTests
             .ToList();
         var averageGrade = StudyMetrics.CalcWeightedAverageGrade(gradedCourses);
 
-        // Program-aware overload with an EMPTY group-quota dictionary unless the scenario is
-        // specifically about the built-in catalog's static GroupEctsQuotas (that overload
-        // unconditionally adds all 4 fixed quotas regardless of input - see
-        // CourseCatalogTests.EmptyCourseList_StillCountsTheFourFixedGroupQuotas - so it's only
-        // valid for the real AppliedAICourses catalog, never for an arbitrary/custom course list).
+        // An EMPTY group-quota dictionary unless the scenario is about the elective groups of the
+        // Applied Artificial Intelligence template (the former built-in catalog, whose quotas the
+        // fixture's course list does not carry - TemplateCatalog.Quotas supplies them).
         //
         // "custom_program_group_quota_not_embedded_in_name" needs its own explicit quota
         // dictionary {"Electives": 5}: that's what the real app fetches from GET
@@ -160,8 +158,8 @@ public class MetricsGoldenFixtureTests
         int ectsEarned, ectsTotal;
         if (s.Name == "builtin_catalog_ects_quota")
         {
-            ectsEarned = CourseCatalog.CalcEctsEarned(s.Courses, s.CompletedCourseIds);
-            ectsTotal = CourseCatalog.CalcTotalEcts(s.Courses);
+            ectsEarned = CourseCatalog.CalcEctsEarned(s.Courses, s.CompletedCourseIds, TemplateCatalog.Quotas);
+            ectsTotal = CourseCatalog.CalcTotalEcts(s.Courses, TemplateCatalog.Quotas);
         }
         else
         {

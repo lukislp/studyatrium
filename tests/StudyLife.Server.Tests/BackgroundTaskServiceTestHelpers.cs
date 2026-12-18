@@ -127,7 +127,9 @@ internal static class BackgroundTaskTestSettings
 {
     public static async Task PutAsync(HttpClient client, Action<UserSettingsDto> configure)
     {
-        var dto = new UserSettingsDto();
+        // A PUT replaces the whole settings object: keep the seeded user's programme (their copy of
+        // the former built-in programme) active unless the test says otherwise.
+        var dto = new UserSettingsDto { ActiveStudyProgramId = SeededProgramme.ProgramId };
         configure(dto);
         var response = await client.PutAsJsonAsync("/api/settings", dto);
         response.EnsureSuccessStatusCode();

@@ -3,6 +3,7 @@
 
 using System.Net;
 using System.Net.Http.Json;
+using StudyLife.Server.Services;
 using StudyLife.Shared;
 
 namespace StudyLife.Server.Tests;
@@ -20,52 +21,46 @@ public class CoursesControllerTests : IClassFixture<CustomWebApplicationFactory>
         => _client = factory.CreateClient();
 
     [Fact]
-    public async Task GetAll_NoQueryParam_ReturnsBuiltInCatalog()
+    public async Task GetAll_NoQueryParam_ReturnsTheActiveProgrammesCatalog()
     {
+        // The seeded user's active programme is their copy of the former built-in programme.
         var response = await _client.GetAsync("/api/courses");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var courses = await response.Content.ReadFromJsonAsync<List<CourseDto>>();
         Assert.NotNull(courses);
-        Assert.Equal(58, courses!.Count);
-        Assert.Contains(courses, c => c is { Id: 1, Name: "Artificial Intelligence" });
+        Assert.Equal(SeededProgramme.Courses.Count, courses!.Count);
+        Assert.Contains(courses, c => c.Id == SeededProgramme.Id(1) && c.Name == "Artificial Intelligence");
+        Assert.DoesNotContain(courses, c => c.Id <= StudyProgramCatalog.CustomCourseIdOffset);
     }
 
     [Fact]
-    public async Task GetAll_ProgramZero_ReturnsBuiltInCatalogExplicitly()
+    public async Task GetAll_ProgramZero_IsAnEmptyCatalog()
     {
         var response = await _client.GetAsync("/api/courses?program=0");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var courses = await response.Content.ReadFromJsonAsync<List<CourseDto>>();
         Assert.NotNull(courses);
-        Assert.Equal(58, courses!.Count);
+        Assert.Empty(courses!);
+        Assert.Null(response.Headers.CacheControl?.MaxAge);
     }
 
-    [Fact]
-    public async Task GetAll_NonExistentProgramId_FallsBackToBuiltInCatalog()
+    [Theory]
+    [InlineData(987654)]
+    [InlineData(-5)]
+    public async Task GetAll_UnknownProgramId_IsAnEmptyCatalog(int program)
     {
-        // The controller validates the Id against the DB and defensively falls back to the
-        // built-in catalog for an unknown Id, instead of returning 404 or an empty list.
-        var response = await _client.GetAsync("/api/courses?program=987654");
+        // A stale or foreign id: an empty list (never another programme, never a 404 that
+        // would break the client's offline cache), and no browser max-age.
+        var response = await _client.GetAsync($"/api/courses?program={program}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var courses = await response.Content.ReadFromJsonAsync<List<CourseDto>>();
         Assert.NotNull(courses);
-        Assert.Equal(58, courses!.Count);
+        Assert.Empty(courses!);
+        Assert.Null(response.Headers.CacheControl?.MaxAge);
     }
-
-    [Fact]
-    public async Task GetAll_NegativeProgramId_FallsBackToBuiltInCatalog()
-    {
-        var response = await _client.GetAsync("/api/courses?program=-5");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var courses = await response.Content.ReadFromJsonAsync<List<CourseDto>>();
-        Assert.NotNull(courses);
-        Assert.Equal(58, courses!.Count);
-    }
-
     [Fact]
     public async Task GetAll_CustomProgramId_ReturnsOnlyItsOwnCoursesWithOffsetIds()
     {
@@ -86,7 +81,6 @@ public class CoursesControllerTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(HttpStatusCode.OK, createResponse.StatusCode);
         var created = await createResponse.Content.ReadFromJsonAsync<StudyProgramSummaryDto>();
         Assert.NotNull(created);
-        Assert.NotNull(created!.Id);
 
         var response = await _client.GetAsync($"/api/courses?program={created.Id}");
 
@@ -96,7 +90,7 @@ public class CoursesControllerTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(2, courses!.Count);
 
         // Custom course ids are shifted by StudyProgramCatalog.CustomCourseIdOffset (100000)
-        // to avoid colliding with the built-in catalog (ids 1-58).
+        // to avoid colliding with the seeded programme (ids 100001 and up).
         Assert.All(courses, c => Assert.True(c.Id >= 100000));
 
         var kurs1 = courses.Single(c => c.Name == "Kurs Eins");

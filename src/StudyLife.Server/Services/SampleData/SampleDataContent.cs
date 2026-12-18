@@ -9,14 +9,30 @@ namespace StudyLife.Server.Services.SampleData;
 /// <c>Demo:Language</c>).</summary>
 public enum SampleDataLanguage
 {
-    /// <summary>The built-in study program and German texts - the demo's default.</summary>
+    /// <summary>The Applied Artificial Intelligence template (StudyProgramTemplates.AppliedAi) and German texts - the demo's default.</summary>
     German,
     /// <summary>An English copy of the study program (as the account's own program) and English texts.</summary>
     English,
 }
 
-/// <summary>A study program the sample data creates as the account's own (custom) program.</summary>
-public sealed record SampleProgram(string Name, IReadOnlyList<CourseDto> Courses);
+/// <summary>A study program the sample data creates as the account's own program (no elective groups).</summary>
+public sealed record SampleProgram(string Name, IReadOnlyList<CourseDto> Courses)
+{
+    public CreateStudyProgramRequestDto ToCreateRequest() => new()
+    {
+        Name = Name,
+        Courses = Courses.Select(c => new CreateStudyProgramCourseDto
+        {
+            Semester = c.Semester,
+            Name = c.Name,
+            Code = c.Code,
+            Color = c.Color,
+            Icon = c.Icon,
+            Ects = c.Ects,
+            Topics = c.Topics.ToList(),
+        }).ToList(),
+    };
+}
 
 /// <summary>A note of the sample dataset; <c>CourseIndex</c> points into the active courses.</summary>
 public sealed record SampleNote(int CourseIndex, string Title, string Content);
@@ -24,9 +40,10 @@ public sealed record SampleNote(int CourseIndex, string Title, string Content);
 /// <summary>
 /// Everything language-specific in the sample dataset: where the courses come from and the few
 /// free texts. The structure (which courses are completed or active, dates, durations, counts) is
-/// the same for every language and lives in <see cref="SampleDataset"/>.
+/// the same for every language and lives in <see cref="SampleDataset"/>. <c>Program</c> is the
+/// programme the account gets as its own copy.
 /// </summary>
-public sealed record SampleDataContent(SampleProgram? Program, string CompletionNote, IReadOnlyList<SampleNote> Notes)
+public sealed record SampleDataContent(CreateStudyProgramRequestDto Program, string CompletionNote, IReadOnlyList<SampleNote> Notes)
 {
     /// <summary>Accepted values of <c>SampleData:Language</c> and <c>Demo:Language</c>
     /// (<paramref name="setting"/> names the one in the error): "de" (also unset/blank) and "en",
@@ -46,9 +63,9 @@ public sealed record SampleDataContent(SampleProgram? Program, string Completion
         _ => German,
     };
 
-    /// <summary>The built-in catalog (Program null) with German texts - the demo's default.</summary>
+    /// <summary>A copy of the Applied Artificial Intelligence template with German texts - the demo's default.</summary>
     public static readonly SampleDataContent German = new(
-        Program: null,
+        Program: StudyProgramTemplates.AppliedAi.ToCreateRequest(),
         CompletionNote: "Klausur lief besser als erwartet.",
         Notes:
         [
@@ -59,7 +76,7 @@ public sealed record SampleDataContent(SampleProgram? Program, string Completion
 
     /// <summary>English program (<see cref="EnglishSampleProgram"/>) with English texts.</summary>
     public static readonly SampleDataContent English = new(
-        Program: EnglishSampleProgram.Program,
+        Program: EnglishSampleProgram.Program.ToCreateRequest(),
         CompletionNote: "The exam went better than expected.",
         Notes:
         [

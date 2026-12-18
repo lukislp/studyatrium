@@ -173,11 +173,11 @@ public class SessionsListLimitTests : IClassFixture<CustomWebApplicationFactory>
 
     private static string Naive(DateTime t) => t.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
 
-    private async Task<StudySessionDto> CreateAsync(DateTime start, int courseId = 1)
+    private async Task<StudySessionDto> CreateAsync(DateTime start, int? courseId = null)
     {
         var response = await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = courseId,
+            CourseId = courseId ?? SeededProgramme.Id(1),
             CourseName = "Analysis 1",
             StartTime = start,
             EndTime = start.AddMinutes(45),

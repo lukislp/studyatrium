@@ -31,7 +31,9 @@ public class SettingsControllerFreshDbTests : IClassFixture<CustomWebApplication
         var dto = await response.Content.ReadFromJsonAsync<UserSettingsDto>();
         Assert.NotNull(dto);
         Assert.Equal("dark", dto!.Theme);
-        Assert.Equal(new List<int> { 1, 2, 3, 4 }, dto.SelectedCourseIds);
+        // The startup upgrade mapped the old default selection (former ids 1-4) onto the
+        // seeded user's copy of the former built-in programme.
+        Assert.Equal(new[] { 1, 2, 3, 4 }.Select(SeededProgramme.Id).ToList(), dto.SelectedCourseIds);
         Assert.Empty(dto.CompletedCourseIds);
         Assert.Equal(25, dto.WeeklyGoalMinHours);
         Assert.Equal(30, dto.WeeklyGoalMaxHours);
@@ -56,8 +58,8 @@ public class SettingsControllerTests : IClassFixture<CustomWebApplicationFactory
     /// <summary>The client always sends the complete settings object on PUT - same here.</summary>
     private static UserSettingsDto ValidSettings() => new()
     {
-        SelectedCourseIds = new List<int> { 2, 3, 5 },
-        CompletedCourseIds = new List<int> { 1 },
+        SelectedCourseIds = new[] { 2, 3, 5 }.Select(SeededProgramme.Id).ToList(),
+        CompletedCourseIds = new[] { 1 }.Select(SeededProgramme.Id).ToList(),
         Theme = "light",
         WeeklyGoalMinHours = 10,
         WeeklyGoalMaxHours = 20,
@@ -80,8 +82,8 @@ public class SettingsControllerTests : IClassFixture<CustomWebApplicationFactory
         var dto = await getResponse.Content.ReadFromJsonAsync<UserSettingsDto>();
         Assert.NotNull(dto);
         Assert.Equal("light", dto!.Theme);
-        Assert.Equal(new List<int> { 2, 3, 5 }, dto.SelectedCourseIds);
-        Assert.Equal(new List<int> { 1 }, dto.CompletedCourseIds);
+        Assert.Equal(new[] { 2, 3, 5 }.Select(SeededProgramme.Id).ToList(), dto.SelectedCourseIds);
+        Assert.Equal(new[] { 1 }.Select(SeededProgramme.Id).ToList(), dto.CompletedCourseIds);
         Assert.Equal(10, dto.WeeklyGoalMinHours);
         Assert.Equal(20, dto.WeeklyGoalMaxHours);
         Assert.Equal(40, dto.MonthlyGoalMinHours);
@@ -1003,10 +1005,12 @@ public class SettingsControllerVersioningFreshDbTests : IClassFixture<CustomWebA
         => _client = factory.CreateClient();
 
     [Fact]
-    public async Task Get_OnFreshRow_ReturnsVersionZero()
+    public async Task Get_OnFreshRow_ReturnsTheVersionTheStartupUpgradeWrote()
     {
+        // The seeded user's row is created and written once at host start, when
+        // BuiltInProgrammeUpgrade gives them their copy of the former built-in programme.
         var dto = await _client.GetFromJsonAsync<UserSettingsDto>("/api/settings");
-        Assert.Equal(0, dto!.Version);
+        Assert.Equal(1, dto!.Version);
     }
 }
 
@@ -1021,20 +1025,18 @@ public class SettingsControllerVersioningMatchTests : IClassFixture<CustomWebApp
     public async Task Put_WithMatchingVersion_SucceedsAndBumpsVersion()
     {
         var initial = await _client.GetFromJsonAsync<UserSettingsDto>("/api/settings");
-        Assert.Equal(0, initial!.Version);
-
-        initial.Version = 0; // matches the row's actual current value
+        var current = initial!.Version!.Value; // the row's actual current value
         initial.WeeklyGoalMinHours = 12;
         initial.WeeklyGoalMaxHours = 20;
         var response = await _client.PutAsJsonAsync("/api/settings", initial);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var updated = await response.Content.ReadFromJsonAsync<UserSettingsDto>();
-        Assert.Equal(1, updated!.Version); // bumped by exactly 1
+        Assert.Equal(current + 1, updated!.Version); // bumped by exactly 1
         Assert.Equal(12, updated.WeeklyGoalMinHours);
 
         var getAfter = await _client.GetFromJsonAsync<UserSettingsDto>("/api/settings");
-        Assert.Equal(1, getAfter!.Version);
+        Assert.Equal(current + 1, getAfter!.Version);
     }
 }
 
@@ -1049,22 +1051,22 @@ public class SettingsControllerVersioningStaleTests : IClassFixture<CustomWebApp
     public async Task Put_WithStaleVersion_ReturnsConflictAndDoesNotWrite()
     {
         var initial = await _client.GetFromJsonAsync<UserSettingsDto>("/api/settings");
-        initial!.Version = 0;
+        var read = initial!.Version!.Value;
         initial.WeeklyGoalMinHours = 12;
         initial.WeeklyGoalMaxHours = 20;
-        // First writer succeeds and moves the row to Version 1.
+        // First writer succeeds and moves the row one version on.
         Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync("/api/settings", initial)).StatusCode);
 
-        // Second writer still believes Version 0 (e.g. it fetched before the first writer's PUT,
-        // simulating the classic "two devices read-modify-write" race) - must be rejected, not
-        // silently overwrite the first writer's change.
-        var stale = new UserSettingsDto { Version = 0, WeeklyGoalMinHours = 77, WeeklyGoalMaxHours = 88 };
+        // Second writer still believes the version it read (e.g. it fetched before the first
+        // writer's PUT, simulating the classic "two devices read-modify-write" race) - must be
+        // rejected, not silently overwrite the first writer's change.
+        var stale = new UserSettingsDto { Version = read, WeeklyGoalMinHours = 77, WeeklyGoalMaxHours = 88 };
         var conflictResponse = await _client.PutAsJsonAsync("/api/settings", stale);
 
         Assert.Equal(HttpStatusCode.Conflict, conflictResponse.StatusCode);
         // The row must still reflect the first writer's change, not the rejected second one.
         var afterConflict = await _client.GetFromJsonAsync<UserSettingsDto>("/api/settings");
-        Assert.Equal(1, afterConflict!.Version);
+        Assert.Equal(read + 1, afterConflict!.Version);
         Assert.Equal(12, afterConflict.WeeklyGoalMinHours);
     }
 }
@@ -1080,10 +1082,10 @@ public class SettingsControllerVersioningAbsentTests : IClassFixture<CustomWebAp
     public async Task Put_WithoutVersion_BehavesLikeLastWriterWinsRegardlessOfCurrentVersion()
     {
         var initial = await _client.GetFromJsonAsync<UserSettingsDto>("/api/settings");
-        initial!.Version = 0;
+        var read = initial!.Version!.Value;
         initial.WeeklyGoalMinHours = 12;
         initial.WeeklyGoalMaxHours = 20;
-        // Moves the row to Version 1.
+        // Moves the row one version on.
         Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync("/api/settings", initial)).StatusCode);
 
         // A caller that never sends Version at all (compatibility: older client / Home Assistant /
@@ -1096,7 +1098,7 @@ public class SettingsControllerVersioningAbsentTests : IClassFixture<CustomWebAp
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var updated = await response.Content.ReadFromJsonAsync<UserSettingsDto>();
         Assert.Equal(33, updated!.WeeklyGoalMinHours);
-        Assert.Equal(2, updated.Version); // still incremented - just never CHECKED against the caller's (absent) value
+        Assert.Equal(read + 2, updated.Version); // still incremented - just never CHECKED against the caller's (absent) value
     }
 }
 

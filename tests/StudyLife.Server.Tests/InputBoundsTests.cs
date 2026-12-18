@@ -27,8 +27,8 @@ public class InputBoundsTests : IClassFixture<CustomWebApplicationFactory>
         _client = factory.CreateClient();
     }
 
-    private Task UseBuiltInCatalogAsync() =>
-        BackgroundTaskTestSettings.PutAsync(_client, s => s.ActiveStudyProgramId = null);
+    private Task UseSeededProgrammeAsync() =>
+        BackgroundTaskTestSettings.PutAsync(_client, s => s.ActiveStudyProgramId = SeededProgramme.ProgramId);
 
     private async Task<int> SessionCountAsync() =>
         await _factory.WithDbAsync(db => db.Sessions.IgnoreQueryFilters().CountAsync());
@@ -38,12 +38,12 @@ public class InputBoundsTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task ExamPlan_ExamDateBeyondTwoYears_IsRejected_AndCreatesNothing()
     {
-        await UseBuiltInCatalogAsync();
+        await UseSeededProgrammeAsync();
         var before = await SessionCountAsync();
 
         var response = await _client.PostAsJsonAsync("/api/planner/exam-plan", new ExamPlanRequestDto
         {
-            CourseId = CourseCatalog.AppliedAICourses[0].Id,
+            CourseId = SeededProgramme.Courses[0].Id,
             ExamDate = new DateTime(2999, 1, 1),
             TotalHours = 30000,
             SessionLengthMinutes = 1,
@@ -60,11 +60,11 @@ public class InputBoundsTests : IClassFixture<CustomWebApplicationFactory>
     [InlineData(100000)]
     public async Task ExamPlan_SessionLengthOutsideFiveToFourEightyMinutes_IsRejected(int minutes)
     {
-        await UseBuiltInCatalogAsync();
+        await UseSeededProgrammeAsync();
 
         var response = await _client.PostAsJsonAsync("/api/planner/exam-plan", new ExamPlanRequestDto
         {
-            CourseId = CourseCatalog.AppliedAICourses[0].Id,
+            CourseId = SeededProgramme.Courses[0].Id,
             ExamDate = DateTime.Today.AddDays(30),
             TotalHours = 3,
             SessionLengthMinutes = minutes,
@@ -76,11 +76,11 @@ public class InputBoundsTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task ExamPlan_TotalHoursAboveOneThousand_IsRejected()
     {
-        await UseBuiltInCatalogAsync();
+        await UseSeededProgrammeAsync();
 
         var response = await _client.PostAsJsonAsync("/api/planner/exam-plan", new ExamPlanRequestDto
         {
-            CourseId = CourseCatalog.AppliedAICourses[0].Id,
+            CourseId = SeededProgramme.Courses[0].Id,
             ExamDate = DateTime.Today.AddDays(30),
             TotalHours = 1000.5,
             SessionLengthMinutes = 90,
@@ -93,11 +93,11 @@ public class InputBoundsTests : IClassFixture<CustomWebApplicationFactory>
     public async Task ExamPlan_NullOrZeroOptionalFields_StillFallBackToDefaults()
     {
         // The bounds must not break the documented "null/0 = server default" contract.
-        await UseBuiltInCatalogAsync();
+        await UseSeededProgrammeAsync();
 
         var response = await _client.PostAsJsonAsync("/api/planner/exam-plan", new ExamPlanRequestDto
         {
-            CourseId = CourseCatalog.AppliedAICourses[0].Id,
+            CourseId = SeededProgramme.Courses[0].Id,
             ExamDate = DateTime.Today.AddDays(14),
             TotalHours = 0,
             SessionLengthMinutes = 0,

@@ -23,12 +23,12 @@ public class DashboardSummaryEndpointTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
-    public async Task Summary_BuiltInProgram_MatchesInputAssembledFromTheSameEndpoints()
+    public async Task Summary_SeededProgramme_MatchesInputAssembledFromTheSameEndpoints()
     {
         using var factory = new CustomWebApplicationFactory();
         var client = factory.CreateClient();
         var now = TruncateToSeconds(DateTime.Now);
-        var courseIds = new List<int> { 1, 2, 3, 4, 5 };
+        var courseIds = new[] { 1, 2, 3, 4, 5 }.Select(SeededProgramme.Id).ToList();
 
         await SeedRealisticDatasetAsync(client, now, courseIds);
 
@@ -38,7 +38,7 @@ public class DashboardSummaryEndpointTests
     }
 
     /// <summary>Same parity claim, but for a custom study program (elective groups + custom
-    /// courses) instead of the built-in catalog - GroupQuotas/AllCourses come from a different
+    /// courses) instead of the seeded copy of the former built-in programme - GroupQuotas/AllCourses come from a different
     /// source (StudyProgramCatalog.LoadCoursesAsync/LoadGroupQuotasAsync via ProgrammeScopeResolver)
     /// on the server, GET /api/courses?program=/api/studyprograms/{id} on the client side.</summary>
     [Fact]
@@ -119,7 +119,7 @@ public class DashboardSummaryEndpointTests
 
         var created = await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "x",
             CourseColor = "#000000",
             StartTime = now.Date.AddHours(8),
@@ -133,7 +133,7 @@ public class DashboardSummaryEndpointTests
         Assert.NotEqual(etagBefore, after.Headers.ETag!.ToString());
 
         var dto = await after.Content.ReadFromJsonAsync<DashboardSummaryDto>();
-        Assert.Contains(dto!.Sessions.TodaySessions, s => s.CourseId == 1);
+        Assert.Contains(dto!.Sessions.TodaySessions, s => s.CourseId == SeededProgramme.Id(1));
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public class DashboardSummaryEndpointTests
         var studyPrograms = await client.GetFromJsonAsync<List<StudyProgramSummaryDto>>("/api/studyprograms");
         var notes = await client.GetFromJsonAsync<List<NoteDto>>("/api/notes");
 
-        IReadOnlyDictionary<string, int> groupQuotas = CourseCatalog.GroupEctsQuotas;
+        IReadOnlyDictionary<string, int> groupQuotas = new Dictionary<string, int>(); // no programme: no quotas
         if (settings!.ActiveStudyProgramId is int programId)
         {
             var detail = await client.GetFromJsonAsync<StudyProgramDetailDto>($"/api/studyprograms/{programId}");

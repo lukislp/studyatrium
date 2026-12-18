@@ -8,22 +8,29 @@ using StudyLife.Shared;
 namespace StudyLife.Server.Services;
 
 /// <summary>
-/// Loads custom study programs (StudyProgramEntity + CourseGroupEntity +
-/// CustomCourseEntity) and maps them to the same CourseDto/quota shapes that the
-/// built-in CourseCatalog provides - shared between CoursesController (GET /api/courses),
-/// StudyProgramsController, and BackgroundTaskService.Reports (achievement check).
+/// Loads study programs (StudyProgramEntity + CourseGroupEntity + CustomCourseEntity) and maps
+/// them to the CourseDto/quota shapes every consumer reads - shared between CoursesController
+/// (GET /api/courses), StudyProgramsController, the programme scope of the summaries and the
+/// background jobs.
 /// </summary>
 public static class StudyProgramCatalog
 {
     /// <summary>
-    /// Offset for the externally visible course ids of custom courses
-    /// (CourseDto.Id = Offset + CustomCourseEntity.Id). Prevents collisions with the
-    /// hardcoded ids of the built-in catalog (1-62) in Selected-/CompletedCourseIds,
-    /// Sessions, and CourseGoals - this keeps ECTS progress cleanly separated per
-    /// study program (CalcEctsEarned only counts ids that appear in the
-    /// passed-in course catalog).
+    /// Offset for the externally visible course ids (CourseDto.Id = Offset + CustomCourseEntity.Id).
+    /// It dates from the time a built-in programme with hard-coded ids 1-62 shared the id space;
+    /// those ids no longer exist (BuiltInProgrammeUpgrade moved them onto stored courses), but the
+    /// offset stays: every id an API consumer, a backup or a stored row has ever seen for a stored
+    /// course is offset + row id, and an id at or below the offset is never a course.
     /// </summary>
     public const int CustomCourseIdOffset = 100000;
+
+    /// <summary>The public course id (CourseDto.Id) of a stored course row.</summary>
+    public static int ToPublicId(int storedId) => CustomCourseIdOffset + storedId;
+
+    /// <summary>The stored row id behind a public course id, or null when the id cannot be a stored
+    /// course (at or below the offset - for example a legacy built-in id from an old backup).</summary>
+    public static int? ToStoredId(int publicId) =>
+        publicId > CustomCourseIdOffset ? publicId - CustomCourseIdOffset : null;
 
     /// <summary>Courses of a custom study program as a CourseDto list (group name resolved, ids shifted),
     /// archived ones included (CourseDto.ArchivedAt set): the history and the study-time statistics
@@ -88,13 +95,13 @@ public static class StudyProgramCatalog
             .Where(c => c.ArchivedAt != null)
             .Select(c => c.Id)
             .ToListAsync();
-        return rawIds.Select(id => CustomCourseIdOffset + id).ToHashSet();
+        return rawIds.Select(ToPublicId).ToHashSet();
     }
 
     /// <summary>One stored course as the CourseDto every client sees (group name resolved, id shifted).</summary>
     internal static CourseDto ToCourseDto(CustomCourseEntity c, IReadOnlyDictionary<int, string> groupNames) => new()
     {
-        Id = CustomCourseIdOffset + c.Id,
+        Id = ToPublicId(c.Id),
         Semester = c.Semester,
         Name = c.Name,
         Code = c.Code,
@@ -106,7 +113,7 @@ public static class StudyProgramCatalog
         ArchivedAt = c.ArchivedAt,
     };
 
-    /// <summary>Group name -> ECTS quota of the study program (semantics like CourseCatalog.GroupEctsQuotas).</summary>
+    /// <summary>Group name -> ECTS quota of the study program (see CourseCatalog.CalcTotalEcts).</summary>
     public static async Task<Dictionary<string, int>> LoadGroupQuotasAsync(StudyLifeDb db, int programId)
     {
         var groups = await db.CourseGroups.AsNoTracking()

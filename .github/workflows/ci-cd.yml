@@ -583,6 +583,83 @@ jobs:
           # valid Npgsql connection string so service registration in Program.cs doesn't throw.
           Database__ConnectionString: "Host=localhost;Port=5432;Database=studylife-ci-dummy;Username=studylife;Password=studylife-ci-dummy"
 
+  # The one-time upgrade of the former built-in programme (Data/BuiltInProgrammeUpgrade.cs) on a
+  # REAL Postgres server, the production database: every Postgres migration applied to an empty
+  # database, users with pre-upgrade data in every place a course id can live, the upgrade run
+  # twice (idempotent), and forced failures that must roll the user back. The tests are
+  # BuiltInProgrammeUpgradePostgresTests (Category=Postgres); without STUDYLIFE_TEST_POSTGRES they
+  # are skipped, so test-unit reports them as skipped. Same Postgres version as k8s/02-postgres.yaml
+  # (16.15), as the official image: the CloudNativePG image only starts under its operator.
+  test-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+        env:
+          POSTGRES_USER: studylife
+          POSTGRES_PASSWORD: studylife-ci-only
+          POSTGRES_DB: studylife
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U studylife -d studylife"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            aka.ms:443
+            api.github.com:443
+            api.nuget.org:443
+            auth.docker.io:443
+            builds.dotnet.microsoft.com:443
+            check.trivy.dev:443
+            crl3.digicert.com:80
+            dc.services.visualstudio.com:443
+            fulcio.sigstore.dev:443
+            ghcr.io:443
+            github.com:22
+            github.com:443
+            *.githubapp.com:443
+            mcr.microsoft.com:443
+            pkg-containers.githubusercontent.com:443
+            production.cloudfront.docker.com:443
+            docker-images-prod.s3.dualstack.us-east-1.amazonaws.com:443
+            *.blob.core.windows.net:443
+            raw.githubusercontent.com:443
+            registry-1.docker.io:443
+            rekor.sigstore.dev:443
+            release-assets.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            run-actions-*.actions.githubusercontent.com:443
+            timestamp.sigstore.dev:443
+            token.actions.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            uploads.github.com:443
+            *.data.mcr.microsoft.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'StudyLife.sln') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+      - run: dotnet restore tests/StudyLife.Server.Tests/StudyLife.Server.Tests.csproj --locked-mode
+      - name: Built-in programme upgrade on Postgres
+        run: dotnet test tests/StudyLife.Server.Tests/StudyLife.Server.Tests.csproj --no-restore --configuration ${{ env.CONFIGURATION }} --filter "Category=Postgres" --logger "console;verbosity=normal"
+        env:
+          # A throwaway CI-only password of the service container above, never a real secret.
+          STUDYLIFE_TEST_POSTGRES: "Host=localhost;Port=5432;Database=studylife;Username=studylife;Password=studylife-ci-only"
   test-k8s-manifests:
     # No longer runs INSIDE the kubeconform container (that left no way to also reach `kubectl`,
     # needed for the kustomize-output check below) - kubeconform is invoked via `docker run`
@@ -692,7 +769,7 @@ jobs:
     # test-openapi-contract and test-ef-migrations were missing here (2026-09-11 audit): both
     # are described as gates but weren't in the release DAG, so a stale docs/api/openapi.json or
     # a missing Postgres twin migration still built, released and shipped to the cluster.
-    needs: [test-unit, test-i18n, test-lint, test-a11y, test-security, test-openapi-contract, test-ef-migrations, test-k8s-manifests, test-compose-scale]
+    needs: [test-unit, test-i18n, test-lint, test-a11y, test-security, test-openapi-contract, test-ef-migrations, test-postgres, test-k8s-manifests, test-compose-scale]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

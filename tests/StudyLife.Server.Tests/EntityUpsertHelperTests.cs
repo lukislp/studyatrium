@@ -76,6 +76,9 @@ public class EntityUpsertHelperRaceTests : IClassFixture<CustomWebApplicationFac
         using var loserScope = _factory.Services.CreateScope();
         var loserDb = loserScope.ServiceProvider.GetRequiredService<StudyLifeDb>();
 
+        // The startup upgrade created the seeded user's row; start from no row at all.
+        await winnerDb.Settings.IgnoreQueryFilters().ExecuteDeleteAsync();
+
         // Both "requests" observe the genuinely empty table before either commits.
         Assert.Null(await winnerDb.Settings.FirstOrDefaultAsync());
         Assert.Null(await loserDb.Settings.FirstOrDefaultAsync());

@@ -71,7 +71,7 @@ public class NotesControllerTests : IClassFixture<CustomWebApplicationFactory>
     {
         Title = "Analysis Zusammenfassung",
         Content = "Grenzwerte und Ableitungen im Detail besprochen.",
-        CourseId = 3,
+        CourseId = SeededProgramme.Id(3),
     };
 
     [Fact]
@@ -85,7 +85,7 @@ public class NotesControllerTests : IClassFixture<CustomWebApplicationFactory>
         Assert.True(dto!.Id > 0);
         Assert.Equal("Analysis Zusammenfassung", dto.Title);
         Assert.Equal("Grenzwerte und Ableitungen im Detail besprochen.", dto.Content);
-        Assert.Equal(3, dto.CourseId);
+        Assert.Equal(SeededProgramme.Id(3), dto.CourseId);
         Assert.Null(dto.SessionId);
         Assert.True(dto.CreatedAt != default);
         Assert.True(dto.UpdatedAt != default);
@@ -136,7 +136,7 @@ public class NotesControllerTests : IClassFixture<CustomWebApplicationFactory>
         var updated = created!;
         updated.Title = "Aktualisierter Titel";
         updated.Content = "Neuer Inhalt";
-        updated.CourseId = 5;
+        updated.CourseId = SeededProgramme.Id(5);
 
         var response = await _client.PutAsJsonAsync($"/api/notes/{created.Id}", updated);
 
@@ -145,7 +145,7 @@ public class NotesControllerTests : IClassFixture<CustomWebApplicationFactory>
         Assert.NotNull(dto);
         Assert.Equal("Aktualisierter Titel", dto!.Title);
         Assert.Equal("Neuer Inhalt", dto.Content);
-        Assert.Equal(5, dto.CourseId);
+        Assert.Equal(SeededProgramme.Id(5), dto.CourseId);
         Assert.Equal(created.CreatedAt, dto.CreatedAt);
         Assert.True(dto.UpdatedAt >= created.UpdatedAt);
     }
@@ -312,7 +312,7 @@ public class NotesControllerTests : IClassFixture<CustomWebApplicationFactory>
     {
         var session = new StudySessionEntity
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Seeded Session Course",
             CourseColor = "#6C5CE7",
             StartTime = DateTime.Now,

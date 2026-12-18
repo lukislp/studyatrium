@@ -8,12 +8,12 @@ using StudyLife.Shared;
 namespace StudyLife.Server.Controllers;
 
 /// <summary>
-/// Custom study programs: list for the switcher in setup, detail (group quotas) for the
-/// client's program-aware ECTS calculation, and creating a complete study program in one
-/// call. The fixed built-in study program has no DB row and only appears as a synthetic
-/// list entry (Id == null). Switching the active study program does NOT go through here,
-/// but as a normal settings field (UserSettings.ActiveStudyProgramId, PUT /api/settings) -
-/// consistent with all other settings.
+/// The user's study programs: list for the switcher in setup, detail (group quotas) for the
+/// client's program-aware ECTS calculation, creating a complete study program in one call (by
+/// hand, or as a copy of a template), editing and deleting it. Every programme is the user's own
+/// row; there is no shared built-in programme. Switching the active study program does NOT go
+/// through here, but as a normal settings field (UserSettings.ActiveStudyProgramId,
+/// PUT /api/settings) - consistent with all other settings.
 /// </summary>
 [ApiController]
 [Route("api/studyprograms")]
@@ -32,18 +32,17 @@ public class StudyProgramsController : ControllerBase
     public async Task<ActionResult<List<StudyProgramSummaryDto>>> GetAll() => await _programs.GetSummariesAsync();
 
     /// <summary>
-    /// Sets/removes the purely MANUAL completion flag of a custom study program. No
+    /// Sets/removes the purely MANUAL completion flag of a study program. No
     /// automation: the flag is only ever changed through here, never, e.g., at 100% ECTS.
-    /// The built-in study program has no DB row and therefore cannot be marked (404).
     /// </summary>
     [HttpPut("{id:int}/completed")]
     public async Task<ActionResult<StudyProgramSummaryDto>> SetCompleted(int id, SetStudyProgramCompletedDto request) =>
         (await _programs.SetCompletedAsync(id, request)).ToActionResult(this);
 
     /// <summary>
-    /// Deletes a custom study program along with its elective groups and courses - see
+    /// Deletes a study program along with its elective groups and courses - see
     /// StudyProgramService.DeleteAsync for what is deliberately NOT deleted along with it and
-    /// why deleting a user's last remaining program can be refused with 400.
+    /// which programme becomes active instead.
     /// </summary>
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id) =>
@@ -57,17 +56,30 @@ public class StudyProgramsController : ControllerBase
     public async Task<ActionResult<StudyProgramSummaryDto>> Create(CreateStudyProgramRequestDto request) =>
         (await _programs.CreateAsync(request)).ToActionResult(this);
 
+    /// <summary>The ready-made programmes "start from template" offers. Session-only.</summary>
+    [HttpGet("templates")]
+    public ActionResult<List<StudyProgramTemplateDto>> GetTemplates() => _programs.GetTemplates();
+
     /// <summary>
-    /// The whole editable structure of a custom programme (name, groups, courses incl. archived
-    /// ones, version). Session-only; the built-in programme has no row (404).
+    /// Creates the caller's own copy of a template (an ordinary programme: editable, archivable,
+    /// deletable) and answers with it like POST /api/studyprograms. It does not switch the active
+    /// programme. 404 for an unknown template key. Session-only.
+    /// </summary>
+    [HttpPost("from-template")]
+    public async Task<ActionResult<StudyProgramSummaryDto>> CreateFromTemplate(CreateStudyProgramFromTemplateRequestDto request) =>
+        (await _programs.CreateFromTemplateAsync(request)).ToActionResult(this);
+
+    /// <summary>
+    /// The whole editable structure of a programme (name, groups, courses incl. archived
+    /// ones, version). Session-only.
     /// </summary>
     [HttpGet("{id:int}/structure")]
     public async Task<ActionResult<StudyProgramStructureDto>> GetStructure(int id) =>
         (await _programs.GetStructureAsync(id)).ToActionResult(this);
 
     /// <summary>
-    /// Replaces the structure of a custom programme (see StudyProgramService.UpdateAsync): 400 for
-    /// a broken structure or a missing Version, 404 for an unknown (or the built-in) programme,
+    /// Replaces the structure of a programme (see StudyProgramService.UpdateAsync): 400 for
+    /// a broken structure or a missing Version, 404 for an unknown programme,
     /// 409 with the current structure for a stale Version. Session-only.
     /// </summary>
     [HttpPut("{id:int}")]
@@ -77,8 +89,8 @@ public class StudyProgramsController : ControllerBase
     /// <summary>
     /// Archives a saved course (StudyProgramCourseService.ArchiveAsync): it keeps its data and its
     /// study time but no longer counts for ECTS/forecast/grade average and is refused for new items.
-    /// Answers with the new structure. 404 for an unknown course, a course of another programme
-    /// and the built-in programme. Session-only; idempotent.
+    /// Answers with the new structure. 404 for an unknown course or a course of another programme.
+    /// Session-only; idempotent.
     /// </summary>
     [HttpPost("{id:int}/courses/{courseId:int}/archive")]
     public async Task<ActionResult<StudyProgramStructureDto>> ArchiveCourse(int id, int courseId) =>

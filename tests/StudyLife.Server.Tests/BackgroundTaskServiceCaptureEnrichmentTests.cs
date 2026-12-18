@@ -122,14 +122,14 @@ public class BackgroundTaskServiceCaptureEnrichmentTests : IClassFixture<CustomW
         var noteId = await SeedNoteAsync("https://example.com/article");
         var (service, _) = CreateService(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("{\"course_id\":3,\"course_confidence\":0.9,\"tags\":[\"eigenvalues\",\"matrices\"],\"summary\":\"A summary.\",\"related_note_ids\":[12,34]}"),
+            Content = new StringContent("{\"course_id\":" + SeededProgramme.Id(3) + ",\"course_confidence\":0.9,\"tags\":[\"eigenvalues\",\"matrices\"],\"summary\":\"A summary.\",\"related_note_ids\":[12,34]}"),
         });
 
         await _factory.WithDbAsync(db => service.RunCaptureEnrichmentAsync(db));
 
         var note = await ReloadNoteAsync(noteId);
         Assert.NotNull(note.EnrichedAt);
-        Assert.Equal(3, note.CourseId);
+        Assert.Equal(SeededProgramme.Id(3), note.CourseId);
         Assert.Equal("eigenvalues, matrices", note.Tags);
         Assert.Equal("A summary.", note.Summary);
         Assert.Equal("12,34", note.RelatedNoteIds);
@@ -153,16 +153,16 @@ public class BackgroundTaskServiceCaptureEnrichmentTests : IClassFixture<CustomW
     [Fact]
     public async Task RunCaptureEnrichmentAsync_NoteAlreadyHasACourse_DoesNotOverwriteIt()
     {
-        var noteId = await SeedNoteAsync("https://example.com/article", courseId: 1);
+        var noteId = await SeedNoteAsync("https://example.com/article", courseId: SeededProgramme.Id(1));
         var (service, _) = CreateService(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("{\"course_id\":3,\"course_confidence\":0.9,\"tags\":[],\"summary\":null}"),
+            Content = new StringContent("{\"course_id\":" + SeededProgramme.Id(3) + ",\"course_confidence\":0.9,\"tags\":[],\"summary\":null}"),
         });
 
         await _factory.WithDbAsync(db => service.RunCaptureEnrichmentAsync(db));
 
         var note = await ReloadNoteAsync(noteId);
-        Assert.Equal(1, note.CourseId);
+        Assert.Equal(SeededProgramme.Id(1), note.CourseId);
         Assert.NotNull(note.EnrichedAt);
     }
 
@@ -258,7 +258,7 @@ public class BackgroundTaskServiceCaptureEnrichmentTests : IClassFixture<CustomW
             lastEnrichmentAttemptAt: DateTime.Now.AddMinutes(-5));
         var (service, _) = CreateService(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("{\"course_id\":3,\"course_confidence\":0.9,\"tags\":[\"a\"],\"summary\":\"S.\"}"),
+            Content = new StringContent("{\"course_id\":" + SeededProgramme.Id(3) + ",\"course_confidence\":0.9,\"tags\":[\"a\"],\"summary\":\"S.\"}"),
         });
 
         await _factory.WithDbAsync(db => service.RunCaptureEnrichmentAsync(db));
@@ -266,7 +266,7 @@ public class BackgroundTaskServiceCaptureEnrichmentTests : IClassFixture<CustomW
         var note = await ReloadNoteAsync(noteId);
         Assert.NotNull(note.EnrichedAt);
         Assert.Equal(2, note.EnrichmentAttempts);
-        Assert.Equal(3, note.CourseId);
+        Assert.Equal(SeededProgramme.Id(3), note.CourseId);
     }
 
     [Fact]

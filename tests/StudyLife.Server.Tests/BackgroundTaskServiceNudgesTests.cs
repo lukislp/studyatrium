@@ -53,7 +53,7 @@ public class BackgroundTaskServiceStreakRiskTriggerTests : IClassFixture<CustomW
             var start = DateTime.Now.Date.AddDays(-daysAgo).AddHours(10);
             await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "StreakCourse",
                 CourseColor = "#6C5CE7",
                 StartTime = start,
@@ -112,7 +112,7 @@ public class BackgroundTaskServiceStreakRiskShortStreakTests : IClassFixture<Cus
         var start = DateTime.Now.Date.AddDays(-1).AddHours(10);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "SingleDay",
             CourseColor = "#6C5CE7",
             StartTime = start,
@@ -159,7 +159,7 @@ public class BackgroundTaskServiceStreakRiskToggleDisabledTests : IClassFixture<
             var start = DateTime.Now.Date.AddDays(-daysAgo).AddHours(10);
             await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "LongStreak",
                 CourseColor = "#6C5CE7",
                 StartTime = start,
@@ -259,7 +259,7 @@ public class BackgroundTaskServiceWeeklyGoalNudgeOnPaceTests : IClassFixture<Cus
         var start = DateTime.Now.AddHours(-3);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "AheadOfPace",
             CourseColor = "#6C5CE7",
             StartTime = start,
@@ -313,7 +313,7 @@ public class BackgroundTaskServiceWeeklyGoalNudgeToggleDisabledTests : IClassFix
 /// RunCourseAlmostDoneCheckAsync is NOT clock-gated (only topic progress + last session),
 /// hence fully deterministically testable. Uses a custom study program/course (seeded directly
 /// via the DbContext instead of via the StudyPrograms API) so the topic count is freely
-/// choosable - the built-in catalog consistently has 4 or 5 topics per course, which cannot hit
+/// choosable - the seeded programme consistently has 4 or 5 topics per course, which cannot hit
 /// a percentage in the target window [85, 100) exactly.
 /// </summary>
 public class BackgroundTaskServiceCourseAlmostDoneTriggerTests : IClassFixture<CustomWebApplicationFactory>
@@ -526,7 +526,7 @@ public class BackgroundTaskServiceBestStudyTimeTriggerTests : IClassFixture<Cust
             var start = now.Date.AddDays(-daysAgo).AddHours(bucketStartHour).AddMinutes(15);
             await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "BestTimeCourse",
                 CourseColor = "#6C5CE7",
                 StartTime = start,
@@ -584,7 +584,7 @@ public class BackgroundTaskServiceBestStudyTimeInsufficientHistoryTests : IClass
             var start = DateTime.Now.Date.AddDays(-daysAgo).AddHours(10);
             await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "TooFewSessions",
                 CourseColor = "#6C5CE7",
                 StartTime = start,
@@ -628,7 +628,7 @@ public class BackgroundTaskServiceBestStudyTimeAlreadyStudiedTodayTests : IClass
             var start = DateTime.Now.Date.AddDays(-daysAgo).AddHours(10);
             await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "EnoughHistory",
                 CourseColor = "#6C5CE7",
                 StartTime = start,
@@ -642,7 +642,7 @@ public class BackgroundTaskServiceBestStudyTimeAlreadyStudiedTodayTests : IClass
         var todayStart = DateTime.Now.AddHours(-1);
         await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "EnoughHistory",
             CourseColor = "#6C5CE7",
             StartTime = todayStart,
@@ -773,7 +773,7 @@ public class BackgroundTaskServiceStreakRiskExpiredSubscriptionTests : IClassFix
             var start = DateTime.Now.Date.AddDays(-daysAgo).AddHours(10);
             await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "StreakGone",
                 CourseColor = "#6C5CE7",
                 StartTime = start,
@@ -923,7 +923,7 @@ public class BackgroundTaskServiceBestStudyTimeExpiredSubscriptionTests : IClass
             var start = seedNow.Date.AddDays(-daysAgo).AddHours(bucketStartHour).AddMinutes(15);
             await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "BestTimeGone",
                 CourseColor = "#6C5CE7",
                 StartTime = start,

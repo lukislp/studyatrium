@@ -34,7 +34,7 @@ public class BackupRestoreTests
     // second call passes a different hour.
     private static StudySessionDto MakeSession(string topicMarker, int hourOffset = 10) => new()
     {
-        CourseId = 1,
+        CourseId = SeededProgramme.Id(1),
         CourseName = "irrelevant",
         StartTime = DateTime.Today.AddDays(-1).AddHours(hourOffset),
         EndTime = DateTime.Today.AddDays(-1).AddHours(hourOffset + 1),

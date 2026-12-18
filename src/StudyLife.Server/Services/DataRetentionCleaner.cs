@@ -125,7 +125,7 @@ public sealed class DataRetentionCleaner(RetentionOptions options)
         var monthlyCutoff = utcNow.AddDays(-MonthlyMarkerDays);
         reminders += await db.SentReminders.IgnoreQueryFilters()
             .Where(r => !r.Key.StartsWith("achievement:")
-                && !r.Key.StartsWith("coursegoal:")
+                && !r.Key.StartsWith(CourseReminderKeys.GoalPrefix)
                 && (r.Key.StartsWith("weeklygoalnudge:") || r.Key.StartsWith("coursealmostdone:") || r.Key.StartsWith("weeklyreport:")
                     ? r.SentAt < weeklyCutoff
                     : r.Key.StartsWith("monthlyreport:")
@@ -154,7 +154,7 @@ public sealed class DataRetentionCleaner(RetentionOptions options)
     private static async Task<int> DeleteOrphanedCourseGoalMarkersAsync(StudyLifeDb db, CancellationToken ct)
     {
         var markers = await db.SentReminders.IgnoreQueryFilters()
-            .Where(r => r.Key.StartsWith(CourseGoalMarkerPrefix))
+            .Where(r => r.Key.StartsWith(CourseReminderKeys.GoalPrefix))
             .Select(r => new { r.Id, r.AuthUserId, r.Key })
             .ToListAsync(ct);
         if (markers.Count == 0) return 0;
@@ -167,7 +167,7 @@ public sealed class DataRetentionCleaner(RetentionOptions options)
             .ToHashSet();
 
         var orphaned = markers
-            .Where(m => TryParseCourseId(m.Key, out var courseId) && !open.Contains((m.AuthUserId, courseId)))
+            .Where(m => CourseReminderKeys.TryParseCourseId(m.Key, out var courseId) && !open.Contains((m.AuthUserId, courseId)))
             .Select(m => m.Id)
             .ToList();
 
@@ -183,12 +183,4 @@ public sealed class DataRetentionCleaner(RetentionOptions options)
     /// <summary>Longest month plus a day of margin for the month-keyed markers.</summary>
     private const int MonthlyMarkerDays = 32;
 
-    private const string CourseGoalMarkerPrefix = "coursegoal:";
-
-    private static bool TryParseCourseId(string key, out int courseId)
-    {
-        var parts = key.Split(':');
-        courseId = 0;
-        return parts.Length >= 2 && int.TryParse(parts[1], out courseId);
-    }
 }

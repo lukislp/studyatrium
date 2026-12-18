@@ -13,7 +13,7 @@ namespace StudyLife.Server.Services;
 /// study time, but no longer counts for ECTS, forecast or grade average and takes no new work),
 /// restore it, or delete it with everything that references it. Plus the impact preview that makes
 /// the delete a choice. All four are addressed by programme id AND the course id the API uses
-/// (CourseDto.Id), so a course of another programme or of the built-in catalog is a 404. Every write
+/// (CourseDto.Id), so a course of another programme or a former built-in id (at or below 100000) is a 404. Every write
 /// bumps the programme's Version (a stale editor then gets a 409 on its next save, never overwrites
 /// this) and answers with the new <see cref="StudyProgramStructureDto"/>.
 /// </summary>
@@ -100,14 +100,13 @@ public class StudyProgramCourseService(
         return ServiceResult<StudyProgramStructureDto>.Success(await StudyProgramCatalog.LoadStructureAsync(db, program));
     }
 
-    /// <summary>The programme and the course, when the course belongs to that programme. A built-in
-    /// id (below the custom-course offset) can never match a stored course.</summary>
+    /// <summary>The programme and the course, when the course belongs to that programme. An id at or
+    /// below the course-id offset can never match a stored course.</summary>
     private async Task<(StudyProgramEntity Program, CustomCourseEntity Course)?> FindAsync(int programId, int courseId)
     {
-        if (courseId <= StudyProgramCatalog.CustomCourseIdOffset) return null;
+        if (StudyProgramCatalog.ToStoredId(courseId) is not int rawId) return null;
         var program = await db.StudyPrograms.FirstOrDefaultAsync(p => p.Id == programId);
         if (program == null) return null;
-        var rawId = courseId - StudyProgramCatalog.CustomCourseIdOffset;
         var course = await db.CustomCourses.FirstOrDefaultAsync(c => c.Id == rawId && c.StudyProgramId == programId);
         return course == null ? null : (program, course);
     }

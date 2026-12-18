@@ -27,7 +27,8 @@ public partial class InstanceIdProviderTests : IClassFixture<CustomWebApplicatio
     private InstanceIdProvider NewProvider() =>
         new(_factory.Services.GetRequiredService<IServiceScopeFactory>());
 
-    private Task<int> RowCountAsync() => _factory.WithDbAsync(db => db.InstanceInfo.CountAsync());
+    // Only the instance-id row: InstanceInfo also holds the markers of one-time startup upgrades.
+    private Task<int> RowCountAsync() => _factory.WithDbAsync(db => db.InstanceInfo.CountAsync(i => i.Key == InstanceInfoEntity.InstanceIdKey));
 
     [Fact]
     public async Task Get_CreatesAnId_AndReturnsTheSameOneOnRepeatedCalls()

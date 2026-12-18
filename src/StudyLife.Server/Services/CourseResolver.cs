@@ -9,9 +9,10 @@ namespace StudyLife.Server.Services;
 
 /// <summary>
 /// Central CourseId validation (audit finding M2): resolves a caller-supplied CourseId
-/// against the calling user's FULL course universe - the built-in catalog
-/// (<see cref="CourseCatalog.AppliedAICourses"/>) plus ALL of that user's custom courses,
-/// across EVERY study program they've ever created, not just the currently active one. A
+/// against the calling user's FULL course universe - ALL of that user's stored courses,
+/// across EVERY study program they've ever created, not just the currently active one. An id at
+/// or below <see cref="StudyProgramCatalog.CustomCourseIdOffset"/> (for example an id of the
+/// former built-in programme, 1-62) is never a course any more. A
 /// session/goal/template can legitimately reference a course of a non-active program (the
 /// id was valid when it was fetched via GET /api/courses while that program was active, or
 /// Home Assistant's cached course list simply predates a later program switch) - narrowing
@@ -30,8 +31,7 @@ namespace StudyLife.Server.Services;
 /// that keeps a row's CourseId unchanged (editing/completing a session, goal, or note of a
 /// since-deleted custom course must keep working). The CourseName/CourseColor stamped here are
 /// copies: a programme edit that renames or recolours a custom course rewrites them on every row
-/// that holds one (StudyProgramService.UpdateAsync), so they are only a frozen snapshot for
-/// built-in courses. Also used, in a
+/// that holds one (StudyProgramService.UpdateAsync). Also used, in a
 /// deliberately SOFTER form, by BackgroundTaskService.CaptureEnrichment: a course id supplied by
 /// studylife-ai that fails to resolve is stored as null with a logged warning instead of
 /// rejecting the whole enrichment - a background job degrading gracefully rather than throwing.
@@ -58,7 +58,7 @@ public interface ICourseResolver
 
     /// <summary>
     /// Deliberate contrast with <see cref="ResolveAsync"/>: scoped to only the caller's currently
-    /// ACTIVE study program (falling back to the built-in catalog if none is active), and with
+    /// ACTIVE study program (no course at all when none is active), and with
     /// Topics/Group populated - narrower scope, wider payload, both on purpose. Used by the
     /// Planner (ExamPlanService.GenerateAsync), which only ever creates NEW work (sessions)
     /// for the program the user is actively studying right now; unlike ResolveAsync's write paths
@@ -78,12 +78,10 @@ public class CourseResolver : ICourseResolver
 
     public async Task<CourseDto?> ResolveAsync(int courseId)
     {
-        if (courseId < StudyProgramCatalog.CustomCourseIdOffset)
-            return CourseCatalog.AppliedAICourses.FirstOrDefault(c => c.Id == courseId);
+        if (StudyProgramCatalog.ToStoredId(courseId) is not int rawId) return null;
 
-        // Custom course: deliberately not scoped to any single StudyProgramId - see the class
-        // doc comment for why the lookup must span every program the user owns.
-        var rawId = courseId - StudyProgramCatalog.CustomCourseIdOffset;
+        // Deliberately not scoped to any single StudyProgramId - see the class doc comment for
+        // why the lookup must span every program the user owns.
         var entity = await _db.CustomCourses.AsNoTracking().FirstOrDefaultAsync(c => c.Id == rawId);
         if (entity == null) return null;
 
@@ -113,21 +111,11 @@ public class CourseResolver : ICourseResolver
 
     public async Task<CourseDto?> ResolveInActiveProgramAsync(int courseId, UserSettingsEntity settings)
     {
-        // Course resolution is program-aware like ProgressController/CoursesController: an
-        // active custom study program → its courses (tenant-separated), otherwise the built-in
-        // catalog. Previously this endpoint (Home Assistant service "generate_exam_plan") only
-        // knew CourseCatalog.AppliedAICourses.
-        List<CourseDto> catalog;
-        if (settings.ActiveStudyProgramId is int programId
-            && await _db.StudyPrograms.AsNoTracking().AnyAsync(p => p.Id == programId))
-        {
-            catalog = await StudyProgramCatalog.LoadCoursesAsync(_db, programId);
-        }
-        else
-        {
-            catalog = CourseCatalog.AppliedAICourses;
-        }
-        return catalog.FirstOrDefault(c => c.Id == courseId);
+        // Program-aware like ProgressController/CoursesController, through the one shared scope
+        // (no active programme = no course).
+        var scope = await new ProgrammeScopeResolver(_db).ResolveAsync(null, settings.ActiveStudyProgramId)
+            ?? ProgrammeScope.None;
+        return scope.Catalog.FirstOrDefault(c => c.Id == courseId);
     }
 }
 

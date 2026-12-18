@@ -21,6 +21,9 @@ public sealed class DemoSeederDbSnapshot
     public required List<CourseGoalEntity> Goals { get; init; }
     public required List<StudySessionEntity> Sessions { get; init; }
     public required List<NoteEntity> Notes { get; init; }
+    public required List<StudyProgramEntity> Programs { get; init; }
+    /// <summary>The courses of the demo user's active programme (its own copy of the template).</summary>
+    public required List<CourseDto> Catalog { get; init; }
     public required int AuthSessionCount { get; init; }
 }
 
@@ -84,7 +87,7 @@ public sealed class DemoSeederScenarioFixture : IAsyncLifetime
             db.Sessions.Add(new StudySessionEntity
             {
                 AuthUserId = 1,
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "Dummy course",
                 StartTime = DateTime.Now.AddHours(-2),
                 EndTime = DateTime.Now.AddHours(-1),
@@ -112,14 +115,25 @@ public sealed class DemoSeederScenarioFixture : IAsyncLifetime
         AfterSecond = await CaptureAsync();
     }
 
-    private Task<DemoSeederDbSnapshot> CaptureAsync() => Factory.WithDbAsync(async db => new DemoSeederDbSnapshot
+    private Task<DemoSeederDbSnapshot> CaptureAsync() => Factory.WithDbAsync(async db =>
     {
-        Users = await db.AuthUsers.AsNoTracking().ToListAsync(),
-        Settings = await db.Settings.IgnoreQueryFilters().AsNoTracking().ToListAsync(),
-        Goals = await db.CourseGoals.IgnoreQueryFilters().AsNoTracking().ToListAsync(),
-        Sessions = await db.Sessions.IgnoreQueryFilters().AsNoTracking().ToListAsync(),
-        Notes = await db.Notes.IgnoreQueryFilters().AsNoTracking().ToListAsync(),
-        AuthSessionCount = await db.AuthSessions.CountAsync(),
+        var settings = await db.Settings.IgnoreQueryFilters().AsNoTracking().ToListAsync();
+        var activeId = settings.Select(s => s.ActiveStudyProgramId).FirstOrDefault();
+        var groupNames = await db.CourseGroups.IgnoreQueryFilters().AsNoTracking()
+            .Where(g => g.StudyProgramId == activeId).ToDictionaryAsync(g => g.Id, g => g.Name);
+        var courses = await db.CustomCourses.IgnoreQueryFilters().AsNoTracking()
+            .Where(c => c.StudyProgramId == activeId).OrderBy(c => c.Semester).ThenBy(c => c.Id).ToListAsync();
+        return new DemoSeederDbSnapshot
+        {
+            Users = await db.AuthUsers.AsNoTracking().ToListAsync(),
+            Settings = settings,
+            Goals = await db.CourseGoals.IgnoreQueryFilters().AsNoTracking().ToListAsync(),
+            Sessions = await db.Sessions.IgnoreQueryFilters().AsNoTracking().ToListAsync(),
+            Notes = await db.Notes.IgnoreQueryFilters().AsNoTracking().ToListAsync(),
+            Programs = await db.StudyPrograms.IgnoreQueryFilters().AsNoTracking().ToListAsync(),
+            Catalog = courses.Select(c => StudyProgramCatalog.ToCourseDto(c, groupNames)).ToList(),
+            AuthSessionCount = await db.AuthSessions.CountAsync(),
+        };
     });
 
     public Task DisposeAsync()
@@ -140,17 +154,41 @@ public class DemoSeederTests : IClassFixture<DemoSeederScenarioFixture>
 
     public DemoSeederTests(DemoSeederScenarioFixture fx) => _fx = fx;
 
-    // ── Expected values derived from the same catalog the seeder reads ───────────
-    // (computed, not hardcoded: the demo selects the semester-2 courses minus the project
-    // module as "active", and all of semester 1 as "completed")
+    // ── Expected values derived from the catalog the seeder created ──────────────
+    // (computed, not hardcoded: the demo user gets their own copy of the degree template, then
+    // selects its semester-2 courses minus the project module as "active", and all of semester 1
+    // as "completed")
 
-    private static List<CourseDto> Catalog => CourseCatalog.AppliedAICourses;
+    private List<CourseDto> Catalog => _fx.AfterFirst.Catalog;
 
-    private static List<CourseDto> ActiveCourses =>
+    private List<CourseDto> ActiveCourses =>
         Catalog.Where(c => c.Semester == 2 && !c.Code.EndsWith("P")).ToList();
 
-    private static List<CourseDto> Semester1Courses =>
+    private List<CourseDto> Semester1Courses =>
         Catalog.Where(c => c.Semester == 1).ToList();
+
+    // ── 0. The demo programme ────────────────────────────────────────────────────
+
+    [Fact]
+    public void FirstReseed_GivesTheDemoUserTheirOwnCopyOfTheTemplate_AsTheActiveProgramme()
+    {
+        var user = Assert.Single(_fx.AfterFirst.Users);
+        var program = Assert.Single(_fx.AfterFirst.Programs);
+        Assert.Equal(user.Id, program.AuthUserId);
+        Assert.Equal(StudyProgramTemplates.AppliedAi.Name, program.Name);
+        Assert.Equal(program.Id, Assert.Single(_fx.AfterFirst.Settings).ActiveStudyProgramId);
+        Assert.Equal(StudyProgramTemplates.AppliedAi.Courses.Count, Catalog.Count);
+        Assert.Equal(StudyProgramTemplates.AppliedAi.Courses.Select(c => c.Name).Order(), Catalog.Select(c => c.Name).Order());
+
+        // Every course reference of the demo data points at the copy, never at a former built-in id.
+        var ids = Catalog.Select(c => c.Id).ToHashSet();
+        Assert.All(_fx.AfterFirst.Sessions, s => Assert.Contains(s.CourseId, ids));
+        Assert.All(_fx.AfterFirst.Goals, g => Assert.Contains(g.CourseId, ids));
+        Assert.All(_fx.AfterFirst.Notes.Where(n => n.CourseId != null), n => Assert.Contains(n.CourseId!.Value, ids));
+
+        // The second reseed replaces the copy instead of adding a second one.
+        Assert.Single(_fx.AfterSecond.Programs);
+    }
 
     // ── 1. Demo user ─────────────────────────────────────────────────────────────
 

@@ -59,7 +59,7 @@ public class TimerStateControllerTests : IClassFixture<CustomWebApplicationFacto
     {
         var session = new StudySessionEntity
         {
-            CourseId = 1,
+            CourseId = SeededProgramme.Id(1),
             CourseName = "Seeded Timer Session",
             CourseColor = "#6C5CE7",
             StartTime = DateTime.Now,

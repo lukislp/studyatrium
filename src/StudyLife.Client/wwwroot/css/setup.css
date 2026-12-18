@@ -363,9 +363,11 @@
 }
 /* Drops below the select when the row is too narrow for both; its own text wraps only when even a line of
    its own is too narrow (a large text size). */
-.btn-add-programme { flex: 0 1 auto; }
+.btn-add-programme, .btn-template-programme { flex: 0 1 auto; }
+/* No programme yet: the hint above the create / start-from-template buttons. */
+.programme-empty { margin: 0 0 0.6rem; }
 
-/* Manual "study programme completed" flag below the switcher (custom programmes only) */
+/* Manual "study programme completed" flag below the switcher */
 .programme-completed-row {
     display: flex;
     gap: 0.6rem;
@@ -388,9 +390,26 @@
     color: var(--text3);
     font-style: italic;
 }
-.btn-delete-programme, .btn-dismiss-programme { flex-shrink: 0; white-space: nowrap; margin-left: auto; }
+.btn-delete-programme { flex-shrink: 0; white-space: nowrap; margin-left: auto; }
 /* Delete-confirmation dialog is a ModalDialog with the shared .modal/.modal-footer shell
    (see shared.css) - no dedicated CSS needed here. */
+
+/* === Start-from-template modal (StartFromTemplateModal.razor) === */
+.template-modal { width: 560px; max-width: 94vw; }
+.template-list { list-style: none; margin: 0.8rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.template-item {
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+.template-text { display: flex; flex-direction: column; gap: 0.2rem; flex: 1 1 220px; min-width: 0; }
+.template-name { font-weight: 600; overflow-wrap: anywhere; }
+.template-summary { font-size: 0.85rem; color: var(--text2); }
+.btn-use-template { flex: 0 0 auto; white-space: nowrap; }
 
 /* === Add-study-programme modal (AddStudyProgramModal.razor) === */
 .program-modal {

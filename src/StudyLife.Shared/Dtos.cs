@@ -39,7 +39,7 @@ public class UserSettingsDto
     /// </summary>
     public int? Version { get; set; }
     [MaxLength(2000)]
-    public List<int> SelectedCourseIds { get; set; } = new() { 1, 2, 3, 4 };
+    public List<int> SelectedCourseIds { get; set; } = new();
     [MaxLength(2000)]
     public List<int> CompletedCourseIds { get; set; } = new();
     [MaxLength(50)]
@@ -101,14 +101,11 @@ public class UserSettingsDto
     /// <summary>Timestamp of the last manual backup download (GET /api/backup/database). Null = never.</summary>
     public DateTime? LastBackupDownloadAt { get; set; }
     /// <summary>
-    /// Id of the active custom study program (StudyProgramEntity). Null = the built-in
-    /// study program (CourseCatalog.AppliedAICourses) is active - the default, so
-    /// existing users see no behavior change.
+    /// Id of the active study program (StudyProgramEntity). Null = no programme is active: a new
+    /// user before they create one (or start from a template), or a user who deleted their last
+    /// programme. Every course list is empty then.
     /// </summary>
     public int? ActiveStudyProgramId { get; set; }
-    /// <summary>Built-in study program hidden for this user? Read-only here - set only via
-    /// POST /api/settings/builtin-program/dismiss and .../restore.</summary>
-    public bool BuiltInProgramDismissed { get; set; }
     /// <summary>
     /// The UI language the user's client last reported (a <see cref="SupportedLanguages.Codes"/>
     /// entry), which is also the language of the push notifications and Live Activity texts the
@@ -256,8 +253,7 @@ public class CourseGoalDto
 
 /// <summary>
 /// Resource (link) of a course, e.g. lecture slides URL, course website, or book link.
-/// CourseId uses the same shared integer ID space as CourseGoalDto.CourseId - works
-/// identically for the built-in catalog and custom courses.
+/// CourseId uses the same shared integer ID space as CourseGoalDto.CourseId (the public course id).
 /// </summary>
 public class CourseResourceDto
 {
@@ -288,24 +284,24 @@ public class ExamPlanRequestDto
 
 /// <summary>
 /// List entry for GET /api/studyprograms - populates the study program switcher in setup.
-/// The built-in study program is delivered as a synthetic entry with Id == null
-/// (it has no DB row); custom study programs carry their real DB Id.
+/// Every programme is a row of the user's own: there is no shared built-in programme any more
+/// (the former one is a template now, see <see cref="StudyProgramTemplates"/>).
 /// </summary>
 public class StudyProgramSummaryDto
 {
-    /// <summary>Null = the built-in study program (CourseCatalog.AppliedAICourses).</summary>
-    public int? Id { get; set; }
+    public int Id { get; set; }
     public string Name { get; set; } = "";
+    /// <summary>Deprecated, always false: there is no built-in programme any more. Still sent so
+    /// API consumers that read it (Home Assistant, the CLI) keep working; to be removed in a later
+    /// major release.</summary>
     public bool IsBuiltIn { get; set; }
     /// <summary>
-    /// Manual completion flag (PUT /api/studyprograms/{id}/completed). Always false for the
-    /// built-in study program (no DB row). Completed programs remain selectable in
-    /// the switcher, just marked with a checkmark.
+    /// Manual completion flag (PUT /api/studyprograms/{id}/completed). Completed programs remain
+    /// selectable in the switcher, just marked with a checkmark.
     /// </summary>
     public bool IsCompleted { get; set; }
     /// <summary>
-    /// Structure version of the programme (0 when created, +1 per structure edit; 0 for the
-    /// built-in programme, which cannot change). Clients put it into the course-list URL
+    /// Structure version of the programme (0 when created, +1 per structure edit). Clients put it into the course-list URL
     /// (GET /api/courses?program={id}&amp;v={Version}) and drop their cached course list and group
     /// quotas when it differs from the one they cached.
     /// </summary>
@@ -320,6 +316,27 @@ public class StudyProgramSummaryDto
 public class SetStudyProgramCompletedDto
 {
     public bool IsCompleted { get; set; }
+}
+
+/// <summary>A study programme template as GET /api/studyprograms/templates lists it for the
+/// "start from template" picker (see <see cref="StudyProgramTemplates"/>).</summary>
+public class StudyProgramTemplateDto
+{
+    /// <summary>Stable key to send to POST /api/studyprograms/from-template.</summary>
+    public string Key { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int CourseCount { get; set; }
+    public int SemesterCount { get; set; }
+    /// <summary>Creditable ECTS of the whole programme (elective groups count with their quota).</summary>
+    public int TotalEcts { get; set; }
+}
+
+/// <summary>Request for POST /api/studyprograms/from-template: makes the caller's own copy of the
+/// template - an ordinary programme they can edit, archive and delete like any other.</summary>
+public class CreateStudyProgramFromTemplateRequestDto
+{
+    [MaxLength(64)]
+    public string TemplateKey { get; set; } = "";
 }
 
 /// <summary>
@@ -2035,11 +2052,13 @@ public class MetricsSemesterCourseDto
 }
 
 /// <summary>The resolved study programme (see MetricsController's `program` query param
-/// resolution, same convention as GET /api/courses). Id null = built-in.</summary>
+/// resolution, same convention as GET /api/courses). Id null = no programme (none is active, or
+/// program=0 was asked for); Name is empty then.</summary>
 public class MetricsProgramDto
 {
     public int? Id { get; set; }
     public string Name { get; set; } = "";
+    /// <summary>Deprecated, always false (see <see cref="StudyProgramSummaryDto.IsBuiltIn"/>).</summary>
     public bool IsBuiltIn { get; set; }
 }
 

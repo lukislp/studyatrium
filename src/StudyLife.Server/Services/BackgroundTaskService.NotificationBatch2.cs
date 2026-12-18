@@ -146,20 +146,10 @@ public partial class BackgroundTaskService
 
         // ECTS progress as a snapshot at report time (not limited to the report month) -
         // the same program-aware catalog selection as RunAchievementCheckAsync.
-        List<CourseDto> catalog;
-        IReadOnlyDictionary<string, int> groupQuotas;
-        if (settings?.ActiveStudyProgramId is int programId)
-        {
-            catalog = await StudyProgramCatalog.LoadCoursesAsync(db, programId);
-            groupQuotas = await StudyProgramCatalog.LoadGroupQuotasAsync(db, programId);
-        }
-        else
-        {
-            catalog = CourseCatalog.AppliedAICourses;
-            groupQuotas = CourseCatalog.GroupEctsQuotas;
-        }
-        var ectsTotal = CourseCatalog.CalcTotalEcts(catalog, groupQuotas);
-        var ectsEarned = CourseCatalog.CalcEctsEarned(catalog, completedIds, groupQuotas);
+        var scope = await new ProgrammeScopeResolver(db).ResolveAsync(null, settings?.ActiveStudyProgramId)
+            ?? ProgrammeScope.None;
+        var ectsTotal = CourseCatalog.CalcTotalEcts(scope.Catalog, scope.GroupQuotas);
+        var ectsEarned = CourseCatalog.CalcEctsEarned(scope.Catalog, completedIds, scope.GroupQuotas);
 
         var t = ServerText.For(settings?.Language);
         var monthName = reportMonthStart.ToString("MMMM", t.Culture);

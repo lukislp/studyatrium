@@ -150,9 +150,8 @@ public static class DashboardSummaryBuilder
 
     /// <summary>
     /// Active-programme scope: AllCourses is already limited to the active programme, so this id
-    /// set defines which sessions belong to "this" programme. Custom course ids never collide
-    /// with the built-in catalog (1-62) thanks to CustomCourseIdOffset (100000+), so the filter
-    /// is unambiguous.
+    /// set defines which sessions belong to "this" programme. Course ids are unique across all of
+    /// a user's programmes (every course is its own stored row), so the filter is unambiguous.
     /// </summary>
     private static HashSet<int> ActiveCourseIds(DashboardSummaryInput input) =>
         input.AllCourses.Select(c => c.Id).ToHashSet();
@@ -677,8 +676,7 @@ public static class DashboardSummaryBuilder
 
         // Programmes-completed achievement: counts across ALL of the user's programmes
         // (deliberately NOT scoped - "how many programmes have you completed in total" is by
-        // definition a cross-programme milestone). IsCompleted is a purely manual flag; the
-        // built-in programme never counts (no DB entry).
+        // definition a cross-programme milestone). IsCompleted is a purely manual flag.
         result.ProgramsCompleted = input.StudyPrograms.Count(p => p.IsCompleted);
         return result;
     }

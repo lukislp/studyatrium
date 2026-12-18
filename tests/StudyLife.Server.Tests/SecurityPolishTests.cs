@@ -50,7 +50,7 @@ public class SecurityPolishTests : IClassFixture<CustomWebApplicationFactory>
         var now = DateTime.Now;
         var response = await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 31,
+            CourseId = SeededProgramme.Id(31),
             CourseName = "x",
             CourseColor = "#000000",
             Topic = new string('x', 501),
@@ -87,7 +87,7 @@ public class SecurityPolishTests : IClassFixture<CustomWebApplicationFactory>
         var now = DateTime.Now;
         var create = await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 31,
+            CourseId = SeededProgramme.Id(31),
             CourseName = "x",
             CourseColor = "#000000",
             Topic = "Line one\r\nX-INJECTED:yes",

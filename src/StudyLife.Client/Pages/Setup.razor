@@ -54,37 +54,50 @@
         }
         else
         {
-        <!-- Programme: switcher between the built-in programme and user-created ones,
-             plus the entry point for creating a new programme (AddStudyProgramModal). -->
+        <!-- Programme: switcher between the user's programmes, plus the entry points for creating
+             one by hand (AddStudyProgramModal) or from a template (StartFromTemplateModal). -->
         <div class="setup-section">
             <SectionHeading>@T.ProgrammeLabel</SectionHeading>
             @if (_secondaryLoading)
             {
-                <!-- _programs (phase 2) hasn't loaded yet - the switcher needs it to render
-                     any option at all, including the built-in-programme fallback. -->
+                <!-- _programs (phase 2) hasn't loaded yet - the switcher needs it to render. -->
                 <SkeletonRegion>
                     <div class="sl-skeleton sl-skeleton-sm" aria-hidden="true"></div>
                 </SkeletonRegion>
             }
             else
             {
+                @if (_programs.Count == 0)
+                {
+                    @* No programme yet (a new account, or every programme deleted): say what to do. *@
+                    <p class="ss-desc programme-empty">@T.ProgrammeEmptyDesc</p>
+                }
                 <div class="programme-row">
-                    <select class="select programme-select" aria-label="@T.ProgrammeLabel" value="@(_settings.ActiveStudyProgramId?.ToString() ?? "")"
-                            @onchange="OnProgrammeChanged">
-                        @foreach (var program in _programs)
-                        {
-                            @* Completed programmes deliberately remain selectable (to look back at
-                               their history in Dashboard/Stats) - they're only marked with a checkmark suffix. *@
-                            <option value="@(program.Id?.ToString() ?? "")">@program.Name@(program.IsCompleted ? $" {T.ProgramCompletedSuffix}" : "")</option>
-                        }
-                    </select>
+                    @if (_programs.Count > 0)
+                    {
+                        <select class="select programme-select" aria-label="@T.ProgrammeLabel" value="@(_settings.ActiveStudyProgramId?.ToString() ?? "")"
+                                @onchange="OnProgrammeChanged">
+                            @if (_settings.ActiveStudyProgramId == null)
+                            {
+                                <option value="">@T.ProgrammeNoneOption</option>
+                            }
+                            @foreach (var program in _programs)
+                            {
+                                @* Completed programmes deliberately remain selectable (to look back at
+                                   their history in Dashboard/Stats) - they're only marked with a checkmark suffix. *@
+                                <option value="@program.Id">@program.Name@(program.IsCompleted ? $" {T.ProgramCompletedSuffix}" : "")</option>
+                            }
+                        </select>
+                    }
                     <button type="button" class="btn-secondary btn-add-programme" @onclick="() => _showAddProgramModal = true">
                         + @T.AddProgramButton
                     </button>
+                    <button type="button" class="btn-secondary btn-template-programme" @onclick="() => _showTemplateModal = true">
+                        @T.ProgramFromTemplateButton
+                    </button>
                 </div>
-                @* Manual completion flag: only for user-created programmes (the built-in one has
-                   no DB row). NEVER set automatically - purely a user click. *@
-                @if (ActiveProgram is { Id: not null } activeProgram)
+                @* Manual completion flag: NEVER set automatically - purely a user click. *@
+                @if (ActiveProgram is { } activeProgram)
                 {
                     <div class="programme-completed-row">
                         @if (activeProgram.IsCompleted)
@@ -106,33 +119,15 @@
                         </button>
                     </div>
                 }
-                else if (ActiveProgram is { Id: null } && _programs.Any(p => p.Id != null))
-                {
-                    @* The built-in programme itself: only offer to hide it once a real
-                       programme exists to fall back to (server enforces the same rule). *@
-                    <div class="programme-completed-row">
-                        <button type="button" class="btn-secondary btn-dismiss-programme" title="@T.DismissBuiltInProgramButton" @onclick="() => _confirmingDismissBuiltIn = true">
-                            <Icon Glyph="🙈" /> @T.DismissBuiltInProgramButton
-                        </button>
-                    </div>
-                }
                 @if (_programSaved)
                 {
                     @* Spoken (role=status) after the edit dialog closed on its own: the user must hear that it worked. *@
                     <FormMessage Kind="FormMessageKind.Success" Text="@T.ProgramSavedMessage" />
                 }
-                @* Hidden built-in programme: a neutral way back (POST api/settings/builtin-program/restore). *@
-                @if (_settings.BuiltInProgramDismissed)
+                @if (_programCreatedFromTemplate)
                 {
-                    <div class="programme-completed-row">
-                        <button type="button" class="btn-secondary btn-restore-programme" @onclick="RestoreBuiltInProgram">
-                            <Icon Glyph="👁" /> @T.RestoreBuiltInProgramButton
-                        </button>
-                        @if (_restoreBuiltInFailed)
-                        {
-                            <FormMessage Text="@T.RestoreBuiltInProgramError" />
-                        }
-                    </div>
+                    @* Same: the template dialog closed on its own, so the result is announced here. *@
+                    <FormMessage Kind="FormMessageKind.Success" Text="@T.TemplateCreatedMessage" />
                 }
             }
         </div>
@@ -146,24 +141,6 @@
                 <div class="modal-footer">
                     <button type="button" class="btn-secondary" @onclick="CancelDeleteProgram">@T.ConfirmDeleteProgramCancel</button>
                     <button type="button" class="btn-danger" @onclick="ConfirmDeleteProgram">@T.ConfirmDeleteProgramYes</button>
-                </div>
-            </ModalDialog>
-        }
-
-        @if (_confirmingDismissBuiltIn)
-        {
-            <ModalDialog Open="true" Title="@T.DismissBuiltInProgramButton" OnClose="CancelDismissBuiltInProgram" CloseOnBackdrop="true"
-                         InitialFocus="() => _dismissCancelButton">
-                <div class="modal-body">
-                    <p>@T.ConfirmDismissBuiltInProgramQuestion</p>
-                    @if (_dismissBuiltInFailed)
-                    {
-                        <FormMessage Text="@T.DismissBuiltInProgramError" />
-                    }
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn-secondary" @ref="_dismissCancelButton" @onclick="CancelDismissBuiltInProgram">@T.ConfirmDeleteProgramCancel</button>
-                    <button type="button" class="btn-primary" @onclick="ConfirmDismissBuiltInProgram">@T.ConfirmDismissBuiltInProgramYes</button>
                 </div>
             </ModalDialog>
         }
@@ -510,7 +487,14 @@
                               OnCreated="OnProgramCreated" />
     }
 
-    <!-- Edit study programme modal: only ever for a custom programme (the built-in one has no row to edit) -->
+    <!-- Start from template modal -->
+    @if (_showTemplateModal)
+    {
+        <StartFromTemplateModal OnClose="() => _showTemplateModal = false"
+                                OnCreated="OnProgramCreatedFromTemplate" />
+    }
+
+    <!-- Edit study programme modal -->
     @if (_editingProgramId is int editingId)
     {
         <EditStudyProgramModal ProgramId="editingId" OnClose="() => _editingProgramId = null" OnSaved="OnProgramEdited" OnCourseChanged="OnProgramCourseChanged" />
@@ -576,23 +560,17 @@
     // space on mobile).
     private string? _appVersion;
 
-    // Programme switcher: built-in programme (Id null) + user-created ones from the DB.
+    // Programme switcher: the user's programmes from the DB (empty for a new account).
     private List<StudyProgramSummaryDto> _programs = new();
     private bool _showAddProgramModal;
-    // The custom programme whose structure is open in the edit dialog; null = closed.
+    private bool _showTemplateModal;
+    private bool _programCreatedFromTemplate;
+    // The programme whose structure is open in the edit dialog; null = closed.
     private int? _editingProgramId;
     private bool _programSaved;
     // Two-step confirmation before deleting a programme - same pattern as
     // Notes.razor._confirmingDelete, no native confirm() dialog.
     private bool _confirmingDeleteProgram;
-    // Same two-step pattern for hiding the built-in programme for good (POST
-    // api/settings/builtin-program/dismiss) - only offered once a real programme exists, see
-    // the @if guard around DismissBuiltInProgramButton below.
-    private bool _confirmingDismissBuiltIn;
-    private bool _restoreBuiltInFailed;
-    // Cancel takes the initial focus of the dismiss dialog, so Enter right after it opens backs out.
-    private ElementReference _dismissCancelButton;
-    private bool _dismissBuiltInFailed;
 
     /// <summary>The currently active (= selected in the switcher) programme; null while the list is loading.</summary>
     private StudyProgramSummaryDto? ActiveProgram =>
@@ -875,11 +853,8 @@
             {
                 _programs = await State.GetStudyProgramsAsync() ?? new();
             }
-            catch { /* offline: fallback below */ }
+            catch { /* offline: the switcher stays empty */ }
         }
-        if (_programs.Count == 0)
-            _programs = new() { new StudyProgramSummaryDto { Id = null, Name = _settings.DefaultProgramme, IsBuiltIn = true } };
-
 
         if (overview?.Version is { } bundledVersion)
         {
@@ -928,10 +903,7 @@
         {
             _programs = await State.GetStudyProgramsAsync() ?? new();
         }
-        catch { /* offline: fallback below */ }
-        // Defensive: the switcher needs at least the built-in programme.
-        if (_programs.Count == 0)
-            _programs = new() { new StudyProgramSummaryDto { Id = null, Name = _settings.DefaultProgramme, IsBuiltIn = true } };
+        catch { /* offline: keep the list as it is */ }
     }
 
     private async Task OnProgrammeChanged(ChangeEventArgs e)
@@ -940,6 +912,7 @@
         _settings.ActiveStudyProgramId = int.TryParse(raw, out var id) ? id : null;
         _confirmingDeleteProgram = false;
         _programSaved = false;
+        _programCreatedFromTemplate = false;
         // Save immediately (like SetTheme) so the switch takes effect without the Save button.
         await State.SaveSettingsAsync(_settings);
         _allCourses = await State.GetCoursesAsync();
@@ -948,16 +921,31 @@
     private async Task OnProgramCreated(StudyProgramSummaryDto created)
     {
         _showAddProgramModal = false;
+        await ActivateCreatedProgramAsync(created);
+    }
+
+    private async Task OnProgramCreatedFromTemplate(StudyProgramSummaryDto created)
+    {
+        _showTemplateModal = false;
+        await ActivateCreatedProgramAsync(created);
+        _programCreatedFromTemplate = true;
+    }
+
+    // Friendlier UX: activate the just-created programme right away.
+    private async Task ActivateCreatedProgramAsync(StudyProgramSummaryDto created)
+    {
+        _programSaved = false;
+        _programCreatedFromTemplate = false;
         await LoadProgramsAsync();
-        // Friendlier UX: activate the just-created programme right away.
         _settings.ActiveStudyProgramId = created.Id;
         await State.SaveSettingsAsync(_settings);
         _allCourses = await State.GetCoursesAsync();
     }
 
-    private void OpenEditProgram(int? id)
+    private void OpenEditProgram(int id)
     {
         _programSaved = false;
+        _programCreatedFromTemplate = false;
         _editingProgramId = id;
     }
 
@@ -986,7 +974,7 @@
     // programmes remain perfectly normally selectable, so their history can be looked back at later.
     private async Task ToggleProgramCompleted()
     {
-        if (ActiveProgram is not { Id: int id } program) return;
+        if (ActiveProgram is not { Id: var id } program) return;
         State.NoteOwnWrite("studyprograms");
         var response = await Http.PutAsJsonAsync($"api/studyprograms/{id}/completed",
             new SetStudyProgramCompletedDto { IsCompleted = !program.IsCompleted });
@@ -999,76 +987,24 @@
 
     private void CancelDeleteProgram() => _confirmingDeleteProgram = false;
 
-    // Deletes the active user-created programme server-side (including groups/courses,
-    // see StudyProgramsController.Delete) and then switches back to the built-in
-    // programme - the server has already reset ActiveStudyProgramId itself if the
-    // deleted programme was active, but the client still needs to reflect that locally.
+    // Deletes the active programme server-side (including groups/courses, see
+    // StudyProgramsController.Delete). The server moves ActiveStudyProgramId to the oldest
+    // remaining programme (or to none) itself and bumps the settings version, so the settings
+    // are read again instead of guessing the new active programme here.
     private async Task ConfirmDeleteProgram()
     {
         _confirmingDeleteProgram = false;
-        if (ActiveProgram is not { Id: int id }) return;
+        if (ActiveProgram is not { Id: var id }) return;
 
         State.NoteOwnWrite("studyprograms");
         var response = await Http.DeleteAsync($"api/studyprograms/{id}");
         if (!response.IsSuccessStatusCode) return;
 
-        // Like OnProgrammeChanged: save immediately and trigger OnSettingsChanged so
-        // other components (e.g. Dashboard) don't keep referencing a just-deleted programme.
-        _settings.ActiveStudyProgramId = null;
-        await State.SaveSettingsAsync(_settings);
+        _programSaved = false;
+        _programCreatedFromTemplate = false;
+        _settings = await State.FetchSettingsFromServerAsync();
         await LoadProgramsAsync();
         _allCourses = await State.GetCoursesAsync();
-    }
-
-    private void CancelDismissBuiltInProgram()
-    {
-        _confirmingDismissBuiltIn = false;
-        _dismissBuiltInFailed = false;
-    }
-
-    // Hides the built-in programme for this user (POST api/settings/builtin-program/dismiss).
-    // The server refuses (400) unless a real programme already exists, and switches
-    // ActiveStudyProgramId to one automatically if the built-in one was active - both are
-    // applied here from its response rather than guessed locally.
-    private async Task ConfirmDismissBuiltInProgram()
-    {
-        _dismissBuiltInFailed = false;
-        State.NoteOwnWrite("settings");
-        var response = await Http.PostAsync("api/settings/builtin-program/dismiss", null);
-        if (!response.IsSuccessStatusCode)
-        {
-            _dismissBuiltInFailed = true;
-            return;
-        }
-
-        _confirmingDismissBuiltIn = false;
-        var updated = await response.Content.ReadFromJsonAsync<UserSettingsDto>();
-        if (updated != null)
-        {
-            _settings.BuiltInProgramDismissed = updated.BuiltInProgramDismissed;
-            _settings.ActiveStudyProgramId = updated.ActiveStudyProgramId;
-        }
-        await LoadProgramsAsync();
-        _allCourses = await State.GetCoursesAsync();
-    }
-
-    // Shows the built-in programme in the switcher again (POST api/settings/builtin-program/restore).
-    // Non-destructive and idempotent; the active programme is unchanged, so only the flag is applied.
-    private async Task RestoreBuiltInProgram()
-    {
-        _restoreBuiltInFailed = false;
-        State.NoteOwnWrite("settings");
-        var response = await Http.PostAsync("api/settings/builtin-program/restore", null);
-        if (!response.IsSuccessStatusCode)
-        {
-            _restoreBuiltInFailed = true;
-            return;
-        }
-
-        var updated = await response.Content.ReadFromJsonAsync<UserSettingsDto>();
-        if (updated != null)
-            _settings.BuiltInProgramDismissed = updated.BuiltInProgramDismissed;
-        await LoadProgramsAsync();
     }
 
     private string TextSizeName(TextSize size) => size switch

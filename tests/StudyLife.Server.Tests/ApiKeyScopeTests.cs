@@ -43,7 +43,7 @@ public class ApiKeyScopeTests : IClassFixture<CustomWebApplicationFactory>
 
     private static StudySessionDto ValidSession() => new()
     {
-        CourseId = 1,
+        CourseId = SeededProgramme.Id(1),
         CourseName = "Analysis 1",
         CourseColor = "#6C5CE7",
         StartTime = DateTime.UtcNow.AddDays(1),

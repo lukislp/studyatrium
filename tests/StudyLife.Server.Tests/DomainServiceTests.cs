@@ -39,9 +39,9 @@ internal static class DomainServiceTestExtensions
             scope.ServiceProvider.GetRequiredService<StudyLifeDb>());
     }
 
-    /// <summary>First built-in catalog course - every write path validates CourseId against the
+    /// <summary>First seeded programme course - every write path validates CourseId against the
     /// caller's course universe (audit M2, see CourseResolver), so tests need a real id.</summary>
-    public static CourseDto BuiltInCourse => CourseCatalog.AppliedAICourses[0];
+    public static CourseDto BuiltInCourse => SeededProgramme.Courses[0];
 }
 
 public class SessionServiceTests : IClassFixture<CustomWebApplicationFactory>
@@ -361,7 +361,7 @@ public class CourseGoalServiceTests : IClassFixture<CustomWebApplicationFactory>
     public async Task DeleteAsync_WithoutAGoal_IsNotFound()
     {
         var result = await _factory.WithServiceAsync<ICourseGoalService, ServiceResult>(
-            (goals, _) => goals.DeleteAsync(CourseCatalog.AppliedAICourses[^1].Id));
+            (goals, _) => goals.DeleteAsync(SeededProgramme.Courses[^1].Id));
 
         Assert.Equal(ServiceOutcome.NotFound, result.Outcome);
     }
@@ -438,7 +438,7 @@ public class StudyProgramServiceTests : IClassFixture<CustomWebApplicationFactor
             (programs, _) => programs.CreateAsync(ValidProgram("Mein Studiengang")));
 
         Assert.Equal(ServiceOutcome.Success, created.Outcome);
-        var id = created.Value!.Id!.Value;
+        var id = created.Value!.Id;
         await _factory.WithDbAsync(async db =>
         {
             Assert.Equal(1, await db.CourseGroups.AsNoTracking().CountAsync(g => g.StudyProgramId == id));
@@ -448,8 +448,8 @@ public class StudyProgramServiceTests : IClassFixture<CustomWebApplicationFactor
         var summaries = await _factory.WithServiceAsync<IStudyProgramService, List<StudyProgramSummaryDto>>(
             (programs, _) => programs.GetSummariesAsync());
         Assert.Contains(summaries, s => s.Id == id && !s.IsBuiltIn);
-        // The synthetic built-in entry is part of the same list as long as it isn't dismissed.
-        Assert.Contains(summaries, s => s.Id == null && s.IsBuiltIn);
+        // No synthetic built-in entry any more: every entry is a row of the user's own.
+        Assert.DoesNotContain(summaries, s => s.IsBuiltIn);
     }
 
     [Fact]
@@ -482,7 +482,7 @@ public class StudyProgramServiceTests : IClassFixture<CustomWebApplicationFactor
     {
         var created = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult<StudyProgramSummaryDto>>(
             (programs, _) => programs.CreateAsync(ValidProgram("Zu löschen")));
-        var id = created.Value!.Id!.Value;
+        var id = created.Value!.Id;
 
         var deleted = await _factory.WithServiceAsync<IStudyProgramService, ServiceResult>(
             (programs, _) => programs.DeleteAsync(id));

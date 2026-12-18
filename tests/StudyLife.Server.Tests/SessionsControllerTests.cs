@@ -38,7 +38,7 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     private static long _defaultSessionSlot;
 
     private static StudySessionDto ValidSession(
-        int courseId = 1,
+        int? courseId = null,
         string courseName = "Analysis 1",
         DateTime? start = null,
         DateTime? end = null,
@@ -49,7 +49,7 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
         var e = end ?? s.AddHours(1);
         return new StudySessionDto
         {
-            CourseId = courseId,
+            CourseId = courseId ?? SeededProgramme.Id(1),
             CourseName = courseName,
             CourseColor = "#6C5CE7",
             StartTime = s,
@@ -71,11 +71,11 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
         return created!;
     }
 
-    /// <summary>The name/color a valid write actually persists for a built-in catalog course -
+    /// <summary>The name/color a valid write actually persists for a seeded programme course -
     /// audit finding M2: SessionsController now derives CourseName/CourseColor server-side from
     /// the resolved course instead of trusting the client-supplied DTO values.</summary>
     private static CourseDto ExpectedCourse(int courseId) =>
-        CourseCatalog.AppliedAICourses.First(c => c.Id == courseId);
+        SeededProgramme.Courses.First(c => c.Id == courseId);
 
     // ---------- POST /api/sessions ----------
 
@@ -84,9 +84,9 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     {
         // CourseName/CourseColor are deliberately wrong/arbitrary here - the server must ignore
         // them and derive the real values from the resolved catalog course (audit finding M2).
-        var dto = ValidSession(courseId: 11, courseName: "Client-Supplied-Junk-Name");
+        var dto = ValidSession(courseId: SeededProgramme.Id(11), courseName: "Client-Supplied-Junk-Name");
         dto.CourseColor = "#000000";
-        var expected = ExpectedCourse(11);
+        var expected = ExpectedCourse(SeededProgramme.Id(11));
 
         var response = await _client.PostAsJsonAsync("/api/sessions", dto);
 
@@ -178,9 +178,9 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Create_OverlapsExistingSession_SameCourse_ReturnsBadRequestNamingTheConflict()
     {
-        var existing = await CreateAsync(ValidSession(courseId: 40, start: DateTime.UtcNow.AddDays(60)));
+        var existing = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(40), start: DateTime.UtcNow.AddDays(60)));
         // Fully inside the existing session's window - same shape as the live vscode bug.
-        var overlapping = ValidSession(courseId: 40, start: existing.StartTime.AddMinutes(5), end: existing.StartTime.AddMinutes(35));
+        var overlapping = ValidSession(courseId: SeededProgramme.Id(40), start: existing.StartTime.AddMinutes(5), end: existing.StartTime.AddMinutes(35));
 
         var response = await _client.PostAsJsonAsync("/api/sessions", overlapping);
 
@@ -194,8 +194,8 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     {
         // A user can only be doing one thing at a time - the check is NOT scoped to matching
         // courses, unlike every other CreateAsync validation (CourseId, CourseName, ...).
-        var existing = await CreateAsync(ValidSession(courseId: 40, start: DateTime.UtcNow.AddDays(61)));
-        var overlapping = ValidSession(courseId: 41, start: existing.StartTime.AddMinutes(-10), end: existing.StartTime.AddMinutes(10));
+        var existing = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(40), start: DateTime.UtcNow.AddDays(61)));
+        var overlapping = ValidSession(courseId: SeededProgramme.Id(41), start: existing.StartTime.AddMinutes(-10), end: existing.StartTime.AddMinutes(10));
 
         var response = await _client.PostAsJsonAsync("/api/sessions", overlapping);
 
@@ -207,8 +207,8 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     {
         // Touching boundaries (one session's EndTime equal to another's StartTime) are NOT an
         // overlap - back-to-back sessions must remain possible.
-        var first = await CreateAsync(ValidSession(courseId: 42, start: DateTime.UtcNow.AddDays(62)));
-        var backToBack = ValidSession(courseId: 42, start: first.EndTime, end: first.EndTime.AddHours(1));
+        var first = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(42), start: DateTime.UtcNow.AddDays(62)));
+        var backToBack = ValidSession(courseId: SeededProgramme.Id(42), start: first.EndTime, end: first.EndTime.AddHours(1));
 
         var response = await _client.PostAsJsonAsync("/api/sessions", backToBack);
 
@@ -218,10 +218,10 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Update_MovedToOverlapAnotherSession_ReturnsBadRequest()
     {
-        var untouched = await CreateAsync(ValidSession(courseId: 43, start: DateTime.UtcNow.AddDays(63)));
-        var toMove = await CreateAsync(ValidSession(courseId: 44, start: DateTime.UtcNow.AddDays(64)));
+        var untouched = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(43), start: DateTime.UtcNow.AddDays(63)));
+        var toMove = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(44), start: DateTime.UtcNow.AddDays(64)));
 
-        var moved = ValidSession(courseId: 44, start: untouched.StartTime.AddMinutes(10), end: untouched.EndTime.AddMinutes(10));
+        var moved = ValidSession(courseId: SeededProgramme.Id(44), start: untouched.StartTime.AddMinutes(10), end: untouched.EndTime.AddMinutes(10));
         moved.Id = toMove.Id;
         var response = await _client.PutAsJsonAsync($"/api/sessions/{toMove.Id}", moved);
 
@@ -233,9 +233,9 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     {
         // FindOverlapAsync must exclude the session being updated from its own check, or every
         // no-op save (e.g. just renaming the topic) would reject itself.
-        var created = await CreateAsync(ValidSession(courseId: 45, start: DateTime.UtcNow.AddDays(65)));
+        var created = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(45), start: DateTime.UtcNow.AddDays(65)));
 
-        var renamed = ValidSession(courseId: 45, courseName: "Renamed", start: created.StartTime, end: created.EndTime);
+        var renamed = ValidSession(courseId: SeededProgramme.Id(45), courseName: "Renamed", start: created.StartTime, end: created.EndTime);
         renamed.Id = created.Id;
         var response = await _client.PutAsJsonAsync($"/api/sessions/{created.Id}", renamed);
 
@@ -250,9 +250,9 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
         // GetAll() used to be windowed to UtcNow-7d/+90d - the calendar view fetches this once
         // and does all week/day navigation client-side (see AppStateService.cs), so that window
         // just hid sessions outside it rather than limiting what the client requested.
-        var nearby = await CreateAsync(ValidSession(courseId: 21, start: DateTime.UtcNow.AddDays(5)));
-        var farInPast = await CreateAsync(ValidSession(courseId: 22, start: DateTime.UtcNow.AddDays(-400)));
-        var farInFuture = await CreateAsync(ValidSession(courseId: 24, start: DateTime.UtcNow.AddDays(400)));
+        var nearby = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(21), start: DateTime.UtcNow.AddDays(5)));
+        var farInPast = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(22), start: DateTime.UtcNow.AddDays(-400)));
+        var farInFuture = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(24), start: DateTime.UtcNow.AddDays(400)));
 
         var response = await _client.GetAsync("/api/sessions");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -271,11 +271,11 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     {
         var now = DateTime.Now;
         var completedPast = await CreateAsync(ValidSession(
-            courseId: 31, start: now.AddHours(-3), end: now.AddHours(-2), isCompleted: true));
+            courseId: SeededProgramme.Id(31), start: now.AddHours(-3), end: now.AddHours(-2), isCompleted: true));
         var endedButNotFlagged = await CreateAsync(ValidSession(
-            courseId: 33, start: now.AddHours(-2), end: now.AddHours(-1), isCompleted: false));
+            courseId: SeededProgramme.Id(33), start: now.AddHours(-2), end: now.AddHours(-1), isCompleted: false));
         var futureNotCompleted = await CreateAsync(ValidSession(
-            courseId: 33, start: now.AddHours(2), end: now.AddHours(3), isCompleted: false));
+            courseId: SeededProgramme.Id(33), start: now.AddHours(2), end: now.AddHours(3), isCompleted: false));
 
         // days chosen large enough that the day window reliably covers the hour-based
         // offsets above regardless of time zone.
@@ -297,7 +297,7 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
         // overlapping session for the same user regardless of course.
         var now = DateTime.Now;
         var futureNotCompleted = await CreateAsync(ValidSession(
-            courseId: 41, start: now.AddHours(4), end: now.AddHours(5), isCompleted: false));
+            courseId: SeededProgramme.Id(41), start: now.AddHours(4), end: now.AddHours(5), isCompleted: false));
 
         var response = await _client.GetAsync("/api/sessions/history?days=30&onlyCompleted=false");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -311,9 +311,9 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     public async Task GetHistory_DaysParameter_ExcludesSessionsOlderThanWindow()
     {
         var inWindow = await CreateAsync(ValidSession(
-            courseId: 52, start: DateTime.UtcNow.AddDays(-1), end: DateTime.UtcNow.AddDays(-1).AddHours(1)));
+            courseId: SeededProgramme.Id(52), start: DateTime.UtcNow.AddDays(-1), end: DateTime.UtcNow.AddDays(-1).AddHours(1)));
         var outOfWindow = await CreateAsync(ValidSession(
-            courseId: 52, start: DateTime.UtcNow.AddDays(-10), end: DateTime.UtcNow.AddDays(-10).AddHours(1)));
+            courseId: SeededProgramme.Id(52), start: DateTime.UtcNow.AddDays(-10), end: DateTime.UtcNow.AddDays(-10).AddHours(1)));
 
         var response = await _client.GetAsync("/api/sessions/history?days=2&onlyCompleted=false");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -329,12 +329,12 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Update_ValidChange_CourseIdUnchanged_PersistsOtherFieldsButKeepsCourseNameFrozen()
     {
-        var created = await CreateAsync(ValidSession(courseId: 61));
-        var expected = ExpectedCourse(61);
+        var created = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(61)));
+        var expected = ExpectedCourse(SeededProgramme.Id(61));
         // CourseName/CourseColor are deliberately different from what was stored at creation -
         // audit finding M2's frozen-at-creation exemption: an UNCHANGED CourseId never
         // re-derives or accepts a new name/color, so these must be ignored.
-        var updated = ValidSession(courseId: 61, courseName: "Statistik II", isCompleted: true);
+        var updated = ValidSession(courseId: SeededProgramme.Id(61), courseName: "Statistik II", isCompleted: true);
         updated.CourseColor = "#000000";
         updated.Id = created.Id;
 
@@ -358,16 +358,16 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Update_CourseIdChangedToAnotherValidCourse_ReDerivesNameAndColor()
     {
-        var created = await CreateAsync(ValidSession(courseId: 21));
-        var newExpected = ExpectedCourse(22);
-        var updated = ValidSession(courseId: 22, courseName: "Client-Supplied-Junk-Name");
+        var created = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(21)));
+        var newExpected = ExpectedCourse(SeededProgramme.Id(22));
+        var updated = ValidSession(courseId: SeededProgramme.Id(22), courseName: "Client-Supplied-Junk-Name");
         updated.Id = created.Id;
 
         var response = await _client.PutAsJsonAsync($"/api/sessions/{created.Id}", updated);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var dto = await response.Content.ReadFromJsonAsync<StudySessionDto>();
-        Assert.Equal(22, dto!.CourseId);
+        Assert.Equal(SeededProgramme.Id(22), dto!.CourseId);
         Assert.Equal(newExpected.Name, dto.CourseName);
         Assert.Equal(newExpected.Color, dto.CourseColor);
     }
@@ -398,7 +398,7 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Update_CourseIdChangedToUnknownCourse_ReturnsBadRequestWithStableMessage()
     {
-        var created = await CreateAsync(ValidSession(courseId: 24));
+        var created = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(24)));
         var updated = ValidSession(courseId: 987654);
         updated.Id = created.Id;
 
@@ -443,7 +443,7 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Update_NonExistentId_ReturnsNotFound()
     {
-        var dto = ValidSession(courseId: 1);
+        var dto = ValidSession(courseId: SeededProgramme.Id(1));
 
         var response = await _client.PutAsJsonAsync("/api/sessions/999999", dto);
 
@@ -453,8 +453,8 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Update_InvalidDto_ReturnsBadRequest()
     {
-        var created = await CreateAsync(ValidSession(courseId: 3));
-        var invalid = ValidSession(courseId: 3, start: created.StartTime, end: created.StartTime);
+        var created = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(3)));
+        var invalid = ValidSession(courseId: SeededProgramme.Id(3), start: created.StartTime, end: created.StartTime);
 
         var response = await _client.PutAsJsonAsync($"/api/sessions/{created.Id}", invalid);
 
@@ -464,11 +464,11 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Update_StartTimeChanged_ClearsStaleSentReminders()
     {
-        var created = await CreateAsync(ValidSession(courseId: 52, start: DateTime.UtcNow.AddDays(3)));
+        var created = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(52), start: DateTime.UtcNow.AddDays(3)));
         await SeedSentReminderAsync($"{created.Id}:reminder60");
         await SeedSentReminderAsync($"{created.Id}:reminder30");
 
-        var moved = ValidSession(courseId: 52, start: created.StartTime.AddHours(2));
+        var moved = ValidSession(courseId: SeededProgramme.Id(52), start: created.StartTime.AddHours(2));
         moved.Id = created.Id;
         var response = await _client.PutAsJsonAsync($"/api/sessions/{created.Id}", moved);
 
@@ -482,10 +482,10 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
         // Day 4, not day 3: Update_StartTimeChanged_ClearsStaleSentReminders above already books
         // courseId 52 on day 3 in this shared-DB class, and the server now rejects an
         // overlapping session for the same user regardless of course.
-        var created = await CreateAsync(ValidSession(courseId: 52, start: DateTime.UtcNow.AddDays(4)));
+        var created = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(52), start: DateTime.UtcNow.AddDays(4)));
         await SeedSentReminderAsync($"{created.Id}:reminder60");
 
-        var sameTime = ValidSession(courseId: 52, courseName: "Renamed", start: created.StartTime);
+        var sameTime = ValidSession(courseId: SeededProgramme.Id(52), courseName: "Renamed", start: created.StartTime);
         sameTime.Id = created.Id;
         var response = await _client.PutAsJsonAsync($"/api/sessions/{created.Id}", sameTime);
 
@@ -516,7 +516,7 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
         // Day 17: an otherwise-unused day in this shared-DB class - DeleteSeries_WithoutFromDate_
         // RemovesAllOccurrences below also books a session at bare AddDays(2), and the server now
         // rejects an overlapping session for the same user regardless of course.
-        var created = await CreateAsync(ValidSession(courseId: 4, start: DateTime.UtcNow.AddDays(17)));
+        var created = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(4), start: DateTime.UtcNow.AddDays(17)));
 
         var getBefore = await _client.GetAsync("/api/sessions");
         var before = await getBefore.Content.ReadFromJsonAsync<List<StudySessionDto>>();
@@ -552,9 +552,9 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
         // floats with the current time of day, so it would only collide with those when this
         // suite happens to run within that hour (as it did at 10:02 UTC) - picking days that test
         // doesn't use avoids the flake entirely instead of dodging just this run's collision.
-        var occ1 = await CreateAsync(ValidSession(courseId: 5, start: DateTime.UtcNow.AddDays(19), recurrenceGroupId: groupId));
-        var occ2 = await CreateAsync(ValidSession(courseId: 5, start: DateTime.UtcNow.AddDays(26), recurrenceGroupId: groupId));
-        var occ3 = await CreateAsync(ValidSession(courseId: 5, start: DateTime.UtcNow.AddDays(33), recurrenceGroupId: groupId));
+        var occ1 = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(5), start: DateTime.UtcNow.AddDays(19), recurrenceGroupId: groupId));
+        var occ2 = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(5), start: DateTime.UtcNow.AddDays(26), recurrenceGroupId: groupId));
+        var occ3 = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(5), start: DateTime.UtcNow.AddDays(33), recurrenceGroupId: groupId));
 
         var deleteResponse = await _client.DeleteAsync($"/api/sessions/series/{groupId}");
         Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
@@ -574,9 +574,9 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
         var day9 = DateTime.UtcNow.Date.AddDays(9);
         var day16 = DateTime.UtcNow.Date.AddDays(16);
 
-        var before = await CreateAsync(ValidSession(courseId: 6, start: day2.AddHours(10), recurrenceGroupId: groupId));
-        var onBoundary = await CreateAsync(ValidSession(courseId: 6, start: day9.AddHours(10), recurrenceGroupId: groupId));
-        var after = await CreateAsync(ValidSession(courseId: 6, start: day16.AddHours(10), recurrenceGroupId: groupId));
+        var before = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(6), start: day2.AddHours(10), recurrenceGroupId: groupId));
+        var onBoundary = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(6), start: day9.AddHours(10), recurrenceGroupId: groupId));
+        var after = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(6), start: day16.AddHours(10), recurrenceGroupId: groupId));
 
         var fromDateParam = day9.ToString("yyyy-MM-dd");
         var deleteResponse = await _client.DeleteAsync($"/api/sessions/series/{groupId}?fromDate={fromDateParam}");
@@ -613,8 +613,8 @@ public class SessionsControllerTests : IClassFixture<CustomWebApplicationFactory
         // Day 18: an otherwise-unused day in this shared-DB class - Update_StartTimeChanged_
         // ClearsStaleSentReminders above also books a session at bare AddDays(3), and the server
         // now rejects an overlapping session for the same user regardless of course.
-        var created = await CreateAsync(ValidSession(courseId: 7, courseName: "ICS-Kurs", start: DateTime.UtcNow.AddDays(18)));
-        var expectedName = ExpectedCourse(7).Name;
+        var created = await CreateAsync(ValidSession(courseId: SeededProgramme.Id(7), courseName: "ICS-Kurs", start: DateTime.UtcNow.AddDays(18)));
+        var expectedName = ExpectedCourse(SeededProgramme.Id(7)).Name;
 
         var tokenResponse = await _client.PostAsync("/api/system/regenerate-calendar-token", null);
         Assert.Equal(HttpStatusCode.OK, tokenResponse.StatusCode);
@@ -754,15 +754,34 @@ public class SessionsControllerCalendarMultiUserTests : IClassFixture<CustomWebA
         using var secondKey = new FakePasskey();
         var annaToken = await PasskeyHttp.RegisterAsync(_factory, _client, "Anna", secondKey);
 
+        // Alex claimed the seeded user (and with it their copy of the former built-in programme);
+        // Anna is new and starts from the template.
+        int annaProgramId;
+        using (var annaFromTemplate = new HttpRequestMessage(HttpMethod.Post, "/api/studyprograms/from-template"))
+        {
+            annaFromTemplate.Headers.Add("X-Session-Token", annaToken);
+            annaFromTemplate.Content = JsonContent.Create(new CreateStudyProgramFromTemplateRequestDto { TemplateKey = StudyProgramTemplates.AppliedAiKey });
+            var created = await _client.SendAsync(annaFromTemplate);
+            Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+            annaProgramId = (await created.Content.ReadFromJsonAsync<StudyProgramSummaryDto>())!.Id;
+        }
+        int annaCourseId;
+        using (var annaCourses = new HttpRequestMessage(HttpMethod.Get, $"/api/courses?program={annaProgramId}"))
+        {
+            annaCourses.Headers.Add("X-Session-Token", annaToken);
+            var courses = await (await _client.SendAsync(annaCourses)).Content.ReadFromJsonAsync<List<CourseDto>>();
+            annaCourseId = courses!.Single(c => c.Name == SeededProgramme.Courses.Single(s => s.Id == SeededProgramme.Id(2)).Name).Id;
+        }
+
         // CourseName is deliberately arbitrary/wrong here - audit finding M2: the server now
-        // derives it from the resolved catalog course (ids 1 and 2 chosen so Alex's and Anna's
-        // sessions still land under two DIFFERENT, distinguishable derived names).
+        // derives it from the resolved catalog course (the courses with former ids 1 and 2 chosen
+        // so Alex's and Anna's sessions still land under two DIFFERENT, distinguishable derived names).
         using (var alexCreate = new HttpRequestMessage(HttpMethod.Post, "/api/sessions"))
         {
             alexCreate.Headers.Add("X-Session-Token", alexToken);
             alexCreate.Content = JsonContent.Create(new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "Alex-Kurs",
                 StartTime = DateTime.UtcNow.AddDays(3),
                 EndTime = DateTime.UtcNow.AddDays(3).AddHours(1),
@@ -775,7 +794,7 @@ public class SessionsControllerCalendarMultiUserTests : IClassFixture<CustomWebA
             annaCreate.Headers.Add("X-Session-Token", annaToken);
             annaCreate.Content = JsonContent.Create(new StudySessionDto
             {
-                CourseId = 2,
+                CourseId = annaCourseId,
                 CourseName = "Anna-Kurs",
                 StartTime = DateTime.UtcNow.AddDays(3),
                 EndTime = DateTime.UtcNow.AddDays(3).AddHours(1),
@@ -795,8 +814,8 @@ public class SessionsControllerCalendarMultiUserTests : IClassFixture<CustomWebA
         Assert.Equal(HttpStatusCode.OK, icsResponse.StatusCode);
         var body = await icsResponse.Content.ReadAsStringAsync();
 
-        var alexCourseName = CourseCatalog.AppliedAICourses.First(c => c.Id == 1).Name;
-        var annaCourseName = CourseCatalog.AppliedAICourses.First(c => c.Id == 2).Name;
+        var alexCourseName = SeededProgramme.Courses.First(c => c.Id == SeededProgramme.Id(1)).Name;
+        var annaCourseName = SeededProgramme.Courses.First(c => c.Id == SeededProgramme.Id(2)).Name;
         Assert.Contains($"SUMMARY:{annaCourseName}", body);
         Assert.DoesNotContain($"SUMMARY:{alexCourseName}", body);
     }
@@ -835,7 +854,7 @@ public class SessionsControllerCacheIsolationTests : IClassFixture<CustomWebAppl
             alexCreate.Headers.Add("X-Session-Token", alexToken);
             alexCreate.Content = JsonContent.Create(new StudySessionDto
             {
-                CourseId = 1,
+                CourseId = SeededProgramme.Id(1),
                 CourseName = "Alex-Cache-Kurs",
                 StartTime = DateTime.UtcNow.AddDays(1),
                 EndTime = DateTime.UtcNow.AddDays(1).AddHours(1),
@@ -843,7 +862,7 @@ public class SessionsControllerCacheIsolationTests : IClassFixture<CustomWebAppl
             });
             Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(alexCreate)).StatusCode);
         }
-        var alexCourseName = CourseCatalog.AppliedAICourses.First(c => c.Id == 1).Name;
+        var alexCourseName = SeededProgramme.Courses.First(c => c.Id == SeededProgramme.Id(1)).Name;
 
         // Populates the cache under Alex' version+user key.
         using (var alexGet = new HttpRequestMessage(HttpMethod.Get, "/api/sessions"))
@@ -914,8 +933,8 @@ public class SessionsControllerHistoryWindowBoundaryTests : IClassFixture<Custom
             return (await response.Content.ReadFromJsonAsync<StudySessionDto>())!;
         }
 
-        var justInsideWindow = await CreateAsync(61, now.AddHours(-47)); // 1h inside the 48h edge
-        var justOutsideWindow = await CreateAsync(62, now.AddHours(-49)); // 1h beyond the 48h edge
+        var justInsideWindow = await CreateAsync(SeededProgramme.Id(61), now.AddHours(-47)); // 1h inside the 48h edge
+        var justOutsideWindow = await CreateAsync(SeededProgramme.Id(62), now.AddHours(-49)); // 1h beyond the 48h edge
 
         var response = await _client.GetAsync("/api/sessions/history?days=2&onlyCompleted=false");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -965,8 +984,8 @@ public class SessionsControllerIcsWindowBoundaryTests : IClassFixture<CustomWebA
             return (await response.Content.ReadFromJsonAsync<StudySessionDto>())!.Id;
         }
 
-        var justInsideId = await CreateAsync(1, "Ics-Inside", now.AddHours(-167)); // 1h inside the 7-day edge
-        var justOutsideId = await CreateAsync(2, "Ics-Outside", now.AddHours(-169)); // 1h beyond the 7-day edge
+        var justInsideId = await CreateAsync(SeededProgramme.Id(1), "Ics-Inside", now.AddHours(-167)); // 1h inside the 7-day edge
+        var justOutsideId = await CreateAsync(SeededProgramme.Id(2), "Ics-Outside", now.AddHours(-169)); // 1h beyond the 7-day edge
 
         var tokenDto = await (await _client.PostAsync("/api/system/regenerate-calendar-token", null)).Content.ReadFromJsonAsync<RegenerateCalendarTokenResponseDto>();
         var response = await _client.GetAsync($"/api/sessions/ics?calendarToken={tokenDto!.CalendarToken}");

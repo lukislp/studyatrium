@@ -6,13 +6,13 @@ using StudyLife.Shared;
 namespace StudyLife.Server.Services.SampleData;
 
 /// <summary>
-/// The study program of the English sample dataset: an English counterpart of the built-in
-/// "Applied Artificial Intelligence" catalog (whose course names and topics are German), created
-/// as the account's own custom program. Semesters 1 and 2 mirror the built-in catalog course by
+/// The study program of the English sample dataset: an English counterpart of the
+/// "Applied Artificial Intelligence" template (StudyProgramTemplates.AppliedAi, whose course names and topics are German), created
+/// as the account's own custom program. Semesters 1 and 2 mirror the template course by
 /// course (same order, codes, colors and icons, and five courses each with the project module
 /// last), because <see cref="SampleDataset"/> derives the completed and active courses from them.
-/// Semesters 3-6 are the mandatory modules plus one choice per elective group of the built-in
-/// catalog. The credits mirror what the built-in catalog credits per semester (5 per module,
+/// Semesters 3-6 are the mandatory modules plus one choice per elective group of the
+/// template. The credits mirror what the template credits per semester (5 per module,
 /// 25 in semesters 1-5, 55 in semester 6 with the 30-ECTS internship and the 10-ECTS thesis),
 /// 180 in total, so the English and the German sample datasets show the same ECTS, progress and
 /// forecast. Ids are assigned by the database; topics must not contain commas (they are stored

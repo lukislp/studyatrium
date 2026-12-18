@@ -63,19 +63,11 @@ public class ProgressController : ControllerBase
         // owner, not to the (fallback) user ambiently resolved by the gate.
         using var _ = CurrentUserAccessor.BeginBackgroundScope(settings.AuthUserId);
 
-        var programId = settings.ActiveStudyProgramId;
-        List<CourseDto> courseList;
-        IReadOnlyDictionary<string, int> groupQuotas;
-        if (programId.HasValue)
-        {
-            courseList = await StudyProgramCatalog.LoadCoursesAsync(_db, programId.Value);
-            groupQuotas = await StudyProgramCatalog.LoadGroupQuotasAsync(_db, programId.Value);
-        }
-        else
-        {
-            courseList = CourseCatalog.AppliedAICourses;
-            groupQuotas = CourseCatalog.GroupEctsQuotas;
-        }
+        // No active programme: an empty catalog (no courses, no ECTS).
+        var scope = await new ProgrammeScopeResolver(_db).ResolveAsync(null, settings.ActiveStudyProgramId)
+            ?? ProgrammeScope.None;
+        var courseList = scope.Catalog;
+        var groupQuotas = scope.GroupQuotas;
 
         var selectedIds = CommaSeparatedIds.Parse(settings.SelectedCourseIds);
         var completedIds = CommaSeparatedIds.Parse(settings.CompletedCourseIds);

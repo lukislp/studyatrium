@@ -141,21 +141,6 @@ public class SettingsController : ControllerBase
     public async Task<ActionResult<UserSettingsDto>> RegenerateProgressShareToken() =>
         (await _settings.RegenerateProgressShareTokenAsync()).ToActionResult(this);
 
-    /// <summary>
-    /// Hides the built-in study program from this user's switcher (reversible via RestoreBuiltInProgram) - see
-    /// SettingsService.DismissBuiltInProgramAsync for why it needs a custom program to already
-    /// exist and what happens to ActiveStudyProgramId.
-    /// </summary>
-    [HttpPost("builtin-program/dismiss")]
-    public async Task<ActionResult<UserSettingsDto>> DismissBuiltInProgram() =>
-        (await _settings.DismissBuiltInProgramAsync()).ToActionResult(this);
-
-    /// <summary>Shows the built-in study program in this user's switcher again (idempotent; the
-    /// active program is not changed) - see SettingsService.RestoreBuiltInProgramAsync.</summary>
-    [HttpPost("builtin-program/restore")]
-    public async Task<ActionResult<UserSettingsDto>> RestoreBuiltInProgram() =>
-        (await _settings.RestoreBuiltInProgramAsync()).ToActionResult(this);
-
     // ── Single-key API slots (status / generate / revoke, once per integration) ────────────
     // Same endpoint pattern as progress-share/enable|disable|regenerate above (dedicated
     // POST write paths instead of the generic settings PUT), but with two peculiarities:

@@ -115,10 +115,7 @@ public class StatsController : ControllerBase
     /// Server-side equivalent of Stats.Programs.razor.cs's LoadProgramCatalogsAsync: one catalog
     /// entry per programme, but only once there are at least two (with a single programme the
     /// comparison card stays hidden and the client never fires the per-programme fan-out either -
-    /// same gate here so a lone custom programme costs no extra queries). The built-in programme
-    /// (Id null) has no DB row - courses come from the static catalog and its quotas are ignored
-    /// by the builder (CourseCatalog.GroupEctsQuotas is used directly for it), matching the client
-    /// never fetching a detail row for it either.
+    /// same gate here so a lone programme costs no extra queries).
     /// </summary>
     private async Task<List<StatsProgramCatalogDto>> LoadProgramCatalogsAsync(List<StudyProgramSummaryDto> studyPrograms)
     {
@@ -127,24 +124,12 @@ public class StatsController : ControllerBase
         var catalogs = new List<StatsProgramCatalogDto>();
         foreach (var program in studyPrograms)
         {
-            if (program.Id is int programId)
+            catalogs.Add(new StatsProgramCatalogDto
             {
-                catalogs.Add(new StatsProgramCatalogDto
-                {
-                    ProgramId = programId,
-                    Courses = await StudyProgramCatalog.LoadCoursesAsync(_db, programId),
-                    GroupQuotas = await StudyProgramCatalog.LoadGroupQuotasAsync(_db, programId),
-                });
-            }
-            else
-            {
-                catalogs.Add(new StatsProgramCatalogDto
-                {
-                    ProgramId = null,
-                    Courses = CourseCatalog.AppliedAICourses,
-                    GroupQuotas = new Dictionary<string, int>(),
-                });
-            }
+                ProgramId = program.Id,
+                Courses = await StudyProgramCatalog.LoadCoursesAsync(_db, program.Id),
+                GroupQuotas = await StudyProgramCatalog.LoadGroupQuotasAsync(_db, program.Id),
+            });
         }
         return catalogs;
     }

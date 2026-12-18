@@ -518,13 +518,10 @@ public class StatsProgramRowDto
 /// <summary>
 /// One programme's catalog for the cross-programme comparison - the server-side equivalent of the
 /// client's per-programme fan-out (GET api/courses?program={id} plus GET api/studyprograms/{id}).
-/// <see cref="ProgramId"/> null is the built-in programme, whose quotas are the static
-/// <see cref="CourseCatalog.GroupEctsQuotas"/> - <see cref="GroupQuotas"/> is ignored for it, the
-/// same way the client never fetches a detail row for it.
 /// </summary>
 public class StatsProgramCatalogDto
 {
-    public int? ProgramId { get; set; }
+    public int ProgramId { get; set; }
     public List<CourseDto> Courses { get; set; } = new();
     /// <summary>ECTS quotas per elective group. An empty dictionary is the documented fallback
     /// when the programme's detail row could not be loaded (groups then count as full).</summary>

@@ -1,0 +1,107 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Models
+@using StudyLife.Shared
+@inject HttpClient Http
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* "Start from template": lists the ready-made programmes (GET api/studyprograms/templates) and
+   makes the user's own copy of the chosen one (POST api/studyprograms/from-template). The copy is an
+   ordinary programme - editable, archivable, deletable. What a template contains is decided by
+   StudyProgramTemplates (Shared); this component only shows the list and sends the choice. The
+   parent renders it only while it is open and activates the created programme. *@
+
+<ModalDialog Open="true" Title="@T.TemplateModalTitle" OnClose="() => OnClose.InvokeAsync()" CloseOnBackdrop="true" Class="template-modal">
+    <div class="modal-body">
+        <p>@T.TemplateModalDesc</p>
+        @if (_templates == null && !_loadError)
+        {
+            <SkeletonRegion>
+                <div class="sl-skeleton sl-skeleton-sm" aria-hidden="true"></div>
+            </SkeletonRegion>
+        }
+        else if (_templates is { Count: > 0 } templates)
+        {
+            <ul class="template-list" aria-label="@T.TemplateModalTitle">
+                @foreach (var template in templates)
+                {
+                    <li class="template-item">
+                        <div class="template-text">
+                            <span class="template-name">@template.Name</span>
+                            <span class="template-summary">@Summary(template)</span>
+                        </div>
+                        <button type="button" class="btn-primary btn-use-template" disabled="@_busy"
+                                aria-label="@string.Format(T.TemplateUseButtonFor, template.Name)"
+                                @onclick="() => Create(template.Key)">
+                            @T.TemplateUseButton
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+        @if (_loadError || _createError)
+        {
+            <FormMessage Text="@(_loadError ? T.TemplateLoadFailed : T.TemplateCreateFailed)" />
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn-secondary" @onclick="() => OnClose.InvokeAsync()">@T.ProgramCancelButton</button>
+    </div>
+</ModalDialog>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Fires with the created programme - the parent activates it and reloads the list.</summary>
+    [Parameter] public EventCallback<StudyProgramSummaryDto> OnCreated { get; set; }
+
+    private List<StudyProgramTemplateDto>? _templates;
+    private bool _loadError;
+    private bool _createError;
+    private bool _busy;
+
+    private I18nText.SetupText T = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.SetupText>(this);
+        try
+        {
+            _templates = await Http.GetFromJsonAsync<List<StudyProgramTemplateDto>>("api/studyprograms/templates") ?? new();
+        }
+        catch
+        {
+            _loadError = true;
+        }
+    }
+
+    private string Summary(StudyProgramTemplateDto template) =>
+        string.Format(T.TemplateSummary, template.CourseCount, template.SemesterCount, template.TotalEcts);
+
+    private async Task Create(string key)
+    {
+        _createError = false;
+        _busy = true;
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/studyprograms/from-template",
+                new CreateStudyProgramFromTemplateRequestDto { TemplateKey = key });
+            if (response.IsSuccessStatusCode
+                && await response.Content.ReadFromJsonAsync<StudyProgramSummaryDto>() is { } created)
+            {
+                await OnCreated.InvokeAsync(created);
+                return;
+            }
+            _createError = true;
+        }
+        catch
+        {
+            _createError = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

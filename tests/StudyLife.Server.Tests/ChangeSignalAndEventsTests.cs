@@ -130,7 +130,7 @@ public class EventsControllerTests : IClassFixture<CustomWebApplicationFactory>
         var now = DateTime.Now;
         var write = await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 31,
+            CourseId = SeededProgramme.Id(31),
             CourseName = "x",
             CourseColor = "#000000",
             StartTime = now.AddDays(5),
@@ -166,7 +166,7 @@ public class EventsControllerTests : IClassFixture<CustomWebApplicationFactory>
         var now = DateTime.Now;
         var write = await client.PostAsJsonAsync("/api/sessions", new StudySessionDto
         {
-            CourseId = 31,
+            CourseId = SeededProgramme.Id(31),
             CourseName = "x",
             CourseColor = "#000000",
             StartTime = now.AddDays(6),

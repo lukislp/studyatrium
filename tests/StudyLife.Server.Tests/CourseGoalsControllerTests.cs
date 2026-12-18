@@ -11,7 +11,7 @@ namespace StudyLife.Server.Tests;
 /// All tests share one factory/DB. CourseGoalEntity has a unique index on CourseId
 /// (see StudyLifeDb.OnModelCreating), so PUT is an upsert per CourseId - every test
 /// therefore uses its own CourseId, so parallel/subsequent tests don't overwrite each other.
-/// Every CourseId used here must be a REAL built-in catalog id (audit finding M2: CourseId is
+/// Every CourseId used here must be a REAL seeded programme id (audit finding M2: CourseId is
 /// now validated against the user's full course universe, see CourseResolver) - CourseName in
 /// the request DTO is deliberately IGNORED and derived server-side from the resolved course
 /// instead, so assertions compare against <see cref="ExpectedCourseName"/>, not against
@@ -23,11 +23,11 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
 
     public CourseGoalsControllerTests(CustomWebApplicationFactory factory) => _client = factory.CreateClient();
 
-    /// <summary>The name a valid write actually persists - the built-in catalog's own name for
+    /// <summary>The name a valid write actually persists - the seeded programme's own name for
     /// courseId, since CourseGoalService.SaveAsync now derives CourseName server-side instead of
     /// trusting the client-supplied value.</summary>
     private static string ExpectedCourseName(int courseId) =>
-        CourseCatalog.AppliedAICourses.First(c => c.Id == courseId).Name;
+        SeededProgramme.Courses.First(c => c.Id == courseId).Name;
 
     private static CourseGoalDto ValidGoal(
         int courseId,
@@ -56,26 +56,26 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task Save_NewCourseGoal_CreatesAndReturnsDto()
     {
-        var dto = ValidGoal(1, grade: 2.3m);
+        var dto = ValidGoal(SeededProgramme.Id(1), grade: 2.3m);
 
-        var response = await _client.PutAsJsonAsync("/api/coursegoals/1", dto);
+        var response = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(1)}", dto);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var created = await response.Content.ReadFromJsonAsync<CourseGoalDto>();
         Assert.NotNull(created);
-        Assert.Equal(1, created!.CourseId);
-        Assert.Equal(ExpectedCourseName(1), created.CourseName);
+        Assert.Equal(SeededProgramme.Id(1), created!.CourseId);
+        Assert.Equal(ExpectedCourseName(SeededProgramme.Id(1)), created.CourseName);
         Assert.Equal(2.3m, created.Grade);
 
         var all = await (await _client.GetAsync("/api/coursegoals")).Content.ReadFromJsonAsync<List<CourseGoalDto>>();
-        Assert.Contains(all!, g => g.CourseId == 1 && g.CourseName == ExpectedCourseName(1));
+        Assert.Contains(all!, g => g.CourseId == SeededProgramme.Id(1) && g.CourseName == ExpectedCourseName(SeededProgramme.Id(1)));
     }
 
     [Fact]
     public async Task Save_NewCourseGoal_CustomCourse_CreatesAndReturnsDto()
     {
         // Audit finding M2: the same catalog-derivation must also work for a CUSTOM course
-        // (the user's own study program, not the built-in catalog) - see CourseResolver, which
+        // (the user's own study program, not the seeded programme) - see CourseResolver, which
         // resolves both id ranges against the current user's full course universe.
         var (courseId, courseName) = await CustomCourseTestHelper.CreateAsync(_client);
         var dto = ValidGoal(courseId, grade: 1.7m);
@@ -103,24 +103,24 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task Save_ExistingCourseGoal_UpdatesInPlaceRatherThanDuplicating_ButKeepsCourseNameFrozen()
     {
-        await _client.PutAsJsonAsync("/api/coursegoals/2", ValidGoal(2, grade: 3.0m));
+        await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(2)}", ValidGoal(SeededProgramme.Id(2), grade: 3.0m));
 
         // Second PUT for the SAME CourseId is an UPDATE, not a fresh binding - per audit finding
         // M2's frozen-at-creation semantics, CourseName is NOT re-derived on every write (a
         // later catalog rename must not silently rewrite an already-frozen row), so it stays
         // exactly what was resolved at creation regardless of what the client sends now.
-        var updateResponse = await _client.PutAsJsonAsync("/api/coursegoals/2", ValidGoal(2, grade: 1.7m));
+        var updateResponse = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(2)}", ValidGoal(SeededProgramme.Id(2), grade: 1.7m));
 
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
         var updated = await updateResponse.Content.ReadFromJsonAsync<CourseGoalDto>();
-        Assert.Equal(ExpectedCourseName(2), updated!.CourseName);
+        Assert.Equal(ExpectedCourseName(SeededProgramme.Id(2)), updated!.CourseName);
         Assert.Equal(1.7m, updated.Grade);
 
         var all = await (await _client.GetAsync("/api/coursegoals")).Content.ReadFromJsonAsync<List<CourseGoalDto>>();
         // Upsert must not create a second entry for the same CourseId (unique index).
-        var matching = all!.Where(g => g.CourseId == 2).ToList();
+        var matching = all!.Where(g => g.CourseId == SeededProgramme.Id(2)).ToList();
         Assert.Single(matching);
-        Assert.Equal(ExpectedCourseName(2), matching[0].CourseName);
+        Assert.Equal(ExpectedCourseName(SeededProgramme.Id(2)), matching[0].CourseName);
     }
 
     // ---------- Validation ----------
@@ -128,10 +128,10 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task Save_EmptyCourseName_ReturnsBadRequest()
     {
-        var dto = ValidGoal(3);
+        var dto = ValidGoal(SeededProgramme.Id(3));
         dto.CourseName = "   ";
 
-        var response = await _client.PutAsJsonAsync("/api/coursegoals/3", dto);
+        var response = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(3)}", dto);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -139,9 +139,9 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task Save_GradeBelowMinimum_ReturnsBadRequest()
     {
-        var dto = ValidGoal(4, grade: 0.9m);
+        var dto = ValidGoal(SeededProgramme.Id(4), grade: 0.9m);
 
-        var response = await _client.PutAsJsonAsync("/api/coursegoals/4", dto);
+        var response = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(4)}", dto);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -149,9 +149,9 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task Save_GradeAboveMaximum_ReturnsBadRequest()
     {
-        var dto = ValidGoal(5, grade: 5.1m);
+        var dto = ValidGoal(SeededProgramme.Id(5), grade: 5.1m);
 
-        var response = await _client.PutAsJsonAsync("/api/coursegoals/5", dto);
+        var response = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(5)}", dto);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -159,9 +159,9 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task Save_GradeAtLowerBoundary_Succeeds()
     {
-        var dto = ValidGoal(6, grade: 1.0m);
+        var dto = ValidGoal(SeededProgramme.Id(6), grade: 1.0m);
 
-        var response = await _client.PutAsJsonAsync("/api/coursegoals/6", dto);
+        var response = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(6)}", dto);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<CourseGoalDto>();
@@ -171,9 +171,9 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task Save_GradeAtUpperBoundary_Succeeds()
     {
-        var dto = ValidGoal(7, grade: 5.0m);
+        var dto = ValidGoal(SeededProgramme.Id(7), grade: 5.0m);
 
-        var response = await _client.PutAsJsonAsync("/api/coursegoals/7", dto);
+        var response = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(7)}", dto);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<CourseGoalDto>();
@@ -183,9 +183,9 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task Save_GradeNull_SucceedsForCoursesNotYetGraded()
     {
-        var dto = ValidGoal(8, grade: null);
+        var dto = ValidGoal(SeededProgramme.Id(8), grade: null);
 
-        var response = await _client.PutAsJsonAsync("/api/coursegoals/8", dto);
+        var response = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(8)}", dto);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<CourseGoalDto>();
@@ -208,7 +208,7 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
             completionNote: "Note: sehr gut",
             completedAt: completedAt);
 
-        var response = await _client.PutAsJsonAsync("/api/coursegoals/9", dto);
+        var response = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(9)}", dto);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<CourseGoalDto>();
@@ -221,7 +221,7 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
 
         // Confirm again via GET that this isn't just the PUT echo.
         var all = await (await _client.GetAsync("/api/coursegoals")).Content.ReadFromJsonAsync<List<CourseGoalDto>>();
-        var persisted = Assert.Single(all!, g => g.CourseId == 9);
+        var persisted = Assert.Single(all!, g => g.CourseId == SeededProgramme.Id(9));
         Assert.Equal("Topic A,Topic B,Topic C", persisted.CompletedTopics);
         Assert.Equal("Pflicht", persisted.Tag);
     }
@@ -229,10 +229,10 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task Save_WithoutTargetDateOrTag_LeavesThemNull()
     {
-        var dto = ValidGoal(10, targetDate: null, tag: null);
+        var dto = ValidGoal(SeededProgramme.Id(10), targetDate: null, tag: null);
         dto.TargetDate = null;
 
-        var response = await _client.PutAsJsonAsync("/api/coursegoals/10", dto);
+        var response = await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(10)}", dto);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<CourseGoalDto>();
@@ -246,16 +246,16 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task GetAll_ReturnsAllPersistedGoals()
     {
-        await _client.PutAsJsonAsync("/api/coursegoals/11", ValidGoal(11));
-        await _client.PutAsJsonAsync("/api/coursegoals/12", ValidGoal(12));
+        await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(11)}", ValidGoal(SeededProgramme.Id(11)));
+        await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(12)}", ValidGoal(SeededProgramme.Id(12)));
 
         var response = await _client.GetAsync("/api/coursegoals");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var all = await response.Content.ReadFromJsonAsync<List<CourseGoalDto>>();
         Assert.NotNull(all);
-        Assert.Contains(all!, g => g.CourseId == 11 && g.CourseName == ExpectedCourseName(11));
-        Assert.Contains(all!, g => g.CourseId == 12 && g.CourseName == ExpectedCourseName(12));
+        Assert.Contains(all!, g => g.CourseId == SeededProgramme.Id(11) && g.CourseName == ExpectedCourseName(SeededProgramme.Id(11)));
+        Assert.Contains(all!, g => g.CourseId == SeededProgramme.Id(12) && g.CourseName == ExpectedCourseName(SeededProgramme.Id(12)));
     }
 
     // ---------- DELETE /api/coursegoals/{courseId} ----------
@@ -263,13 +263,13 @@ public class CourseGoalsControllerTests : IClassFixture<CustomWebApplicationFact
     [Fact]
     public async Task Delete_ExistingGoal_RemovesItFromSubsequentGet()
     {
-        await _client.PutAsJsonAsync("/api/coursegoals/13", ValidGoal(13));
+        await _client.PutAsJsonAsync($"/api/coursegoals/{SeededProgramme.Id(13)}", ValidGoal(SeededProgramme.Id(13)));
 
-        var deleteResponse = await _client.DeleteAsync("/api/coursegoals/13");
+        var deleteResponse = await _client.DeleteAsync($"/api/coursegoals/{SeededProgramme.Id(13)}");
         Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
 
         var all = await (await _client.GetAsync("/api/coursegoals")).Content.ReadFromJsonAsync<List<CourseGoalDto>>();
-        Assert.DoesNotContain(all!, g => g.CourseId == 13);
+        Assert.DoesNotContain(all!, g => g.CourseId == SeededProgramme.Id(13));
     }
 
     [Fact]
