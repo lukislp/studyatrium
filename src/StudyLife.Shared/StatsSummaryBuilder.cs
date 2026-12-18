@@ -182,7 +182,7 @@ public static class StatsSummaryBuilder
         var totalHours = result.CourseRows.Sum(r => r.Hours);
         result.TotalHoursLabel = FormatHoursLabel(totalHours);
 
-        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(StudyMetrics.GradedCourses(goals, allCourses));
+        var averageGrade = StudyMetrics.CalcAverageGrade(goals, allCourses);
         if (averageGrade.HasValue)
             result.AverageGradeLabel = StudyMetrics.FormatGrade(averageGrade.Value);
 
@@ -378,11 +378,11 @@ public static class StatsSummaryBuilder
         // Same weighting semantics as the average grade (Grade × Ects / sum of Ects, falling back
         // to an unweighted mean when the Ects sum is 0), just grouped per semester. Graded courses
         // without a catalog entry drop out here (no semester can be assigned).
+        var semesterByCourse = new Dictionary<int, int>();
+        foreach (var course in allCourses) semesterByCourse.TryAdd(course.Id, course.Semester);
         var groups = goals
-            .Where(g => g.Grade.HasValue)
-            .Select(g => (Grade: g.Grade!.Value, Course: allCourses.FirstOrDefault(c => c.Id == g.CourseId)))
-            .Where(x => x.Course != null)
-            .GroupBy(x => x.Course!.Semester)
+            .Where(g => g.Grade.HasValue && semesterByCourse.ContainsKey(g.CourseId))
+            .GroupBy(g => semesterByCourse[g.CourseId])
             .OrderBy(g => g.Key)
             .ToList();
 
@@ -390,7 +390,7 @@ public static class StatsSummaryBuilder
             .Select(g =>
             {
                 // Group is never empty (GroupBy) -> CalcWeightedAverageGrade never returns null here.
-                var avg = StudyMetrics.CalcWeightedAverageGrade(g.Select(x => new StudyMetrics.GradedCourse(x.Grade, x.Course!.Ects)))!.Value;
+                var avg = StudyMetrics.CalcAverageGrade(g, allCourses)!.Value;
                 // German grading scale: 1.0 = best grade -> inverted, so better grades yield taller bars.
                 var percent = Math.Clamp((5.0 - (double)avg) / 4.0 * 100, 0, 100);
                 return new StatsSemesterGradeDto { Semester = g.Key, AvgGrade = avg, CourseCount = g.Count(), BarPercent = percent };
@@ -1138,8 +1138,8 @@ public static class StatsSummaryBuilder
                 && semesterByCourse.TryGetValue(s.CourseId, out var sem) && sem == semester)
             .Sum(s => (s.EndTime - s.StartTime).TotalHours);
         // Hours are study time (archived courses included); grade and ECTS are creditable courses only.
-        decimal? GradeOf(int semester) => StudyMetrics.CalcWeightedAverageGrade(StudyMetrics.GradedCourses(
-            goals.Where(g => semesterByCourse.TryGetValue(g.CourseId, out var sem) && sem == semester), allCourses));
+        decimal? GradeOf(int semester) => StudyMetrics.CalcAverageGrade(
+            goals.Where(g => semesterByCourse.TryGetValue(g.CourseId, out var sem) && sem == semester), allCourses);
         int EctsOf(int semester) => CourseCatalog.Creditable(allCourses)
             .Where(c => c.Semester == semester && settings.CompletedCourseIds.Contains(c.Id))
             .Sum(c => c.Ects);
@@ -1251,8 +1251,8 @@ public static class StatsSummaryBuilder
             var ectsTotal = CourseCatalog.CalcTotalEcts(courses, quotas);
             var ectsEarned = CourseCatalog.CalcEctsEarned(courses, input.Settings.CompletedCourseIds, quotas);
 
-            var avgGrade = StudyMetrics.CalcWeightedAverageGrade(
-                StudyMetrics.GradedCourses(input.Goals.Where(g => courseIds.Contains(g.CourseId)), courses));
+            var avgGrade = StudyMetrics.CalcAverageGrade(
+                input.Goals.Where(g => courseIds.Contains(g.CourseId)), courses);
 
             return new StatsProgramRowDto
             {

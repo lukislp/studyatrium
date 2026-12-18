@@ -54,6 +54,14 @@ public class ProgressControllerTests : IClassFixture<CustomWebApplicationFactory
         await db.SaveChangesAsync();
     }
 
+    private async Task ClearCourseGoalsAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<StudyLifeDb>();
+        db.CourseGoals.RemoveRange(await db.CourseGoals.ToListAsync());
+        await db.SaveChangesAsync();
+    }
+
     private async Task SeedCourseGoalAsync(int courseId, decimal? grade, string completedTopics = "")
     {
         using var scope = _factory.Services.CreateScope();
@@ -95,6 +103,28 @@ public class ProgressControllerTests : IClassFixture<CustomWebApplicationFactory
         // No notes/sessions/settings in the DTO - the type itself already has no fields for
         // that, here additionally verified that no course outside the active selection shows up.
         Assert.DoesNotContain(dto.ActiveCourses, c => c.Name == "Mathematik: Analysis");
+    }
+
+    [Fact]
+    public async Task GetShared_AverageGrade_CountsAGradedCourseThatIsNotMarkedCompleted()
+    {
+        // Same rule as the dashboard and the stats page: a graded course counts, completed or not.
+        await SeedSettingsAsync(
+            progressShareEnabled: true,
+            progressShareToken: "share-token-graded-open",
+            selectedCourseIds: $"{SeededProgramme.Id(1)}",
+            completedCourseIds: $"{SeededProgramme.Id(2)}");
+        await ClearCourseGoalsAsync(); // the database is shared by the tests of this class
+        await SeedCourseGoalAsync(courseId: SeededProgramme.Id(2), grade: 1.0m);
+        await SeedCourseGoalAsync(courseId: SeededProgramme.Id(1), grade: 3.0m);
+
+        var response = await _anonymousClient.GetAsync("/api/progress/shared/share-token-graded-open");
+
+        var dto = await response.Content.ReadFromJsonAsync<ProgressShareDto>();
+        var ects1 = SeededProgramme.Courses.Single(c => c.Id == SeededProgramme.Id(1)).Ects;
+        var ects3 = SeededProgramme.Courses.Single(c => c.Id == SeededProgramme.Id(2)).Ects;
+        Assert.Equal((1.0m * ects3 + 3.0m * ects1) / (ects3 + ects1), dto!.AverageGrade);
+        await ClearCourseGoalsAsync(); // leave nothing behind for the other tests
     }
 
     [Fact]

@@ -78,14 +78,12 @@ public class ProgressController : ControllerBase
         var goals = await _db.CourseGoals.AsNoTracking().ToListAsync();
         var goalsByCourseId = goals.ToDictionary(g => g.CourseId);
 
-        var gradedCourses = new List<StudyMetrics.GradedCourse>();
-        foreach (var c in CourseCatalog.Creditable(courseList))
-        {
-            if (!completedIds.Contains(c.Id)) continue;
-            if (goalsByCourseId.TryGetValue(c.Id, out var g) && g.Grade.HasValue)
-                gradedCourses.Add(new StudyMetrics.GradedCourse(g.Grade.Value, c.Ects));
-        }
-        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(gradedCourses);
+        // The shared rule (every graded course of the programme that is not archived), like the
+        // dashboard and the stats page. Goals of other programmes of the user are left out here,
+        // the same way the dashboard scopes them to the active programme.
+        var catalogIds = courseList.Select(c => c.Id).ToHashSet();
+        var averageGrade = StudyMetrics.CalcAverageGrade(
+            goals.Where(g => catalogIds.Contains(g.CourseId)).Select(CourseGoalService.ToDto), courseList);
 
         var activeIds = new HashSet<int>(selectedIds);
         activeIds.ExceptWith(completedIds);

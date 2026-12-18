@@ -63,7 +63,7 @@ public static class ReportSummaryBuilder
         var totalHours = courseRows.Sum(r => r.Hours);
         var totalHoursLabel = StudyMetrics.FormatHoursMinutes(totalHours);
 
-        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(StudyMetrics.GradedCourses(goals, allCourses));
+        var averageGrade = StudyMetrics.CalcAverageGrade(goals, allCourses);
         var averageGradeLabel = averageGrade.HasValue ? StudyMetrics.FormatGrade(averageGrade.Value) : null;
 
         var ectsTotal = CourseCatalog.CalcTotalEcts(allCourses, input.GroupQuotas);
