@@ -1043,7 +1043,7 @@ Setup shows what this server and this device are connected to: the overview card
 | `NotOffered` | `NotOffered` |
 | `DeviceNotSupported`, no push entitlement | `DeviceNotSupported` |
 
-`NativeRelayStatus.Detail` is an optional short code for support (`rejected:bad_attestation`, `retry:relay`, `rate_limited`, ...) that the shell decides from a closed list and that never holds a token, ticket, key, server id or personal data. The relay card shows it raw next to the device label inside its support details, only for a device line that shows the app's state and only when `RelayDetail.Read` accepts it (at most 48 characters of `a-z 0-9 _ : . -`); a shell that gives none shows nothing extra.
+`NativeRelayStatus.Detail` is an optional short code for support (`rejected:bad_attestation`, `retry:relay`, `rate_limited`, ...) that the shell decides from a closed list and that never holds a token, ticket, key, server id or personal data. The relay card shows it raw below the "Who sees what?" button, visible without opening it (`SetupServiceCard.Footer`), only for a device line that shows the app's state and only when `RelayDetail.Read` accepts it (at most 48 characters of `a-z 0-9 _ : . -`); a shell that gives none shows nothing extra.
 
 Inside the app, a shell that still answers `NotApplicable` is shown as "this app version cannot show it yet". Tests: `ConnectedServicesTests` (relay and Alexa cards).
 

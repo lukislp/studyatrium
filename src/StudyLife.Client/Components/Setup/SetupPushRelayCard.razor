@@ -49,13 +49,16 @@
         {
             <p class="relay-server-id">@T.RelayServerIdLabel <code>@serverId</code></p>
         }
+    </Privacy>
+    <Footer>
         @if (View.Detail is { } detail)
         {
-            @* The app's short code for why this device is not registered: shown raw, next to the existing
-               device label, so it needs no text of its own in every language. *@
+            @* The app's short code for why this device is not registered: below the "Who sees what?" button,
+               visible without opening it, so support can read it off the screen. Shown raw next to the existing
+               device label: it needs no text of its own in every language. *@
             <p class="relay-server-id">@T.RelayDeviceLabel <code>@detail</code></p>
         }
-    </Privacy>
+    </Footer>
 </SetupServiceCard>
 
 @code {
