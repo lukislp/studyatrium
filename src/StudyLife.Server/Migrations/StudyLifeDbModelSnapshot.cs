@@ -55,6 +55,87 @@ namespace StudyLife.Server.Migrations
                     b.ToTable("AiKeyOutbox");
                 });
 
+            modelBuilder.Entity("StudyLife.Server.Data.AssessmentEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AuthUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Score")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Weight")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
+
+                    b.HasIndex("AuthUserId", "CourseId");
+
+                    b.ToTable("Assessments");
+                });
+
+            modelBuilder.Entity("StudyLife.Server.Data.AssessmentGroupEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AuthUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Weight")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthUserId", "CourseId");
+
+                    b.ToTable("AssessmentGroups");
+                });
+
             modelBuilder.Entity("StudyLife.Server.Data.AuthInviteEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -385,6 +466,9 @@ namespace StudyLife.Server.Migrations
 
                     b.Property<int>("Ects")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("GradingOverrideJson")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Icon")
                         .IsRequired()
@@ -868,6 +952,9 @@ namespace StudyLife.Server.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("GradingSchemeJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("INTEGER");
 
@@ -1072,9 +1159,6 @@ namespace StudyLife.Server.Migrations
                     b.Property<bool>("BestStudyTimeRemindersEnabled")
                         .HasColumnType("INTEGER");
 
-                    b.Property<bool>("BuiltInProgramDismissed")
-                        .HasColumnType("INTEGER");
-
                     b.Property<bool>("ComebackNudgeEnabled")
                         .HasColumnType("INTEGER");
 
@@ -1110,6 +1194,10 @@ namespace StudyLife.Server.Migrations
 
                     b.Property<DateTime?>("LastBackupDownloadAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("LegacyBuiltInProgramDismissed")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("BuiltInProgramDismissed");
 
                     b.Property<string>("LegacyProgressShareToken")
                         .HasColumnType("TEXT")

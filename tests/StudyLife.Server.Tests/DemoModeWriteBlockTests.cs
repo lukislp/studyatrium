@@ -68,6 +68,13 @@ public class DemoModeWriteBlockTests : IClassFixture<AuthControllerDemoModeTests
     [InlineData("POST", "/api/studyprograms/1/courses/100001/archive")]
     [InlineData("POST", "/api/studyprograms/1/courses/100001/restore")]
     [InlineData("DELETE", "/api/studyprograms/1/courses/100001")]
+    // Assessments of a course: every write verb.
+    [InlineData("POST", "/api/courses/100001/assessments")]
+    [InlineData("PUT", "/api/courses/100001/assessments/1")]
+    [InlineData("DELETE", "/api/courses/100001/assessments/1")]
+    [InlineData("POST", "/api/courses/100001/assessment-groups")]
+    [InlineData("PUT", "/api/courses/100001/assessment-groups/1")]
+    [InlineData("DELETE", "/api/courses/100001/assessment-groups/1")]
     // The client reports its language on every start; on a demo that must be answered 403 (the
     // client swallows it) rather than change the shared demo user's row.
     [InlineData("PUT", "/api/settings/language")]

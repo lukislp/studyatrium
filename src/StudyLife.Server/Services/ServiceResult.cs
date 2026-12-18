@@ -40,10 +40,23 @@ public enum ServiceOutcome
     /// controllers answer 403 with an RFC 9457 problem whose <c>type</c> is that code, so a
     /// client can react to it without parsing prose.</summary>
     Forbidden,
+    /// <summary>The input failed a domain rule that has stable machine-readable codes
+    /// (<see cref="ValidationProblem"/>: a problem type plus one code and field per error);
+    /// controllers answer 400 with an RFC 9457 problem whose <c>type</c> is the problem code and
+    /// whose <c>errors</c> extension lists them, so a client can show a message per field without
+    /// parsing prose. Used where a message string is not enough (grading schemes, assessments).</summary>
+    InvalidProblem,
 }
 
+/// <summary>One coded error of a <see cref="ValidationProblem"/>: a stable kebab-case code and the field it is about.</summary>
+public readonly record struct ValidationError(string Code, string Field);
+
+/// <summary>The body of an <see cref="ServiceOutcome.InvalidProblem"/>: the problem type (a stable
+/// code such as <c>grading-scheme-invalid</c>) and the errors that caused it.</summary>
+public sealed record ValidationProblem(string Type, IReadOnlyList<ValidationError> Errors);
+
 /// <summary>Outcome of a domain operation that produces no payload (deletes, revokes).</summary>
-public readonly record struct ServiceResult(ServiceOutcome Outcome, string? Error)
+public readonly record struct ServiceResult(ServiceOutcome Outcome, string? Error, ValidationProblem? Problem = null)
 {
     public static ServiceResult Success() => new(ServiceOutcome.Success, null);
     public static ServiceResult NotFound() => new(ServiceOutcome.NotFound, null);
@@ -57,6 +70,9 @@ public readonly record struct ServiceResult(ServiceOutcome Outcome, string? Erro
 
     public static ServiceResult Unauthorized() => new(ServiceOutcome.Unauthorized, null);
 
+    public static ServiceResult InvalidProblem(ValidationProblem problem) =>
+        new(ServiceOutcome.InvalidProblem, null, problem);
+
     public static ServiceResult Forbidden(string problemCode)
     {
         Debug.Assert(!string.IsNullOrWhiteSpace(problemCode), "a Forbidden outcome must carry its problem code");
@@ -65,7 +81,7 @@ public readonly record struct ServiceResult(ServiceOutcome Outcome, string? Erro
 }
 
 /// <summary>Outcome of a domain operation that produces a DTO on success.</summary>
-public readonly record struct ServiceResult<T>(ServiceOutcome Outcome, T? Value, string? Error)
+public readonly record struct ServiceResult<T>(ServiceOutcome Outcome, T? Value, string? Error, ValidationProblem? Problem = null)
 {
     public static ServiceResult<T> Success(T value) => new(ServiceOutcome.Success, value, null);
     public static ServiceResult<T> NotFound() => new(ServiceOutcome.NotFound, default, null);
@@ -84,6 +100,9 @@ public readonly record struct ServiceResult<T>(ServiceOutcome Outcome, T? Value,
     }
 
     public static ServiceResult<T> Unauthorized() => new(ServiceOutcome.Unauthorized, default, null);
+
+    public static ServiceResult<T> InvalidProblem(ValidationProblem problem) =>
+        new(ServiceOutcome.InvalidProblem, default, null, problem);
 
     public static ServiceResult<T> Forbidden(string problemCode)
     {
@@ -111,6 +130,7 @@ public static class ServiceResultExtensions
             ServiceOutcome.Conflict => controller.Conflict(result.Value),
             ServiceOutcome.Unauthorized => controller.Unauthorized(),
             ServiceOutcome.Forbidden => ProblemResult(controller, result.Error),
+            ServiceOutcome.InvalidProblem => ValidationProblemResult(controller, result.Problem),
             _ => result.Value!,
         };
 
@@ -123,6 +143,7 @@ public static class ServiceResultExtensions
             ServiceOutcome.Conflict => controller.Conflict(result.Value),
             ServiceOutcome.Unauthorized => controller.Unauthorized(),
             ServiceOutcome.Forbidden => ProblemResult(controller, result.Error),
+            ServiceOutcome.InvalidProblem => ValidationProblemResult(controller, result.Problem),
             _ => controller.Ok(result.Value),
         };
 
@@ -134,6 +155,7 @@ public static class ServiceResultExtensions
             ServiceOutcome.Invalid => controller.BadRequest(result.Error),
             ServiceOutcome.Unauthorized => controller.Unauthorized(),
             ServiceOutcome.Forbidden => ProblemResult(controller, result.Error),
+            ServiceOutcome.InvalidProblem => ValidationProblemResult(controller, result.Problem),
             _ => controller.NoContent(),
         };
 
@@ -141,4 +163,16 @@ public static class ServiceResultExtensions
     /// <see cref="ServiceOutcome.Forbidden"/>).</summary>
     public static ObjectResult ProblemResult(ControllerBase controller, string? problemCode) =>
         controller.Problem(statusCode: StatusCodes.Status403Forbidden, type: problemCode, title: problemCode);
+
+    /// <summary>400 with an RFC 9457 problem body: <c>type</c>/<c>title</c> are the stable problem
+    /// code, <c>errors</c> lists <c>{ code, field }</c> per error (see <see cref="ServiceOutcome.InvalidProblem"/>).</summary>
+    public static ObjectResult ValidationProblemResult(ControllerBase controller, ValidationProblem? problem)
+    {
+        var type = problem?.Type ?? "invalid-request";
+        var details = controller.ProblemDetailsFactory.CreateProblemDetails(
+            controller.HttpContext, StatusCodes.Status400BadRequest, title: type, type: type);
+        details.Extensions["errors"] = (problem?.Errors ?? Array.Empty<ValidationError>())
+            .Select(e => new { code = e.Code, field = e.Field }).ToList();
+        return new ObjectResult(details) { StatusCode = StatusCodes.Status400BadRequest };
+    }
 }

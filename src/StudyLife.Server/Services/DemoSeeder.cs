@@ -75,6 +75,8 @@ public static class DemoSeeder
         await db.SentReminders.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.SessionTemplates.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.CourseResources.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.Assessments.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.AssessmentGroups.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.CustomCourses.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.CourseGroups.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.StudyPrograms.IgnoreQueryFilters().ExecuteDeleteAsync();

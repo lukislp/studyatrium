@@ -547,6 +547,7 @@ builder.Services.AddScoped<ISessionTemplateService, SessionTemplateService>();
 builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<ICourseGoalService, CourseGoalService>();
 builder.Services.AddScoped<ICourseResourceService, CourseResourceService>();
+builder.Services.AddScoped<IAssessmentService, AssessmentService>();
 builder.Services.AddScoped<IStudyProgramService, StudyProgramService>();
 builder.Services.AddScoped<IStudyProgramCourseService, StudyProgramCourseService>();
 builder.Services.AddScoped<IExamPlanService, ExamPlanService>();

@@ -537,6 +537,9 @@ public class BuiltInProgrammeUpgradePostgresTranslationTests
         {
             typeof(StudySessionEntity), typeof(NoteEntity), typeof(CourseGoalEntity),
             typeof(SessionTemplateEntity), typeof(CourseResourceEntity),
+            // Created after the built-in programme was retired, so they never hold a legacy id
+            // (1-62) and there is nothing to rewrite; they only follow the course (CourseDataCascade).
+            typeof(AssessmentGroupEntity), typeof(AssessmentEntity),
         }, withCourseId);
     }
 }

@@ -24,6 +24,8 @@ public static class PersonalDataExportCatalog
         [typeof(NoteEntity)] = "notes",
         [typeof(CourseGoalEntity)] = "courseGoals",
         [typeof(CourseResourceEntity)] = "courseResources",
+        [typeof(AssessmentGroupEntity)] = "assessmentGroups",
+        [typeof(AssessmentEntity)] = "assessments",
         [typeof(UserSettingsEntity)] = "settings",
         [typeof(StudyProgramEntity)] = "studyPrograms",
         [typeof(CourseGroupEntity)] = "courseGroups",
