@@ -55,6 +55,8 @@ public class StudyLifeDb : DbContext
     public DbSet<CustomCourseEntity> CustomCourses => Set<CustomCourseEntity>();
     public DbSet<SessionTemplateEntity> SessionTemplates => Set<SessionTemplateEntity>();
     public DbSet<CourseResourceEntity> CourseResources => Set<CourseResourceEntity>();
+    public DbSet<AssessmentGroupEntity> AssessmentGroups => Set<AssessmentGroupEntity>();
+    public DbSet<AssessmentEntity> Assessments => Set<AssessmentEntity>();
 
     // SQLite stores DateTime as plain ISO-8601 text and ignores DateTimeKind entirely -
     // Npgsql, on the other hand, is strict (throws on write/read if Kind doesn't match the
@@ -139,6 +141,11 @@ public class StudyLifeDb : DbContext
         modelBuilder.Entity<CourseGroupEntity>().HasIndex(g => g.StudyProgramId);
         modelBuilder.Entity<CustomCourseEntity>().HasIndex(c => c.StudyProgramId);
         modelBuilder.Entity<CourseResourceEntity>().HasIndex(r => r.CourseId);
+        // The assessments of a course are read per user and course (the course screen, the grade
+        // calculation, the delete cascade); GroupId serves "which assessments are in this group".
+        modelBuilder.Entity<AssessmentGroupEntity>().HasIndex(g => new { g.AuthUserId, g.CourseId });
+        modelBuilder.Entity<AssessmentEntity>().HasIndex(a => new { a.AuthUserId, a.CourseId });
+        modelBuilder.Entity<AssessmentEntity>().HasIndex(a => a.GroupId);
 
         // "One row per user" enforced at the DB level (bug fix): UserSettingsEntity was previously
         // singleton-per-user by convention only - multiple independent get-or-create call sites
@@ -241,6 +248,8 @@ public class StudyLifeDb : DbContext
         modelBuilder.Entity<CustomCourseEntity>().HasQueryFilter(e => e.AuthUserId == _currentUser.AuthUserId);
         modelBuilder.Entity<SessionTemplateEntity>().HasQueryFilter(e => e.AuthUserId == _currentUser.AuthUserId);
         modelBuilder.Entity<CourseResourceEntity>().HasQueryFilter(e => e.AuthUserId == _currentUser.AuthUserId);
+        modelBuilder.Entity<AssessmentGroupEntity>().HasQueryFilter(e => e.AuthUserId == _currentUser.AuthUserId);
+        modelBuilder.Entity<AssessmentEntity>().HasQueryFilter(e => e.AuthUserId == _currentUser.AuthUserId);
 
         // PasskeyCredentialEntity, AuthSessionEntity, and RecoveryCodeEntity deliberately get
         // NO query filter: login/session validation necessarily run BEFORE a user
@@ -1402,6 +1411,14 @@ public class StudyProgramEntity
     /// UserSettingsEntity.Version. The manual completion flag does not change it.
     /// </summary>
     public int Version { get; set; }
+    /// <summary>
+    /// The programme's grading scheme (StudyLife.Shared.Grading.GradingScheme) as JSON, serialized
+    /// by <see cref="StudyLife.Server.Services.GradingSchemeStore"/> with the ids of the shared JSON
+    /// context. NULL = the Germany preset, so every programme from before schemes existed needs no
+    /// data migration; a programme only holds its own copy once a scheme was set (a template, a
+    /// create request or an edit). Changing it bumps <see cref="Version"/> like any structure edit.
+    /// </summary>
+    public string? GradingSchemeJson { get; set; }
 }
 
 /// <summary>
@@ -1446,6 +1463,12 @@ public class CustomCourseEntity
     /// reference it keep their course). Null = active. Not interpreted anywhere yet.
     /// </summary>
     public DateTime? ArchivedAt { get; set; }
+    /// <summary>
+    /// What this course overrides of its programme's grading scheme
+    /// (StudyLife.Shared.Grading.CourseGradingOverride: its own scale with pass mark and/or its own
+    /// pass rule) as JSON. NULL = nothing, the programme's scheme applies.
+    /// </summary>
+    public string? GradingOverrideJson { get; set; }
 }
 
 /// <summary>
@@ -1486,4 +1509,44 @@ public class CourseResourceEntity
     public string Title { get; set; } = "";
     public string Url { get; set; } = "";
     public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>
+/// A group of assessments of one course ("Quizzes", weight 20 - ten quizzes inside). One level
+/// deep: a group holds assessments, never other groups. CourseId is, like on every other row that
+/// belongs to a course, the PUBLIC course id (CustomCourseEntity.Id + StudyProgramCatalog.CustomCourseIdOffset)
+/// without a foreign key; CourseDataCascade removes the group with its course (hard delete),
+/// archiving a course keeps it. Weight is relative to the course's other top-level assessments and groups.
+/// </summary>
+public class AssessmentGroupEntity
+{
+    public int Id { get; set; }
+    public int AuthUserId { get; set; }
+    public int CourseId { get; set; }
+    public string Name { get; set; } = "";
+    public decimal Weight { get; set; }
+    public int SortOrder { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
+/// <summary>
+/// One assessment of a course (an exam, a quiz, a lab report). <see cref="Score"/> is a value of the
+/// course's effective grade scale (null = not graded yet). <see cref="GroupId"/> points at an
+/// <see cref="AssessmentGroupEntity"/> of the SAME course (null = top-level); there is no foreign
+/// key (codebase style), AssessmentService keeps the reference sound and removes or unlinks on a group delete.
+/// </summary>
+public class AssessmentEntity
+{
+    public int Id { get; set; }
+    public int AuthUserId { get; set; }
+    public int CourseId { get; set; }
+    public int? GroupId { get; set; }
+    public string Name { get; set; } = "";
+    public decimal Weight { get; set; }
+    public decimal? Score { get; set; }
+    public DateTime? DueDate { get; set; }
+    public int SortOrder { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
 }

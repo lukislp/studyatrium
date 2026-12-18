@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using StudyLife.Server.Data;
 using StudyLife.Server.Services.Account;
 using StudyLife.Shared;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Server.Services;
 
@@ -90,16 +91,19 @@ public class BackupDataService(
             .Select(r => CourseResourceService.ToDto(r)).ToListAsync();
         var settingsEntity = await db.Settings.AsNoTracking().FirstOrDefaultAsync();
         var settings = SettingsService.ToDto(settingsEntity ?? new UserSettingsEntity());
-        var studyPrograms = await db.StudyPrograms.AsNoTracking()
+        var programmeRows = await db.StudyPrograms.AsNoTracking()
             .OrderBy(p => p.CreatedAt)
-            .Select(p => new StudyProgramExportDto
-            {
-                Id = p.Id,
-                Name = p.Name,
-                CreatedAt = p.CreatedAt,
-                IsCompleted = p.IsCompleted,
-                Version = p.Version,
-            }).ToListAsync();
+            .ToListAsync();
+        var studyPrograms = programmeRows.Select(p => new StudyProgramExportDto
+        {
+            Id = p.Id,
+            Name = p.Name,
+            CreatedAt = p.CreatedAt,
+            IsCompleted = p.IsCompleted,
+            Version = p.Version,
+            // Only a scheme the programme really holds; NULL stays null (= the Germany preset).
+            GradingScheme = p.GradingSchemeJson == null ? null : GradingSchemeStore.ReadScheme(p.GradingSchemeJson),
+        }).ToList();
         var courseGroups = await db.CourseGroups.AsNoTracking()
             .Select(g => new CourseGroupExportDto
             {
@@ -108,9 +112,13 @@ public class BackupDataService(
                 Name = g.Name,
                 EctsQuota = g.EctsQuota,
             }).ToListAsync();
-        var customCourses = await db.CustomCourses.AsNoTracking()
+        var courseRows = await db.CustomCourses.AsNoTracking()
             .OrderBy(c => c.Semester).ThenBy(c => c.Id)
-            .Select(c => new CustomCourseExportDto
+            .ToListAsync();
+        var customCourses = courseRows.Select(c =>
+        {
+            var gradingOverride = GradingSchemeStore.ReadOverride(c.GradingOverrideJson);
+            return new CustomCourseExportDto
             {
                 Id = c.Id,
                 StudyProgramId = c.StudyProgramId,
@@ -123,7 +131,16 @@ public class BackupDataService(
                 CourseGroupId = c.CourseGroupId,
                 Topics = c.Topics,
                 ArchivedAt = c.ArchivedAt,
-            }).ToListAsync();
+                ScaleOverride = gradingOverride?.Scale,
+                PassRuleOverride = gradingOverride?.PassRule,
+            };
+        }).ToList();
+        var assessmentGroups = (await db.AssessmentGroups.AsNoTracking()
+            .OrderBy(g => g.CourseId).ThenBy(g => g.SortOrder).ThenBy(g => g.Id).ToListAsync())
+            .Select(AssessmentService.ToDto).ToList();
+        var assessments = (await db.Assessments.AsNoTracking()
+            .OrderBy(a => a.CourseId).ThenBy(a => a.SortOrder).ThenBy(a => a.Id).ToListAsync())
+            .Select(AssessmentService.ToDto).ToList();
         var sessionTemplates = await db.SessionTemplates.AsNoTracking()
             .OrderBy(t => t.Name)
             .Select(t => SessionTemplateService.ToDto(t)).ToListAsync();
@@ -146,6 +163,8 @@ public class BackupDataService(
             CourseGroups = courseGroups,
             CustomCourses = customCourses,
             SessionTemplates = sessionTemplates,
+            AssessmentGroups = assessmentGroups,
+            Assessments = assessments,
             Account = account,
             About = await aboutExport.BuildAsync(account),
         };
@@ -216,6 +235,11 @@ public class BackupDataService(
         await db.Notes.ExecuteDeleteAsync();
         await db.CourseGoals.ExecuteDeleteAsync();
         await db.CourseResources.ExecuteDeleteAsync();
+        // Assessments are not part of the backup format yet: the courses they belong to are replaced
+        // below with new ids, so the rows could only be orphans (or, worse, attach to a course that
+        // later reuses an id). They go with the rest.
+        await db.Assessments.ExecuteDeleteAsync();
+        await db.AssessmentGroups.ExecuteDeleteAsync();
         await db.SessionTemplates.ExecuteDeleteAsync();
         await db.CustomCourses.ExecuteDeleteAsync();
         await db.CourseGroups.ExecuteDeleteAsync();
@@ -248,6 +272,10 @@ public class BackupDataService(
                 // Files from before versioning carry no Version and read as 0. A negative one can
                 // only come from a hand-edited file.
                 Version = Math.Max(dto.Version, 0),
+                // A file is foreign input: a scheme that does not pass the rules is dropped (the
+                // programme then reads as Germany) instead of poisoning the programme.
+                GradingSchemeJson = dto.GradingScheme is null ? null
+                    : GradingSchemeRules.IsValid(dto.GradingScheme) ? GradingSchemeStore.Serialize(dto.GradingScheme) : null,
             }))
             .ToList();
         await InsertInBatchesAsync(programRows, r => r.Entity, r => programIdMap[r.Id] = r.Entity.Id);
@@ -293,6 +321,12 @@ public class BackupDataService(
                 Topics = dto.Topics,
                 ArchivedAt = dto.ArchivedAt,
             };
+            if (dto.ScaleOverride is not null || dto.PassRuleOverride is not null)
+            {
+                if (CourseGradingOverrideRules.Validate(dto.ScaleOverride, dto.PassRuleOverride).Count == 0)
+                    entity.GradingOverrideJson = GradingSchemeStore.Serialize(dto.ScaleOverride, dto.PassRuleOverride);
+                else Drop("customCourseGradingOverrides"); // course still imported, just without its override
+            }
             customCourseRows.Add((dto.Id, entity));
         }
         await InsertInBatchesAsync(customCourseRows, r => r.Entity,

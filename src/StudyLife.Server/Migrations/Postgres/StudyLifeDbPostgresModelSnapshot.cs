@@ -62,6 +62,91 @@ namespace StudyLife.Server.Migrations.Postgres
                     b.ToTable("AiKeyOutbox");
                 });
 
+            modelBuilder.Entity("StudyLife.Server.Data.AssessmentEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AuthUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("Score")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<decimal>("Weight")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
+
+                    b.HasIndex("AuthUserId", "CourseId");
+
+                    b.ToTable("Assessments");
+                });
+
+            modelBuilder.Entity("StudyLife.Server.Data.AssessmentGroupEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AuthUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<decimal>("Weight")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthUserId", "CourseId");
+
+                    b.ToTable("AssessmentGroups");
+                });
+
             modelBuilder.Entity("StudyLife.Server.Data.AuthInviteEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -408,6 +493,9 @@ namespace StudyLife.Server.Migrations.Postgres
 
                     b.Property<int>("Ects")
                         .HasColumnType("integer");
+
+                    b.Property<string>("GradingOverrideJson")
+                        .HasColumnType("text");
 
                     b.Property<string>("Icon")
                         .IsRequired()
@@ -913,6 +1001,9 @@ namespace StudyLife.Server.Migrations.Postgres
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<string>("GradingSchemeJson")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("boolean");
 
@@ -1127,9 +1218,6 @@ namespace StudyLife.Server.Migrations.Postgres
                     b.Property<bool>("BestStudyTimeRemindersEnabled")
                         .HasColumnType("boolean");
 
-                    b.Property<bool>("BuiltInProgramDismissed")
-                        .HasColumnType("boolean");
-
                     b.Property<bool>("ComebackNudgeEnabled")
                         .HasColumnType("boolean");
 
@@ -1165,6 +1253,10 @@ namespace StudyLife.Server.Migrations.Postgres
 
                     b.Property<DateTime?>("LastBackupDownloadAt")
                         .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("LegacyBuiltInProgramDismissed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BuiltInProgramDismissed");
 
                     b.Property<string>("LegacyProgressShareToken")
                         .HasColumnType("text")

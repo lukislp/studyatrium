@@ -69,6 +69,7 @@ public static class StudyProgramCatalog
             Courses = courses.Select(c =>
             {
                 var dto = ToCourseDto(c, groupNames);
+                var gradingOverride = GradingSchemeStore.ReadOverride(c.GradingOverrideJson);
                 return new StudyProgramStructureCourseDto
                 {
                     Id = dto.Id,
@@ -81,8 +82,11 @@ public static class StudyProgramCatalog
                     Group = dto.Group,
                     Topics = dto.Topics,
                     ArchivedAt = c.ArchivedAt,
+                    ScaleOverride = gradingOverride?.Scale,
+                    PassRuleOverride = gradingOverride?.PassRule,
                 };
             }).ToList(),
+            GradingScheme = GradingSchemeStore.ReadScheme(program.GradingSchemeJson),
         };
     }
 

@@ -55,6 +55,7 @@ public class UserDataCatalogTests : IClassFixture<CustomWebApplicationFactory>
             nameof(StudySessionEntity), nameof(UserSettingsEntity), nameof(PushSubscriptionEntity), nameof(SentReminderEntity),
             nameof(NoteEntity), nameof(CourseGoalEntity), nameof(TimerStateEntity), nameof(StudyProgramEntity),
             nameof(CourseGroupEntity), nameof(CustomCourseEntity), nameof(SessionTemplateEntity), nameof(CourseResourceEntity),
+            nameof(AssessmentGroupEntity), nameof(AssessmentEntity),
             nameof(PasskeyCredentialEntity), nameof(AuthSessionEntity), nameof(RecoveryCodeEntity),
             nameof(WebhookApiKeyEntity), nameof(ClientApiKeyEntity),
         })

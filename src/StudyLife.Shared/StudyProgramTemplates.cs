@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Lukas Körber
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using StudyLife.Shared.Grading;
+
 namespace StudyLife.Shared;
 
 /// <summary>An elective group of a <see cref="StudyProgramTemplate"/>: at most <paramref name="EctsQuota"/>
@@ -28,19 +30,22 @@ public sealed record StudyProgramTemplateCourse(
 /// A ready-made study programme a user can start from ("start from template"): creating one makes
 /// an ordinary programme of the user's own (StudyPrograms/CourseGroups/CustomCourses rows), which
 /// they can then edit, archive and delete like any other. A template is never referenced after the
-/// copy is made - nothing points back at it.
+/// copy is made - nothing points back at it. It carries the grading scheme of its country
+/// (<see cref="Scheme"/>); the copy stores that scheme as its own.
 /// </summary>
 public sealed record StudyProgramTemplate(
     string Key,
     string Name,
     IReadOnlyList<StudyProgramTemplateGroup> Groups,
-    IReadOnlyList<StudyProgramTemplateCourse> Courses)
+    IReadOnlyList<StudyProgramTemplateCourse> Courses,
+    GradingScheme Scheme)
 {
     /// <summary>The create request that makes a user's copy - the same request (and the same
     /// validation) a programme built by hand goes through.</summary>
     public CreateStudyProgramRequestDto ToCreateRequest() => new()
     {
         Name = Name,
+        GradingScheme = Scheme,
         Groups = Groups.Select(g => new CreateStudyProgramGroupDto { Name = g.Name, EctsQuota = g.EctsQuota }).ToList(),
         Courses = Courses.Select(c => new CreateStudyProgramCourseDto
         {
@@ -177,7 +182,9 @@ public static class StudyProgramTemplates
             Course(60, 6, "Projekt: Generative KI im Unternehmenskontext", "GK-601P", "#FD79A8", "🤖", 5, ElectivesD, "Generative KI", "Unternehmensanwendung", "LLMs", "Integration", "Projektarbeit"),
             Course(61, 6, "Personal Skills", "PS-601", "#55EFC4", "🌟", 5, ElectivesD, "Soft Skills", "Kommunikation", "Zeitmanagement", "Präsentation", "Persönlichkeit"),
             Course(62, 6, "Projekt: AI Fluency - Einführung in die generative KI", "AF-601P", "#E84393", "🤖", 5, ElectivesD, "AI Fluency", "Generative KI", "Grundlagen", "Anwendung", "Projektarbeit"),
-        });
+        },
+        // The developer's own degree is a German one.
+        GradingPresets.Germany);
 
     /// <summary>Every template, in the order the template picker lists them.</summary>
     public static readonly IReadOnlyList<StudyProgramTemplate> All = new[] { AppliedAi };

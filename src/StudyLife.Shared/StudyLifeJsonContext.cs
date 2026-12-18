@@ -58,6 +58,8 @@ namespace StudyLife.Shared;
 // Grading scheme (persisted as JSON on the study programme from the grading-scheme work onwards):
 // registered here so its string ids are fixed by generated converters, not by reflection.
 [JsonSerializable(typeof(StudyLife.Shared.Grading.GradingScheme))]
+// The per-course override, persisted as JSON on the custom course.
+[JsonSerializable(typeof(StudyLife.Shared.Grading.CourseGradingOverride))]
 public partial class StudyLifeJsonContext : JsonSerializerContext
 {
 }

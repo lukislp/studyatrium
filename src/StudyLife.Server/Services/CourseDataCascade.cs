@@ -33,6 +33,8 @@ public static class CourseDataCascade
         typeof(CourseGoalEntity),
         typeof(SessionTemplateEntity),
         typeof(CourseResourceEntity),
+        typeof(AssessmentGroupEntity),
+        typeof(AssessmentEntity),
     };
 
     /// <summary>Key prefix of the sent-reminder markers of a course goal ("coursegoal:{courseId}:reminder7d").</summary>
@@ -50,8 +52,11 @@ public static class CourseDataCascade
             HasGrade = await db.CourseGoals.AnyAsync(g => g.CourseId == courseId && g.Grade != null),
             SessionTemplates = await db.SessionTemplates.CountAsync(t => t.CourseId == courseId),
             Resources = await db.CourseResources.CountAsync(r => r.CourseId == courseId),
+            Assessments = await db.Assessments.CountAsync(a => a.CourseId == courseId),
+            AssessmentGroups = await db.AssessmentGroups.CountAsync(g => g.CourseId == courseId),
         };
-        impact.Total = impact.Sessions + impact.Notes + impact.Goals + impact.SessionTemplates + impact.Resources;
+        impact.Total = impact.Sessions + impact.Notes + impact.Goals + impact.SessionTemplates + impact.Resources
+            + impact.Assessments + impact.AssessmentGroups;
         return impact;
     }
 
@@ -84,6 +89,8 @@ public static class CourseDataCascade
         await db.SentReminders.Where(r => r.Key.StartsWith(goalPrefix)).ExecuteDeleteAsync();
         await db.SessionTemplates.Where(t => t.CourseId == courseId).ExecuteDeleteAsync();
         await db.CourseResources.Where(r => r.CourseId == courseId).ExecuteDeleteAsync();
+        await db.Assessments.Where(a => a.CourseId == courseId).ExecuteDeleteAsync();
+        await db.AssessmentGroups.Where(g => g.CourseId == courseId).ExecuteDeleteAsync();
 
         var settings = await db.Settings.FirstOrDefaultAsync();
         if (settings != null)

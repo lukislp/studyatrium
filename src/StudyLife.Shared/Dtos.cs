@@ -352,6 +352,9 @@ public class StudyProgramDetailDto
     public int Version { get; set; }
     /// <summary>Group name → maximum creditable ECTS (same semantics as CourseCatalog.GroupEctsQuotas).</summary>
     public Dictionary<string, int> GroupEctsQuotas { get; set; } = new();
+    /// <summary>The programme's grading scheme as it applies: the stored one, or the Germany preset
+    /// for a programme that never had one set. Never null.</summary>
+    public StudyLife.Shared.Grading.GradingScheme GradingScheme { get; set; } = StudyLife.Shared.Grading.GradingPresets.Germany;
 }
 
 /// <summary>
@@ -365,6 +368,9 @@ public class CreateStudyProgramRequestDto
     public string Name { get; set; } = "";
     public List<CreateStudyProgramGroupDto> Groups { get; set; } = new();
     public List<CreateStudyProgramCourseDto> Courses { get; set; } = new();
+    /// <summary>The programme's grading scheme (invalid ones are answered with 400). Null = none is
+    /// stored and the Germany preset applies. A template carries its own scheme here.</summary>
+    public StudyLife.Shared.Grading.GradingScheme? GradingScheme { get; set; }
 }
 
 public class CreateStudyProgramGroupDto : IStudyProgramGroupShape
@@ -422,6 +428,9 @@ public class StudyProgramStructureDto
     public int Version { get; set; }
     public List<StudyProgramStructureGroupDto> Groups { get; set; } = new();
     public List<StudyProgramStructureCourseDto> Courses { get; set; } = new();
+    /// <summary>The programme's grading scheme as it applies: the stored one, or the Germany preset
+    /// for a programme that never had one set. Never null.</summary>
+    public StudyLife.Shared.Grading.GradingScheme GradingScheme { get; set; } = StudyLife.Shared.Grading.GradingPresets.Germany;
 }
 
 public class StudyProgramStructureGroupDto
@@ -446,6 +455,10 @@ public class StudyProgramStructureCourseDto
     public List<string> Topics { get; set; } = new();
     /// <summary>Null = active.</summary>
     public DateTime? ArchivedAt { get; set; }
+    /// <summary>The course's own grade scale and pass mark; null = the programme's.</summary>
+    public StudyLife.Shared.Grading.CourseScaleOverride? ScaleOverride { get; set; }
+    /// <summary>The course's own pass rule; null = the programme's.</summary>
+    public StudyLife.Shared.Grading.PassRule? PassRuleOverride { get; set; }
 }
 
 /// <summary>
@@ -464,6 +477,13 @@ public class UpdateStudyProgramRequestDto
     public int? Version { get; set; }
     public List<UpdateStudyProgramGroupDto> Groups { get; set; } = new();
     public List<UpdateStudyProgramCourseDto> Courses { get; set; } = new();
+    /// <summary>
+    /// The programme's grading scheme. Unlike the lists above, which are replaced as a whole, an
+    /// absent/null scheme means "unchanged" (a client that does not know the field must not wipe a
+    /// scheme by saving a rename); a given scheme replaces the stored one after it passed
+    /// validation (400 otherwise). To go back to the Germany preset, send that preset.
+    /// </summary>
+    public StudyLife.Shared.Grading.GradingScheme? GradingScheme { get; set; }
 }
 
 public class UpdateStudyProgramGroupDto : IStudyProgramGroupShape
@@ -493,6 +513,11 @@ public class UpdateStudyProgramCourseDto : IStudyProgramCourseShape
     [MaxLength(200)]
     public string? Group { get; set; }
     public List<StudyProgramTopicEditDto> Topics { get; set; } = new();
+    /// <summary>The course's own grade scale and pass mark; null = none (the programme's applies).
+    /// Replaced like the rest of the course: null removes an override the course had.</summary>
+    public StudyLife.Shared.Grading.CourseScaleOverride? ScaleOverride { get; set; }
+    /// <summary>The course's own pass rule; null = none (the programme's applies).</summary>
+    public StudyLife.Shared.Grading.PassRule? PassRuleOverride { get; set; }
 }
 
 /// <summary>A topic of a course in an edit. PreviousName is set when the topic is renamed, so
@@ -530,8 +555,13 @@ public class StudyProgramCourseImpactDto
     public int SessionTemplates { get; set; }
     /// <summary>Links/resources of the course.</summary>
     public int Resources { get; set; }
+    /// <summary>Assessments (exams, quizzes, ...) of the course.</summary>
+    public int Assessments { get; set; }
+    /// <summary>Assessment groups of the course.</summary>
+    public int AssessmentGroups { get; set; }
     /// <summary>Sum of <see cref="Sessions"/>, <see cref="Notes"/>, <see cref="Goals"/>,
-    /// <see cref="SessionTemplates"/> and <see cref="Resources"/>.</summary>
+    /// <see cref="SessionTemplates"/>, <see cref="Resources"/>, <see cref="Assessments"/> and
+    /// <see cref="AssessmentGroups"/>.</summary>
     public int Total { get; set; }
 }
 
@@ -1905,6 +1935,8 @@ public class StudyProgramExportDto
     public bool IsCompleted { get; set; }
     /// <summary>Structure version. Absent in files exported before programmes were versioned, which then read as 0.</summary>
     public int Version { get; set; }
+    /// <summary>The stored grading scheme; null (also absent in older files) = the Germany preset.</summary>
+    public StudyLife.Shared.Grading.GradingScheme? GradingScheme { get; set; }
 }
 
 /// <summary>Export/import shape of an elective group row. StudyProgramId points at a
@@ -1940,6 +1972,10 @@ public class CustomCourseExportDto
     public string Topics { get; set; } = "";
     /// <summary>Retirement time of the course, null = active. Absent in files exported before courses could be archived, which then read as null (active).</summary>
     public DateTime? ArchivedAt { get; set; }
+    /// <summary>The course's own scale and pass mark; null (also absent in older files) = the programme's.</summary>
+    public StudyLife.Shared.Grading.CourseScaleOverride? ScaleOverride { get; set; }
+    /// <summary>The course's own pass rule; null (also absent in older files) = the programme's.</summary>
+    public StudyLife.Shared.Grading.PassRule? PassRuleOverride { get; set; }
 }
 
 /// <summary>

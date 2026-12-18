@@ -45,6 +45,9 @@ public static class StudyProgramWriter
             AuthUserId = authUserId,
             Name = StudyProgramRules.NormalizeName(request.Name),
             CreatedAt = createdAt,
+            // No scheme in the request = none stored (the Germany preset applies); a template or an
+            // explicit request stores its own copy. The caller has validated it.
+            GradingSchemeJson = request.GradingScheme is { } scheme ? GradingSchemeStore.Serialize(scheme) : null,
         };
         db.StudyPrograms.Add(program);
         await db.SaveChangesAsync();

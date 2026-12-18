@@ -4,6 +4,7 @@
 using Microsoft.EntityFrameworkCore;
 using StudyLife.Server.Data;
 using StudyLife.Shared;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Server.Services;
 
@@ -61,6 +62,7 @@ public class StudyProgramService(
             Name = program.Name,
             Version = program.Version,
             GroupEctsQuotas = await StudyProgramCatalog.LoadGroupQuotasAsync(db, id),
+            GradingScheme = GradingSchemeStore.ReadScheme(program.GradingSchemeJson),
         });
     }
 
@@ -155,6 +157,11 @@ public class StudyProgramService(
     {
         if (StudyProgramRules.Validate(request.Name, request.Groups, request.Courses) is { } violation)
             return ServiceResult<StudyProgramSummaryDto>.Invalid(violation.Message);
+        if (request.GradingScheme is { } scheme && GradingSchemeRules.Validate(scheme) is { Count: > 0 } schemeErrors)
+        {
+            return ServiceResult<StudyProgramSummaryDto>.InvalidProblem(GradingSchemeStore.SchemeProblem(
+                schemeErrors.Select(e => GradingSchemeStore.ToValidationError(e, "gradingScheme."))));
+        }
 
         // Program → groups → courses in one transaction (StudyProgramWriter).
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -222,11 +229,17 @@ public class StudyProgramService(
                 c.Value.Name, c.Value.ArchivedAt != null, StudyProgramRules.SplitTopics(c.Value.Topics).ToHashSet())));
         if (StudyProgramRules.ValidateUpdate(request, baseline) is { } violation)
             return ServiceResult<StudyProgramStructureDto>.Invalid(violation.Message);
+        if (ValidateGrading(request) is { } gradingProblem)
+            return ServiceResult<StudyProgramStructureDto>.InvalidProblem(gradingProblem);
+        if (await FindScoresOutOfScaleAsync(program, request, courses) is { } scoresProblem)
+            return ServiceResult<StudyProgramStructureDto>.InvalidProblem(scoresProblem);
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 
         program.Name = StudyProgramRules.NormalizeName(request.Name);
         program.Version++;
+        // Absent = unchanged (see UpdateStudyProgramRequestDto.GradingScheme).
+        if (request.GradingScheme is { } gradingScheme) program.GradingSchemeJson = GradingSchemeStore.Serialize(gradingScheme);
 
         // Groups first: the courses need the ids of new ones.
         var groupsById = groups.ToDictionary(g => g.Id);
@@ -271,6 +284,7 @@ public class StudyProgramService(
             entity.Ects = requested.Ects;
             entity.CourseGroupId = string.IsNullOrWhiteSpace(requested.Group) ? null : groupIdsByName[requested.Group.Trim()];
             entity.Topics = StudyProgramRules.NormalizeTopics(requested.Topics.Select(t => t.Name));
+            entity.GradingOverrideJson = GradingSchemeStore.Serialize(requested.ScaleOverride, requested.PassRuleOverride);
         }
         // Archived courses left out of the request keep everything but a group that is now gone.
         foreach (var left in courses.Where(c => !listedIds.Contains(c.Id) && c.CourseGroupId is int g && removedGroupIds.Contains(g)))
@@ -309,4 +323,52 @@ public class StudyProgramService(
 
     private Task<StudyProgramStructureDto> LoadStructureAsync(StudyProgramEntity program) =>
         StudyProgramCatalog.LoadStructureAsync(db, program);
+
+    /// <summary>The grading parts of an edit against the pure rules (StudyLife.Shared.Grading): the
+    /// scheme when one is sent, and every course's scale/pass-rule override. All errors at once, each
+    /// with the field it is about ("gradingScheme.passMark", "courses[2].scaleOverride.passMark").</summary>
+    private static ValidationProblem? ValidateGrading(UpdateStudyProgramRequestDto request)
+    {
+        var errors = new List<ValidationError>();
+        if (request.GradingScheme is { } scheme)
+            errors.AddRange(GradingSchemeRules.Validate(scheme).Select(e => GradingSchemeStore.ToValidationError(e, "gradingScheme.")));
+        for (var i = 0; i < request.Courses.Count; i++)
+        {
+            var course = request.Courses[i];
+            errors.AddRange(CourseGradingOverrideRules.Validate(course.ScaleOverride, course.PassRuleOverride)
+                .Select(e => GradingSchemeStore.ToValidationError(e, $"courses[{i}].")));
+        }
+        return errors.Count == 0 ? null : GradingSchemeStore.SchemeProblem(errors);
+    }
+
+    /// <summary>
+    /// An edit may not leave stored assessment scores outside the scale that will apply to their
+    /// course (the new programme scheme, or the course's own override): a 0-100 score is no valid
+    /// German grade. Checked per course of the programme against what it will be after the edit
+    /// (a course left out of the request keeps its stored override). Null = nothing is violated.
+    /// </summary>
+    private async Task<ValidationProblem?> FindScoresOutOfScaleAsync(
+        StudyProgramEntity program, UpdateStudyProgramRequestDto request, List<CustomCourseEntity> courses)
+    {
+        var courseIds = courses.Select(c => StudyProgramCatalog.ToPublicId(c.Id)).ToList();
+        var scored = await db.Assessments.AsNoTracking()
+            .Where(a => a.Score != null && courseIds.Contains(a.CourseId))
+            .Select(a => new { a.CourseId, a.Score })
+            .ToListAsync();
+        if (scored.Count == 0) return null;
+
+        var programmeScheme = request.GradingScheme ?? GradingSchemeStore.ReadScheme(program.GradingSchemeJson);
+        var requested = request.Courses.Where(c => c.Id != null).ToDictionary(c => c.Id!.Value);
+        var errors = new List<ValidationError>();
+        foreach (var course in courses)
+        {
+            var publicId = StudyProgramCatalog.ToPublicId(course.Id);
+            var scheme = requested.TryGetValue(publicId, out var r)
+                ? new CourseGradingOverride(r.ScaleOverride, r.PassRuleOverride).ApplyTo(programmeScheme)
+                : (GradingSchemeStore.ReadOverride(course.GradingOverrideJson)?.ApplyTo(programmeScheme) ?? programmeScheme);
+            if (scored.Any(a => a.CourseId == publicId && !scheme.Scale.IsValidValue(a.Score!.Value)))
+                errors.Add(new ValidationError("assessment-score-out-of-scale", $"courses.{publicId}"));
+        }
+        return errors.Count == 0 ? null : new ValidationProblem(GradingSchemeStore.ScoresOutOfScaleProblemType, errors);
+    }
 }
