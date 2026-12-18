@@ -408,7 +408,10 @@ public static class StatsSummaryBuilder
             var percent = Math.Clamp((5.0 - (double)avg) / 4.0 * 100, 0, 100);
             result.Add(new StatsSemesterGradeDto
             {
-                Semester = semester, AvgGrade = avg, CourseCount = semesterGrades.CountedCourses, BarPercent = percent,
+                Semester = semester,
+                AvgGrade = avg,
+                CourseCount = semesterGrades.CountedCourses,
+                BarPercent = percent,
             });
         }
         return result;

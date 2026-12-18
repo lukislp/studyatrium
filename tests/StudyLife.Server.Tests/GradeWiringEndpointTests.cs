@@ -71,8 +71,12 @@ public class GradeWiringEndpointTests : IClassFixture<CustomWebApplicationFactor
             var courseId = ids[i];
             var session = await _client.PostAsJsonAsync("/api/sessions", new StudySessionDto
             {
-                CourseId = courseId, CourseName = "x", CourseColor = "#000000",
-                StartTime = day.AddHours(9 + 2 * i), EndTime = day.AddHours(10 + 2 * i), IsCompleted = true,
+                CourseId = courseId,
+                CourseName = "x",
+                CourseColor = "#000000",
+                StartTime = day.AddHours(9 + 2 * i),
+                EndTime = day.AddHours(10 + 2 * i),
+                IsCompleted = true,
             });
             Assert.True(session.IsSuccessStatusCode, await session.Content.ReadAsStringAsync());
         }
