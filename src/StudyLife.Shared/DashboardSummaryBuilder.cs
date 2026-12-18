@@ -666,7 +666,7 @@ public static class DashboardSummaryBuilder
         result.EctsEarned = CourseCatalog.CalcEctsEarned(allCourses, settings.CompletedCourseIds, input.GroupQuotas);
         result.EctsPercent = result.EctsTotal > 0 ? Math.Min(100.0, result.EctsEarned / (double)result.EctsTotal * 100) : 0;
 
-        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(StudyMetrics.GradedCourses(goals, allCourses));
+        var averageGrade = StudyMetrics.CalcAverageGrade(goals, allCourses);
         result.AverageGradeLabel = averageGrade.HasValue ? StudyMetrics.FormatGrade(averageGrade.Value) : "–";
 
         var topics = StudyMetrics.CalcTopicsProgress(allCourses, settings.SelectedCourseIds, goals);

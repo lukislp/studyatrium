@@ -116,6 +116,16 @@ public static partial class StudyMetrics
             : grades.Average(g => g.Grade);
     }
 
+    /// <summary>
+    /// The one entry point for "the average grade of these goals": <see cref="GradedCourses"/>
+    /// decides which grades count, <see cref="CalcWeightedAverageGrade"/> averages them. Every
+    /// server and client caller that shows an average grade (dashboard, stats, report, metrics API,
+    /// shared progress page, per-semester and per-programme figures) goes through this, so a change
+    /// of the rule is made here and nowhere else. Pure: no I/O, no clock.
+    /// </summary>
+    public static decimal? CalcAverageGrade(IEnumerable<CourseGoalDto> goals, IEnumerable<CourseDto> courses) =>
+        CalcWeightedAverageGrade(GradedCourses(goals, courses));
+
     // A bare NumberFormatInfo, NOT `new CultureInfo("de-DE")`: the Blazor WASM client publishes
     // with InvariantGlobalization=true, where constructing any non-invariant culture throws
     // CultureNotFoundException - and because this is a static field, that exception became a

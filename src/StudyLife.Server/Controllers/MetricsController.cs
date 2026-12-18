@@ -123,7 +123,7 @@ public class MetricsController : ControllerBase
         var ectsTotal = CourseCatalog.CalcTotalEcts(catalog, groupQuotas);
         var ectsEarned = CourseCatalog.CalcEctsEarned(catalog, settings.CompletedCourseIds, groupQuotas);
 
-        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(StudyMetrics.GradedCourses(goals, catalog));
+        var averageGrade = StudyMetrics.CalcAverageGrade(goals, catalog);
 
         var forecast = StudyMetrics.CalcForecast(
             ectsTotal, ectsEarned, catalog, settings.WeeklyGoalMinHours, settings.WeeklyGoalMaxHours, scoped, asOf);
