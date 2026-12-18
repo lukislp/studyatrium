@@ -25,16 +25,7 @@
                     <dt>@T.RelayDeviceLabel</dt>
                     <dd>
                         <span class="relay-dot @DeviceTone" aria-hidden="true"></span>
-                        <span>
-                            @DeviceText
-                            @if (View.Detail is { } detail)
-                            {
-                                @* The app's short code for why this device is not registered, right under its
-                                   status so support can read it off the screen. Shown raw: it needs no text of
-                                   its own in every language. *@
-                                <code class="relay-detail">@detail</code>
-                            }
-                        </span>
+                        <span>@DeviceText</span>
                     </dd>
                 </div>
             </dl>
@@ -59,6 +50,15 @@
             <p class="relay-server-id">@T.RelayServerIdLabel <code>@serverId</code></p>
         }
     </Privacy>
+    <Footer>
+        @if (View.Detail is { } detail)
+        {
+            @* The app's short code for why this device is not registered: below the "Who sees what?" button,
+               visible without opening it, so support can read it off the screen. Shown raw next to the existing
+               device label: it needs no text of its own in every language. *@
+            <p class="relay-server-id">@T.RelayDeviceLabel <code>@detail</code></p>
+        }
+    </Footer>
 </SetupServiceCard>
 
 @code {

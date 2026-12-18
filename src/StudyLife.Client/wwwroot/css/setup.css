@@ -798,14 +798,6 @@ h2.ss-label { margin-top: 0; }
 .relay-dot-ok { background: var(--success); }
 .relay-dot-wait { background: var(--warning); }
 .relay-dot-fail { background: var(--danger); }
-.relay-detail {
-    display: block;
-    margin-top: 0.25rem;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    overflow-wrap: anywhere;
-    color: var(--text3);
-}
 .relay-server-id { margin-top: 0.75rem; font-size: 0.75rem; color: var(--text3); }
 .relay-server-id code {
     font-family: var(--font-mono);
