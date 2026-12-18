@@ -55,6 +55,9 @@ namespace StudyLife.Shared;
 [JsonSerializable(typeof(SetupOverviewDto))]
 // PUT api/push/relay-registration: sent by the native app at every start (ticket renewal).
 [JsonSerializable(typeof(RelayRegistrationDto))]
+// Grading scheme (persisted as JSON on the study programme from the grading-scheme work onwards):
+// registered here so its string ids are fixed by generated converters, not by reflection.
+[JsonSerializable(typeof(StudyLife.Shared.Grading.GradingScheme))]
 public partial class StudyLifeJsonContext : JsonSerializerContext
 {
 }
