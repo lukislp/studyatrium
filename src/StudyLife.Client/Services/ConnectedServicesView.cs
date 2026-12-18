@@ -53,7 +53,8 @@ public enum RelayDeviceLine
     Unknown,
 }
 
-/// <summary>Everything the push relay card shows. <see cref="ServerId"/> is only for the support details.</summary>
+/// <summary>Everything the push relay card shows. <see cref="ServerId"/> and <see cref="Detail"/> (the shell's
+/// code for why the device is not registered, when it gives one) are only for the support details.</summary>
 public sealed record PushRelayView(
     bool ServerUsesRelay,
     bool Alerts,
@@ -61,7 +62,31 @@ public sealed record PushRelayView(
     bool Background,
     RelayDeviceLine Device,
     DateTimeOffset? DeviceSince,
-    string? ServerId);
+    string? ServerId,
+    string? Detail = null);
+
+/// <summary>
+/// Reads the optional <see cref="NativeRelayStatus.Detail"/> of a shell. The code is shown as it is, so
+/// only a short code of lower-case letters, digits and <c>_ : . -</c> passes; anything else (a longer text,
+/// spaces, upper case, a value that looks like free text) is dropped rather than shown.
+/// </summary>
+public static class RelayDetail
+{
+    public const int MaxLength = 48;
+
+    public static string? Read(string? detail)
+    {
+        if (string.IsNullOrEmpty(detail) || detail.Length > MaxLength)
+            return null;
+        foreach (var c in detail)
+        {
+            var ok = c is >= 'a' and <= 'z' or >= '0' and <= '9' or '_' or ':' or '.' or '-';
+            if (!ok)
+                return null;
+        }
+        return detail;
+    }
+}
 
 /// <summary>
 /// What this server and this device are connected to, derived from GET api/system/capabilities and
@@ -99,7 +124,8 @@ public sealed record ConnectedServicesView(PushChannel Push, AiAddonState Ai, Pu
             serverUsesRelay && types.Contains(BackgroundType, StringComparer.Ordinal),
             line,
             line == RelayDeviceLine.Registered ? device.Since : null,
-            string.IsNullOrEmpty(relay?.ServerId) ? null : relay.ServerId);
+            string.IsNullOrEmpty(relay?.ServerId) ? null : relay.ServerId,
+            line is RelayDeviceLine.Hidden or RelayDeviceLine.Browser ? null : RelayDetail.Read(device.Detail));
 
         return new ConnectedServicesView(
             ChannelOf(nativeApp, nativePushAvailable, serverUsesRelay), AiOf(capabilities), view, capabilities.Alexa);

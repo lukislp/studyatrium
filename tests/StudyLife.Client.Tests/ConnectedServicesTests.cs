@@ -157,6 +157,33 @@ public class ConnectedServicesTests : ConsentBunitTest
         Assert.Equal(state == NativeRelayState.Registered ? since : null, view.Relay.DeviceSince);
     }
 
+    [Theory]
+    [InlineData("rejected:bad_attestation", "rejected:bad_attestation")]
+    [InlineData("retry:relay", "retry:relay")]
+    [InlineData("rate_limited", "rate_limited")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("Rejected:Bad", null)]
+    [InlineData("two words", null)]
+    [InlineData("<script>", null)]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", null)]
+    public void View_AppOnARelayServer_ShowsOnlyAWellFormedDetailCode(string? detail, string? expected)
+    {
+        var view = ConnectedServicesView.From(
+            Capabilities(relay: true), nativeApp: true, true, new NativeRelayStatus(NativeRelayState.Failed, null, detail));
+
+        Assert.Equal(expected, view.Relay.Detail);
+    }
+
+    [Fact]
+    public void View_DetailIsNotShownWithoutTheDeviceLine()
+    {
+        var failed = new NativeRelayStatus(NativeRelayState.Failed, null, "retry:relay");
+
+        Assert.Null(ConnectedServicesView.From(Capabilities(relay: false), nativeApp: true, true, failed).Relay.Detail);
+        Assert.Null(ConnectedServicesView.From(Capabilities(relay: true), nativeApp: false, false, failed).Relay.Detail);
+    }
+
     [Fact]
     public void View_AppOnAServerWithoutRelay_HidesTheDeviceLine()
     {

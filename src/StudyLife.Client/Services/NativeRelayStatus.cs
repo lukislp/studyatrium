@@ -38,8 +38,12 @@ public enum NativeRelayState
 /// <summary>
 /// This device's relay state, and since when it holds (<see cref="Since"/>, when the shell knows it;
 /// for <see cref="NativeRelayState.Registered"/> the time of the hand-over the server confirmed).
+/// <para><see cref="Detail"/> is an optional short machine-readable code for support, for example
+/// <c>rejected:bad_attestation</c> or <c>retry:relay</c>: why the last attempt did not register the device.
+/// The shell decides it from a closed list; it never holds a token, ticket, key, server id or any personal
+/// data. A shell from before it leaves it null, and the card then shows nothing extra.</para>
 /// </summary>
-public sealed record NativeRelayStatus(NativeRelayState State, DateTimeOffset? Since = null)
+public sealed record NativeRelayStatus(NativeRelayState State, DateTimeOffset? Since = null, string? Detail = null)
 {
     /// <summary>The browser's answer, and the default of <see cref="INativePush.GetRelayStatusAsync"/>.</summary>
     public static NativeRelayStatus NotApplicable { get; } = new(NativeRelayState.NotApplicable);
