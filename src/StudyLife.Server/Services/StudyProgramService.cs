@@ -284,7 +284,10 @@ public class StudyProgramService(
             entity.Ects = requested.Ects;
             entity.CourseGroupId = string.IsNullOrWhiteSpace(requested.Group) ? null : groupIdsByName[requested.Group.Trim()];
             entity.Topics = StudyProgramRules.NormalizeTopics(requested.Topics.Select(t => t.Name));
-            entity.GradingOverrideJson = GradingSchemeStore.Serialize(requested.ScaleOverride, requested.PassRuleOverride);
+            var merged = CourseGradingOverride.Merge(
+                GradingSchemeStore.ReadOverride(entity.GradingOverrideJson),
+                requested.ScaleOverride, requested.PassRuleOverride, requested.ClearGradingOverride);
+            entity.GradingOverrideJson = GradingSchemeStore.Serialize(merged.Scale, merged.PassRule);
         }
         // Archived courses left out of the request keep everything but a group that is now gone.
         foreach (var left in courses.Where(c => !listedIds.Contains(c.Id) && c.CourseGroupId is int g && removedGroupIds.Contains(g)))
@@ -364,7 +367,8 @@ public class StudyProgramService(
         {
             var publicId = StudyProgramCatalog.ToPublicId(course.Id);
             var scheme = requested.TryGetValue(publicId, out var r)
-                ? new CourseGradingOverride(r.ScaleOverride, r.PassRuleOverride).ApplyTo(programmeScheme)
+                ? CourseGradingOverride.Merge(GradingSchemeStore.ReadOverride(course.GradingOverrideJson),
+                    r.ScaleOverride, r.PassRuleOverride, r.ClearGradingOverride).ApplyTo(programmeScheme)
                 : (GradingSchemeStore.ReadOverride(course.GradingOverrideJson)?.ApplyTo(programmeScheme) ?? programmeScheme);
             if (scored.Any(a => a.CourseId == publicId && !scheme.Scale.IsValidValue(a.Score!.Value)))
                 errors.Add(new ValidationError("assessment-score-out-of-scale", $"courses.{publicId}"));

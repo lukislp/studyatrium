@@ -242,7 +242,7 @@ public class GradingSchemeProgrammeTests : IClassFixture<CustomWebApplicationFac
     // ── Per-course override ──────────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task ACourseOverride_RoundTripsThroughPut_AndNullRemovesIt()
+    public async Task ACourseOverride_RoundTripsThroughPut_AndAnExplicitClearRemovesIt()
     {
         var s = await CreateProgrammeAsync();
         var request = Unchanged(s);
@@ -263,12 +263,56 @@ public class GradingSchemeProgrammeTests : IClassFixture<CustomWebApplicationFac
         Assert.Contains("\"kind\":\"percentage\"", json);
         Assert.Contains("\"passRule\":\"every_assessment\"", json);
 
-        // A PUT without the overrides replaces the course payload: they are removed.
+        // Only the explicit clear signal removes them.
         var cleared = Unchanged(after);
-        cleared.Courses.ForEach(c => { c.ScaleOverride = null; c.PassRuleOverride = null; });
+        cleared.Courses.ForEach(c => { c.ScaleOverride = null; c.PassRuleOverride = null; c.ClearGradingOverride = true; });
         var final = (await (await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", cleared)).Content.ReadFromJsonAsync<StudyProgramStructureDto>())!;
         Assert.All(final.Courses, c => { Assert.Null(c.ScaleOverride); Assert.Null(c.PassRuleOverride); });
         Assert.All(await _factory.WithDbAsync(db => db.CustomCourses.Where(c => c.StudyProgramId == s.Id).Select(c => c.GradingOverrideJson).ToListAsync()), Assert.Null);
+    }
+
+    [Fact]
+    public async Task APutWithoutTheOverrideFields_KeepsAnExistingOverride()
+    {
+        // An older client (bundled in the store apps) does not know the fields: its PUT must not wipe them.
+        var s = await CreateProgrammeAsync();
+        var set = Unchanged(s);
+        set.Courses[1].ScaleOverride = new CourseScaleOverride(GradeScale.Percentage, 40m);
+        set.Courses[1].PassRuleOverride = PassRule.EveryAssessment;
+        (await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", set)).EnsureSuccessStatusCode();
+
+        var oldClientBody = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(Unchanged(await GetStructureAsync(s.Id)), new JsonSerializerOptions(JsonSerializerDefaults.Web)))!;
+        foreach (var course in oldClientBody["courses"]!.AsArray())
+        {
+            course!.AsObject().Remove("scaleOverride");
+            course.AsObject().Remove("passRuleOverride");
+            course.AsObject().Remove("clearGradingOverride");
+        }
+        var response = await _client.PutAsync($"/api/studyprograms/{s.Id}", JsonContent.Create(oldClientBody));
+        response.EnsureSuccessStatusCode();
+
+        var kept = (await GetStructureAsync(s.Id)).Courses.Single(c => c.Id == s.Courses[1].Id);
+        Assert.Equal(new CourseScaleOverride(GradeScale.Percentage, 40m), kept.ScaleOverride);
+        Assert.Equal(PassRule.EveryAssessment, kept.PassRuleOverride);
+    }
+
+    [Fact]
+    public async Task ANewCourseOverride_ReplacesTheStoredOne_OnlyForThePartsSent()
+    {
+        var s = await CreateProgrammeAsync();
+        var first = Unchanged(s);
+        first.Courses[1].ScaleOverride = new CourseScaleOverride(GradeScale.Percentage, 40m);
+        first.Courses[1].PassRuleOverride = PassRule.EveryAssessment;
+        (await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", first)).EnsureSuccessStatusCode();
+
+        var second = Unchanged(await GetStructureAsync(s.Id));
+        second.Courses[1].ScaleOverride = new CourseScaleOverride(GradeScale.Percentage, 60m);
+        second.Courses[1].PassRuleOverride = null;
+        (await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", second)).EnsureSuccessStatusCode();
+
+        var course = (await GetStructureAsync(s.Id)).Courses.Single(c => c.Id == s.Courses[1].Id);
+        Assert.Equal(new CourseScaleOverride(GradeScale.Percentage, 60m), course.ScaleOverride);
+        Assert.Equal(PassRule.EveryAssessment, course.PassRuleOverride);
     }
 
     [Fact]
@@ -318,7 +362,9 @@ public class GradingSchemeProgrammeTests : IClassFixture<CustomWebApplicationFac
 
         // ... and removing that override again is refused for the same reason.
         var drop = Unchanged(await GetStructureAsync(s.Id));
-        drop.Courses.Single(c => c.Id == course).ScaleOverride = null;
+        var dropped = drop.Courses.Single(c => c.Id == course);
+        dropped.ScaleOverride = null;
+        dropped.ClearGradingOverride = true;
         Assert.Equal("assessment-scores-out-of-scale", (await ReadProblemAsync(await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", drop))).GetProperty("type").GetString());
     }
 

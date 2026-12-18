@@ -513,11 +513,16 @@ public class UpdateStudyProgramCourseDto : IStudyProgramCourseShape
     [MaxLength(200)]
     public string? Group { get; set; }
     public List<StudyProgramTopicEditDto> Topics { get; set; } = new();
-    /// <summary>The course's own grade scale and pass mark; null = none (the programme's applies).
-    /// Replaced like the rest of the course: null removes an override the course had.</summary>
+    /// <summary>The course's own grade scale and pass mark. Null/absent = unchanged (an older client
+    /// that does not know the field must not wipe what was set elsewhere); a value replaces it.
+    /// Removing an override takes <see cref="ClearGradingOverride"/>.</summary>
     public StudyLife.Shared.Grading.CourseScaleOverride? ScaleOverride { get; set; }
-    /// <summary>The course's own pass rule; null = none (the programme's applies).</summary>
+    /// <summary>The course's own pass rule. Null/absent = unchanged; a value replaces it.</summary>
     public StudyLife.Shared.Grading.PassRule? PassRuleOverride { get; set; }
+    /// <summary>True = the course's scale and pass-rule overrides are removed (the programme's apply
+    /// again); a <see cref="ScaleOverride"/>/<see cref="PassRuleOverride"/> sent in the same request
+    /// is set afterwards. Absent/false = keep what the course has.</summary>
+    public bool ClearGradingOverride { get; set; }
 }
 
 /// <summary>A topic of a course in an edit. PreviousName is set when the topic is renamed, so

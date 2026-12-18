@@ -15,6 +15,19 @@ public sealed record CourseGradingOverride(CourseScaleOverride? Scale, PassRule?
     public bool IsEmpty => Scale is null && PassRule is null;
 
     /// <summary>
+    /// What a course holds after an edit that may carry only part of the override: a null part of
+    /// the edit leaves that part as it was (an older client that does not know the fields must not
+    /// wipe them), <paramref name="clear"/> first drops everything the course had, and a sent part
+    /// then replaces the stored one. A new course passes <c>null</c> as <paramref name="existing"/>.
+    /// </summary>
+    public static CourseGradingOverride Merge(
+        CourseGradingOverride? existing, CourseScaleOverride? scale, PassRule? passRule, bool clear)
+    {
+        var kept = clear ? null : existing;
+        return new CourseGradingOverride(scale ?? kept?.Scale, passRule ?? kept?.PassRule);
+    }
+
+    /// <summary>
     /// The scheme that applies to the course: <paramref name="programme"/> with this override on
     /// top. Delegates to <see cref="CourseGradeInput.ResolveScheme"/>, so the rule lives in one place.
     /// </summary>

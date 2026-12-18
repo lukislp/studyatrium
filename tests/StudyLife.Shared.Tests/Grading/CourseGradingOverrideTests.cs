@@ -63,4 +63,17 @@ public class CourseGradingOverrideTests
         Assert.Equal(programme.Scale, ruled.Scale);
         Assert.Equal(PassRule.EveryAssessment, ruled.PassRule);
     }
+
+    [Fact]
+    public void Merge_keepsWhatIsNotSent_replacesWhatIsSent_andClearDropsFirst()
+    {
+        var existing = new CourseGradingOverride(new CourseScaleOverride(GradeScale.Percentage, 40m), PassRule.EveryAssessment);
+        var other = new CourseScaleOverride(GradeScale.Percentage, 60m);
+
+        Assert.Equal(existing, CourseGradingOverride.Merge(existing, null, null, false));
+        Assert.Equal(new CourseGradingOverride(other, PassRule.EveryAssessment), CourseGradingOverride.Merge(existing, other, null, false));
+        Assert.True(CourseGradingOverride.Merge(existing, null, null, true).IsEmpty);
+        Assert.Equal(new CourseGradingOverride(other, null), CourseGradingOverride.Merge(existing, other, null, true));
+        Assert.True(CourseGradingOverride.Merge(null, null, null, false).IsEmpty);
+    }
 }

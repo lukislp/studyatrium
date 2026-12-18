@@ -15492,7 +15492,8 @@
           "color",
           "icon",
           "ects",
-          "topics"
+          "topics",
+          "clearGradingOverride"
         ],
         "type": "object",
         "properties": {
@@ -15569,6 +15570,9 @@
                 "$ref": "#/components/schemas/PassRule"
               }
             ]
+          },
+          "clearGradingOverride": {
+            "type": "boolean"
           }
         }
       },
