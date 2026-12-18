@@ -438,11 +438,11 @@ public class StudyProgramEditTests : IClassFixture<CustomWebApplicationFactory>
         // 10 mandatory + the quotas of Wahl A (10) and Wahl B (5)
         Assert.Equal(25, CourseCatalog.CalcTotalEcts(courses, detail!.GroupEctsQuotas));
         Assert.Equal(10 + 6, CourseCatalog.CalcEctsEarned(courses, new[] { courses[0].Id, courses[1].Id }, detail.GroupEctsQuotas));
-        var average = StudyMetrics.CalcWeightedAverageGrade(new[]
+        var average = StudyMetrics.CalcAverageGrade(new[]
         {
-            new StudyMetrics.GradedCourse(1.0m, courses[0].Ects),
-            new StudyMetrics.GradedCourse(2.0m, courses[1].Ects),
-        });
+            new CourseGoalDto { CourseId = courses[0].Id, Grade = 1.0m },
+            new CourseGoalDto { CourseId = courses[1].Id, Grade = 2.0m },
+        }, courses);
         Assert.Equal(Math.Round((1.0m * 10 + 2.0m * 6) / 16, 1), Math.Round((decimal)average!.Value, 1));
     }
 

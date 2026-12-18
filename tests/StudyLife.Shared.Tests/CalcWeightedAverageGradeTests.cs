@@ -5,59 +5,48 @@ using StudyLife.Shared;
 
 namespace StudyLife.Shared.Tests;
 
+/// <summary>The ECTS weighting of <see cref="StudyMetrics.CalcAverageGrade"/>, one (grade, credits) pair per course.</summary>
 public class CalcWeightedAverageGradeTests
 {
-    [Fact]
-    public void EmptyInput_ReturnsNull()
+    private static decimal? Average(params (decimal Grade, int Ects)[] pairs)
     {
-        Assert.Null(StudyMetrics.CalcWeightedAverageGrade(Array.Empty<StudyMetrics.GradedCourse>()));
+        var courses = new List<CourseDto>();
+        var goals = new List<CourseGoalDto>();
+        for (var i = 0; i < pairs.Length; i++)
+        {
+            courses.Add(new CourseDto { Id = i + 1, Ects = pairs[i].Ects, Name = $"K{i + 1}" });
+            goals.Add(new CourseGoalDto { CourseId = i + 1, Grade = pairs[i].Grade });
+        }
+        return StudyMetrics.CalcAverageGrade(goals, courses);
     }
 
     [Fact]
-    public void SingleCourse_ReturnsItsGrade()
-    {
-        var courses = new[] { new StudyMetrics.GradedCourse(2.0m, 5) };
-        Assert.Equal(2.0m, StudyMetrics.CalcWeightedAverageGrade(courses));
-    }
+    public void EmptyInput_ReturnsNull() => Assert.Null(Average());
+
+    [Fact]
+    public void SingleCourse_ReturnsItsGrade() => Assert.Equal(2.0m, Average((2.0m, 5)));
 
     [Fact]
     public void MultipleCourses_ReturnsEctsWeightedAverage()
     {
         // (1.0*5 + 3.0*10) / 15 = 35/15 = 2.333...
-        var courses = new[] { new StudyMetrics.GradedCourse(1.0m, 5), new StudyMetrics.GradedCourse(3.0m, 10) };
-        var result = StudyMetrics.CalcWeightedAverageGrade(courses);
+        var result = Average((1.0m, 5), (3.0m, 10));
 
         Assert.NotNull(result);
         Assert.Equal(35.0m / 15.0m, result!.Value);
     }
 
     [Fact]
-    public void ZeroTotalEcts_FallsBackToUnweightedAverage()
-    {
-        var courses = new[] { new StudyMetrics.GradedCourse(1.0m, 0), new StudyMetrics.GradedCourse(3.0m, 0) };
-        var result = StudyMetrics.CalcWeightedAverageGrade(courses);
-
-        Assert.Equal(2.0m, result);
-    }
+    public void ZeroTotalEcts_FallsBackToUnweightedAverage() =>
+        Assert.Equal(2.0m, Average((1.0m, 0), (3.0m, 0)));
 
     [Fact]
-    public void MixOfZeroAndNonZeroEcts_UsesEctsWeightingWhenSumPositive()
-    {
+    public void MixOfZeroAndNonZeroEcts_UsesEctsWeightingWhenSumPositive() =>
         // Sum of Ects = 5 (only the first course carries weight), so weighting path is used:
         // (1.0*5 + 4.0*0) / 5 = 1.0
-        var courses = new[] { new StudyMetrics.GradedCourse(1.0m, 5), new StudyMetrics.GradedCourse(4.0m, 0) };
-        var result = StudyMetrics.CalcWeightedAverageGrade(courses);
-
-        Assert.Equal(1.0m, result);
-    }
+        Assert.Equal(1.0m, Average((1.0m, 5), (4.0m, 0)));
 
     [Fact]
-    public void AllSameGrade_ReturnsThatGradeRegardlessOfWeights()
-    {
-        var courses = new[]
-        {
-            new StudyMetrics.GradedCourse(2.5m, 5), new StudyMetrics.GradedCourse(2.5m, 10), new StudyMetrics.GradedCourse(2.5m, 30),
-        };
-        Assert.Equal(2.5m, StudyMetrics.CalcWeightedAverageGrade(courses));
-    }
+    public void AllSameGrade_ReturnsThatGradeRegardlessOfWeights() =>
+        Assert.Equal(2.5m, Average((2.5m, 5), (2.5m, 10), (2.5m, 30)));
 }

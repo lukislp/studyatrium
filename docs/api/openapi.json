@@ -8137,6 +8137,48 @@
           }
         }
       },
+      "CourseGradeDto": {
+        "required": [
+          "courseId",
+          "gradeSource",
+          "isProvisional",
+          "gradedShare"
+        ],
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "effectiveGrade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "gradeSource": {
+            "type": "string"
+          },
+          "isProvisional": {
+            "type": "boolean"
+          },
+          "gradedShare": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "CourseGroupExportDto": {
         "required": [
           "id",
@@ -8908,6 +8950,8 @@
           "ectsTotal",
           "ectsPercent",
           "averageGradeLabel",
+          "gradeScale",
+          "courseGrades",
           "topicsCompleted",
           "topicsTotal",
           "topicsPercent",
@@ -8964,6 +9008,24 @@
           },
           "averageGradeLabel": {
             "type": "string"
+          },
+          "averageGradeNative": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "gradeScale": {
+            "$ref": "#/components/schemas/GradeScale"
+          },
+          "courseGrades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseGradeDto"
+            }
           },
           "topicsCompleted": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -11198,6 +11260,8 @@
           "weekQuota",
           "monthQuota",
           "ects",
+          "gradeScale",
+          "courseGrades",
           "forecast",
           "monthComparison",
           "weeklyReport",
@@ -11237,6 +11301,24 @@
               "string"
             ],
             "format": "double"
+          },
+          "averageGradeNative": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "gradeScale": {
+            "$ref": "#/components/schemas/GradeScale"
+          },
+          "courseGrades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseGradeDto"
+            }
           },
           "forecast": {
             "$ref": "#/components/schemas/MetricsForecastDto"
@@ -11934,6 +12016,7 @@
         "required": [
           "totalEcts",
           "earnedEcts",
+          "gradeScale",
           "coursesCompletedCount",
           "coursesTotalCount",
           "activeCourses",
@@ -11965,6 +12048,18 @@
               "string"
             ],
             "format": "double"
+          },
+          "averageGradeNative": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "gradeScale": {
+            "$ref": "#/components/schemas/GradeScale"
           },
           "coursesCompletedCount": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -12195,7 +12290,10 @@
           "course",
           "hours",
           "sessionCount",
-          "isCompleted"
+          "isCompleted",
+          "gradeSource",
+          "isProvisional",
+          "gradedShare"
         ],
         "type": "object",
         "properties": {
@@ -12244,6 +12342,29 @@
               "string"
             ],
             "format": "double"
+          },
+          "effectiveGrade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "gradeSource": {
+            "type": "string"
+          },
+          "isProvisional": {
+            "type": "boolean"
+          },
+          "gradedShare": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -12252,6 +12373,7 @@
           "courseRows",
           "totalSessions",
           "totalHoursLabel",
+          "gradeScale",
           "ectsEarned",
           "ectsTotal",
           "ectsPercent",
@@ -12281,6 +12403,18 @@
               "null",
               "string"
             ]
+          },
+          "averageGradeNative": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "gradeScale": {
+            "$ref": "#/components/schemas/GradeScale"
           },
           "ectsEarned": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -12734,6 +12868,7 @@
           "totalSessions",
           "totalHoursLabel",
           "averageGradeLabel",
+          "gradeScale",
           "ectsEarned",
           "ectsTotal",
           "ectsPercent",
@@ -12779,6 +12914,18 @@
           },
           "averageGradeLabel": {
             "type": "string"
+          },
+          "averageGradeNative": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "gradeScale": {
+            "$ref": "#/components/schemas/GradeScale"
           },
           "ectsEarned": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -13019,6 +13166,9 @@
           "hours",
           "sessionCount",
           "isCompleted",
+          "gradeSource",
+          "isProvisional",
+          "gradedShare",
           "barPercent",
           "ringPercent",
           "ectsEarned"
@@ -13066,6 +13216,29 @@
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "effectiveGrade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "gradeSource": {
+            "type": "string"
+          },
+          "isProvisional": {
+            "type": "boolean"
+          },
+          "gradedShare": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
               "number",
               "string"
             ],
@@ -13963,6 +14136,7 @@
           "sessionCount",
           "ectsEarned",
           "ectsTotal",
+          "gradeScale",
           "barPercent"
         ],
         "type": "object",
@@ -14013,6 +14187,18 @@
               "null",
               "string"
             ]
+          },
+          "gradeNative": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "gradeScale": {
+            "$ref": "#/components/schemas/GradeScale"
           },
           "barPercent": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",

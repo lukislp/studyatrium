@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Lukas Körber
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using StudyLife.Shared.Grading;
+
 namespace StudyLife.Shared;
 
 /// <summary>
@@ -29,6 +31,8 @@ public static class ReportSummaryBuilder
 
         // Same StudyMetrics.CalcCourseHours call as Stats.razor.cs (selected + completed +
         // courses that actually have sessions).
+        var grades = ProgrammeGrades.Calculate(goals, allCourses, input.Grading);
+
         var raw = StudyMetrics.CalcCourseHours(
             allCourses, settings.SelectedCourseIds, settings.CompletedCourseIds, history, input.Now);
 
@@ -39,6 +43,7 @@ public static class ReportSummaryBuilder
             .Select(r =>
             {
                 var goal = goals.FirstOrDefault(g => g.CourseId == r.Course.Id);
+                var courseGrade = grades.GradeOf(r.Course.Id);
                 var isCompleted = settings.CompletedCourseIds.Contains(r.Course.Id);
                 // A completed course has no remaining deadline - same guard as the stats course
                 // rows, which a finished-after-its-target-date course needs so the record doesn't
@@ -55,6 +60,10 @@ public static class ReportSummaryBuilder
                     DaysRemaining = daysRemaining,
                     CompletionNote = goal?.CompletionNote,
                     Grade = goal?.Grade,
+                    EffectiveGrade = courseGrade.EffectiveGrade,
+                    GradeSource = courseGrade.GradeSource,
+                    IsProvisional = courseGrade.IsProvisional,
+                    GradedShare = courseGrade.GradedShare,
                 };
             })
             .ToList();
@@ -63,8 +72,7 @@ public static class ReportSummaryBuilder
         var totalHours = courseRows.Sum(r => r.Hours);
         var totalHoursLabel = StudyMetrics.FormatHoursMinutes(totalHours);
 
-        var averageGrade = StudyMetrics.CalcAverageGrade(goals, allCourses);
-        var averageGradeLabel = averageGrade.HasValue ? StudyMetrics.FormatGrade(averageGrade.Value) : null;
+        var averageGradeLabel = grades.GermanAverage is { } averageGrade ? StudyMetrics.FormatGrade(averageGrade) : null;
 
         var ectsTotal = CourseCatalog.CalcTotalEcts(allCourses, input.GroupQuotas);
         var ectsEarned = CourseCatalog.CalcEctsEarned(allCourses, settings.CompletedCourseIds, input.GroupQuotas);
@@ -84,6 +92,8 @@ public static class ReportSummaryBuilder
             TotalSessions = totalSessions,
             TotalHoursLabel = totalHoursLabel,
             AverageGradeLabel = averageGradeLabel,
+            AverageGradeNative = grades.NativeAverage,
+            GradeScale = grades.Scheme.Scale,
             EctsEarned = ectsEarned,
             EctsTotal = ectsTotal,
             EctsPercent = ectsPercent,

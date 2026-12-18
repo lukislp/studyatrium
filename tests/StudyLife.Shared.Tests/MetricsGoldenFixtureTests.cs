@@ -141,9 +141,9 @@ public class MetricsGoldenFixtureTests
 
         var gradedCourses = s.CourseGoals
             .Where(g => g.Grade.HasValue)
-            .Select(g => new StudyMetrics.GradedCourse(g.Grade!.Value, s.Courses.FirstOrDefault(c => c.Id == g.CourseId)?.Ects ?? 5))
+            .Select(g => new Grading.LegacyAverageGrade.GradedCourse(g.Grade!.Value, s.Courses.FirstOrDefault(c => c.Id == g.CourseId)?.Ects ?? 5))
             .ToList();
-        var averageGrade = StudyMetrics.CalcWeightedAverageGrade(gradedCourses);
+        var averageGrade = Grading.LegacyAverageGrade.CalcWeightedAverageGrade(gradedCourses);
 
         // An EMPTY group-quota dictionary unless the scenario is about the elective groups of the
         // Applied Artificial Intelligence template (the former built-in catalog, whose quotas the

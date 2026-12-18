@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Globalization;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Shared;
 
@@ -42,6 +43,10 @@ public class StatsSummaryInput
     /// <summary>GET /api/coursegoals, unscoped: the cross-programme comparison needs the full
     /// list, every other card gets the active-programme subset.</summary>
     public List<CourseGoalDto> Goals { get; set; } = new();
+
+    /// <summary>The ACTIVE programme's grading scheme, course overrides and assessments. Null =
+    /// the Germany preset without assessments (what a client that does not know them calculates).</summary>
+    public GradingContext? Grading { get; set; }
 
     /// <summary>ECTS quotas per elective group of the active programme.</summary>
     public IReadOnlyDictionary<string, int> GroupQuotas { get; set; } = new Dictionary<string, int>();
@@ -127,6 +132,9 @@ public static class StatsSummaryBuilder
         var activeCourseIds = ActiveCourseIds(input);
         var goals = input.Goals.Where(g => activeCourseIds.Contains(g.CourseId)).ToList();
         var history = input.History.Where(s => activeCourseIds.Contains(s.CourseId)).ToList();
+        // One calculation behind every grade of this card: the programme average and each course's
+        // effective grade (manual, or derived from assessments) come from the same result.
+        var grades = ProgrammeGrades.Calculate(goals, allCourses, input.Grading);
         // Hours mean STUDIED hours on this page - a session that is merely scheduled for tonight
         // must not already appear in a heatmap cell, a donut slice or a monthly stack. The
         // charts below therefore consume `studiedHistory`; `history` stays for the helpers that
@@ -153,6 +161,7 @@ public static class StatsSummaryBuilder
             .Select(r =>
             {
                 var goal = goals.FirstOrDefault(g => g.CourseId == r.Course.Id);
+                var courseGrade = grades.GradeOf(r.Course.Id);
                 var isCompleted = settings.CompletedCourseIds.Contains(r.Course.Id);
                 // A completed course has no remaining deadline - without this guard a course
                 // finished after its target date showed "goal overdue by N days" right next to its
@@ -169,6 +178,10 @@ public static class StatsSummaryBuilder
                     DaysRemaining = daysRemaining,
                     CompletionNote = goal?.CompletionNote,
                     Grade = goal?.Grade,
+                    EffectiveGrade = courseGrade.EffectiveGrade,
+                    GradeSource = courseGrade.GradeSource,
+                    IsProvisional = courseGrade.IsProvisional,
+                    GradedShare = courseGrade.GradedShare,
                     BarPercent = Math.Min(100, r.Hours / maxHours * 100),
                     TrendPercent = trends.GetValueOrDefault(r.Course.Id),
                     Spark = sparks.GetValueOrDefault(r.Course.Id),
@@ -182,16 +195,17 @@ public static class StatsSummaryBuilder
         var totalHours = result.CourseRows.Sum(r => r.Hours);
         result.TotalHoursLabel = FormatHoursLabel(totalHours);
 
-        var averageGrade = StudyMetrics.CalcAverageGrade(goals, allCourses);
-        if (averageGrade.HasValue)
-            result.AverageGradeLabel = StudyMetrics.FormatGrade(averageGrade.Value);
+        if (grades.GermanAverage is { } averageGrade)
+            result.AverageGradeLabel = StudyMetrics.FormatGrade(averageGrade);
+        result.AverageGradeNative = grades.NativeAverage;
+        result.GradeScale = grades.Scheme.Scale;
 
         // An archived course only counts for study time (the rows and hours above): the grade and
         // ECTS cards see the creditable courses and their goals.
         var creditableCourses = CourseCatalog.Creditable(allCourses).ToList();
         var creditableIds = creditableCourses.Select(c => c.Id).ToHashSet();
         var creditedGoals = goals.Where(g => creditableIds.Contains(g.CourseId)).ToList();
-        result.GradeHistory = BuildGradeHistory(creditedGoals, creditableCourses);
+        result.GradeHistory = BuildGradeHistory(creditedGoals, creditableCourses, input.Grading);
         result.GradeTimeline = BuildGradeTimeline(creditedGoals, creditableCourses);
         result.HoursGradeScatter = BuildHoursGradeScatter(creditedGoals, creditableCourses, raw);
         result.HoursEctsScatter = BuildHoursEctsScatter(
@@ -253,7 +267,7 @@ public static class StatsSummaryBuilder
 
         return new StatsExtendedSummaryDto
         {
-            SemesterComparison = BuildSemesterComparison(allTimeHistory, goals, input.AllCourses, input.Settings, input.Now),
+            SemesterComparison = BuildSemesterComparison(allTimeHistory, goals, input.AllCourses, input.Settings, input.Now, input.Grading),
             ProgramComparison = BuildProgramComparison(input),
         };
     }
@@ -373,29 +387,31 @@ public static class StatsSummaryBuilder
             .ToList();
     }
 
-    private static List<StatsSemesterGradeDto> BuildGradeHistory(List<CourseGoalDto> goals, List<CourseDto> allCourses)
+    private static List<StatsSemesterGradeDto> BuildGradeHistory(
+        List<CourseGoalDto> goals, List<CourseDto> allCourses, GradingContext? grading)
     {
-        // Same weighting semantics as the average grade (Grade × Ects / sum of Ects, falling back
-        // to an unweighted mean when the Ects sum is 0), just grouped per semester. Graded courses
-        // without a catalog entry drop out here (no semester can be assigned).
-        var semesterByCourse = new Dictionary<int, int>();
-        foreach (var course in allCourses) semesterByCourse.TryAdd(course.Id, course.Semester);
-        var groups = goals
-            .Where(g => g.Grade.HasValue && semesterByCourse.ContainsKey(g.CourseId))
-            .GroupBy(g => semesterByCourse[g.CourseId])
-            .OrderBy(g => g.Key)
-            .ToList();
-
-        return groups
-            .Select(g =>
+        // Same weighting semantics as the average grade (the grading scheme's calculation, per
+        // semester: credits-weighted, a provisional course not counted). Without a scheme or
+        // assessments that is Grade x Ects / sum of Ects, falling back to an unweighted mean when
+        // the Ects sum is 0. A programme's year weights do not apply to one semester on its own.
+        // Graded courses without a catalog entry drop out here (no semester can be assigned).
+        // The bars are German grades, whatever the programme's scale.
+        var semesterGrading = (grading ?? GradingContext.Germany).WithoutPeriodWeights();
+        var result = new List<StatsSemesterGradeDto>();
+        foreach (var semester in allCourses.Select(c => c.Semester).Distinct().OrderBy(s => s))
+        {
+            var inSemester = allCourses.Where(c => c.Semester == semester).ToList();
+            var ids = inSemester.Select(c => c.Id).ToHashSet();
+            var semesterGrades = ProgrammeGrades.Calculate(goals.Where(g => ids.Contains(g.CourseId)), inSemester, semesterGrading);
+            if (semesterGrades.GermanAverage is not { } avg) continue;
+            // German grading scale: 1.0 = best grade -> inverted, so better grades yield taller bars.
+            var percent = Math.Clamp((5.0 - (double)avg) / 4.0 * 100, 0, 100);
+            result.Add(new StatsSemesterGradeDto
             {
-                // Group is never empty (GroupBy) -> CalcWeightedAverageGrade never returns null here.
-                var avg = StudyMetrics.CalcAverageGrade(g, allCourses)!.Value;
-                // German grading scale: 1.0 = best grade -> inverted, so better grades yield taller bars.
-                var percent = Math.Clamp((5.0 - (double)avg) / 4.0 * 100, 0, 100);
-                return new StatsSemesterGradeDto { Semester = g.Key, AvgGrade = avg, CourseCount = g.Count(), BarPercent = percent };
-            })
-            .ToList();
+                Semester = semester, AvgGrade = avg, CourseCount = semesterGrades.CountedCourses, BarPercent = percent,
+            });
+        }
+        return result;
     }
 
     private static List<StatsGradeTimelinePointDto> BuildGradeTimeline(List<CourseGoalDto> goals, List<CourseDto> allCourses) =>
@@ -1121,7 +1137,7 @@ public static class StatsSummaryBuilder
     /// </summary>
     private static StatsSemesterComparisonDto BuildSemesterComparison(
         List<StudySessionDto> allTimeHistory, List<CourseGoalDto> goals, List<CourseDto> allCourses,
-        UserSettingsDto settings, DateTime now)
+        UserSettingsDto settings, DateTime now, GradingContext? grading)
     {
         var result = new StatsSemesterComparisonDto();
 
@@ -1138,8 +1154,12 @@ public static class StatsSummaryBuilder
                 && semesterByCourse.TryGetValue(s.CourseId, out var sem) && sem == semester)
             .Sum(s => (s.EndTime - s.StartTime).TotalHours);
         // Hours are study time (archived courses included); grade and ECTS are creditable courses only.
-        decimal? GradeOf(int semester) => StudyMetrics.CalcAverageGrade(
-            goals.Where(g => semesterByCourse.TryGetValue(g.CourseId, out var sem) && sem == semester), allCourses);
+        // A semester's average is the German grade (this card's scale) of that semester's courses
+        // alone, so a programme's year weights do not apply.
+        var semesterGrading = (grading ?? GradingContext.Germany).WithoutPeriodWeights();
+        decimal? GradeOf(int semester) => ProgrammeGrades.Calculate(
+            goals.Where(g => semesterByCourse.TryGetValue(g.CourseId, out var sem) && sem == semester),
+            allCourses.Where(c => c.Semester == semester), semesterGrading).GermanAverage;
         int EctsOf(int semester) => CourseCatalog.Creditable(allCourses)
             .Where(c => c.Semester == semester && settings.CompletedCourseIds.Contains(c.Id))
             .Sum(c => c.Ects);
@@ -1251,8 +1271,8 @@ public static class StatsSummaryBuilder
             var ectsTotal = CourseCatalog.CalcTotalEcts(courses, quotas);
             var ectsEarned = CourseCatalog.CalcEctsEarned(courses, input.Settings.CompletedCourseIds, quotas);
 
-            var avgGrade = StudyMetrics.CalcAverageGrade(
-                input.Goals.Where(g => courseIds.Contains(g.CourseId)), courses);
+            var grades = ProgrammeGrades.Calculate(
+                input.Goals.Where(g => courseIds.Contains(g.CourseId)), courses, catalog?.Grading);
 
             return new StatsProgramRowDto
             {
@@ -1263,7 +1283,9 @@ public static class StatsSummaryBuilder
                 SessionCount = studied.Count,
                 EctsEarned = ectsEarned,
                 EctsTotal = ectsTotal,
-                GradeLabel = avgGrade.HasValue ? StudyMetrics.FormatGrade(avgGrade.Value) : null,
+                GradeLabel = grades.GermanAverage is { } avgGrade ? StudyMetrics.FormatGrade(avgGrade) : null,
+                GradeNative = grades.NativeAverage,
+                GradeScale = grades.Scheme.Scale,
                 BarPercent = 0,
             };
         }).ToList();

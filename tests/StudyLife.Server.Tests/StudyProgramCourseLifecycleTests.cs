@@ -462,7 +462,7 @@ public class StudyProgramCourseLifecycleTests : IClassFixture<CustomWebApplicati
 
         Assert.Equal(5, CourseCatalog.CalcTotalEcts(courses, detail.GroupEctsQuotas));
         Assert.Equal(0, CourseCatalog.CalcEctsEarned(courses, new[] { archivedId }, detail.GroupEctsQuotas));
-        Assert.Empty(StudyMetrics.GradedCourses(new[] { new CourseGoalDto { CourseId = archivedId, Grade = 1.0m } }, courses));
+        Assert.Null(StudyMetrics.CalcAverageGrade(new[] { new CourseGoalDto { CourseId = archivedId, Grade = 1.0m } }, courses));
         var sessions = (await _client.GetFromJsonAsync<List<StudySessionDto>>("/api/sessions"))!;
         var hours = StudyMetrics.CalcCourseHours(courses, new[] { archivedId }, Array.Empty<int>(), sessions, DateTime.UtcNow);
         Assert.Contains(hours, h => h.Course.Id == archivedId && h.Hours > 0);

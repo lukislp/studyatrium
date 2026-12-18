@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Globalization;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Shared;
 
@@ -35,6 +36,10 @@ public class DashboardSummaryInput
     public List<StudySessionDto>? HeavyHistory { get; set; }
 
     public List<CourseGoalDto> Goals { get; set; } = new();
+
+    /// <summary>The active programme's grading scheme, course overrides and assessments. Null =
+    /// the Germany preset without assessments (what a client that does not know them calculates).</summary>
+    public GradingContext? Grading { get; set; }
 
     /// <summary>ECTS quotas per elective group of the active programme.</summary>
     public IReadOnlyDictionary<string, int> GroupQuotas { get; set; } = new Dictionary<string, int>();
@@ -666,8 +671,11 @@ public static class DashboardSummaryBuilder
         result.EctsEarned = CourseCatalog.CalcEctsEarned(allCourses, settings.CompletedCourseIds, input.GroupQuotas);
         result.EctsPercent = result.EctsTotal > 0 ? Math.Min(100.0, result.EctsEarned / (double)result.EctsTotal * 100) : 0;
 
-        var averageGrade = StudyMetrics.CalcAverageGrade(goals, allCourses);
-        result.AverageGradeLabel = averageGrade.HasValue ? StudyMetrics.FormatGrade(averageGrade.Value) : "–";
+        var grades = ProgrammeGrades.Calculate(goals, allCourses, input.Grading);
+        result.AverageGradeLabel = grades.GermanAverage is { } averageGrade ? StudyMetrics.FormatGrade(averageGrade) : "–";
+        result.AverageGradeNative = grades.NativeAverage;
+        result.GradeScale = grades.Scheme.Scale;
+        result.CourseGrades = grades.ToCourseGradeDtos();
 
         var topics = StudyMetrics.CalcTopicsProgress(allCourses, settings.SelectedCourseIds, goals);
         result.TopicsCompleted = topics.Completed;

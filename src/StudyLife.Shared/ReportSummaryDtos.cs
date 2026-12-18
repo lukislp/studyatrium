@@ -24,6 +24,10 @@ public class ReportSummaryInput
     /// active-programme filter itself.</summary>
     public List<CourseGoalDto> Goals { get; set; } = new();
 
+    /// <summary>The active programme's grading scheme, course overrides and assessments. Null =
+    /// the Germany preset without assessments.</summary>
+    public StudyLife.Shared.Grading.GradingContext? Grading { get; set; }
+
     /// <summary>Full history (GET /api/sessions/history?days=<see cref="ReportSummaryBuilder.HistoryDays"/>,
     /// studied-only, the endpoint's default), unscoped - a study record must show the ENTIRE
     /// study time to date, not the ±7/90-day window the dashboard/stats tiles use.</summary>
@@ -63,6 +67,13 @@ public class ReportSummaryDto
     /// localized empty text.</summary>
     public string? AverageGradeLabel { get; set; }
 
+    /// <summary>The programme average in the programme's own grading scale (rounded per its
+    /// scheme), null when no course counts. <see cref="AverageGradeLabel"/> keeps meaning the German grade.</summary>
+    public decimal? AverageGradeNative { get; set; }
+
+    /// <summary>The scale <see cref="AverageGradeNative"/> is in.</summary>
+    public StudyLife.Shared.Grading.GradeScale GradeScale { get; set; } = StudyLife.Shared.Grading.GradingPresets.Germany.Scale;
+
     public int EctsEarned { get; set; }
     public int EctsTotal { get; set; }
     public double EctsPercent { get; set; }
@@ -94,4 +105,12 @@ public class ReportCourseRowDto
     public int? DaysRemaining { get; set; }
     public string? CompletionNote { get; set; }
     public decimal? Grade { get; set; }
+    /// <summary>The effective grade in the course's own scale: manual final grade or derived from assessments.</summary>
+    public decimal? EffectiveGrade { get; set; }
+    /// <summary>"manual", "assessments" or "none".</summary>
+    public string GradeSource { get; set; } = "none";
+    /// <summary>A grade derived from incomplete assessments (not part of the average).</summary>
+    public bool IsProvisional { get; set; }
+    /// <summary>Graded share of the assessment weight, 0 to 1.</summary>
+    public decimal GradedShare { get; set; }
 }

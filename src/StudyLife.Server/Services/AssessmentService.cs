@@ -35,7 +35,10 @@ public interface IAssessmentService
     Task<ServiceResult> DeleteAsync(int courseId, int assessmentId);
 }
 
-public class AssessmentService(StudyLifeDb db) : IAssessmentService
+public class AssessmentService(
+    StudyLifeDb db,
+    ICurrentUserAccessor currentUser,
+    SettingsCacheVersion settingsCacheVersion) : IAssessmentService
 {
     public async Task<ServiceResult<CourseAssessmentsDto>> GetAsync(int courseId)
     {
@@ -76,7 +79,7 @@ public class AssessmentService(StudyLifeDb db) : IAssessmentService
             UpdatedAt = now,
         };
         db.AssessmentGroups.Add(entity);
-        await db.SaveChangesAsync();
+        await SaveAsync();
         return ServiceResult<AssessmentGroupDto>.Success(ToDto(entity));
     }
 
@@ -93,7 +96,7 @@ public class AssessmentService(StudyLifeDb db) : IAssessmentService
         entity.Weight = request.Weight;
         if (request.SortOrder is int sortOrder) entity.SortOrder = sortOrder;
         entity.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync();
+        await SaveAsync();
         return ServiceResult<AssessmentGroupDto>.Success(ToDto(entity));
     }
 
@@ -108,7 +111,7 @@ public class AssessmentService(StudyLifeDb db) : IAssessmentService
         if (deleteAssessments) await members.ExecuteDeleteAsync();
         else await members.ExecuteUpdateAsync(u => u.SetProperty(a => a.GroupId, (int?)null));
         db.AssessmentGroups.Remove(entity);
-        await db.SaveChangesAsync();
+        await SaveAsync();
         await transaction.CommitAsync();
         return ServiceResult.Success();
     }
@@ -135,7 +138,7 @@ public class AssessmentService(StudyLifeDb db) : IAssessmentService
         };
         Apply(entity, request, now);
         db.Assessments.Add(entity);
-        await db.SaveChangesAsync();
+        await SaveAsync();
         return ServiceResult<AssessmentDto>.Success(ToDto(entity));
     }
 
@@ -150,7 +153,7 @@ public class AssessmentService(StudyLifeDb db) : IAssessmentService
 
         Apply(entity, request, DateTime.UtcNow);
         if (request.SortOrder is int sortOrder) entity.SortOrder = sortOrder;
-        await db.SaveChangesAsync();
+        await SaveAsync();
         return ServiceResult<AssessmentDto>.Success(ToDto(entity));
     }
 
@@ -160,11 +163,23 @@ public class AssessmentService(StudyLifeDb db) : IAssessmentService
         var entity = await db.Assessments.FirstOrDefaultAsync(a => a.Id == assessmentId && a.CourseId == courseId);
         if (entity == null) return ServiceResult.NotFound();
         db.Assessments.Remove(entity);
-        await db.SaveChangesAsync();
+        await SaveAsync();
         return ServiceResult.Success();
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Saves and bumps the settings cache version: assessments feed the grades of the cached summary
+    /// endpoints (metrics, dashboard, stats, report) but have no counter of their own, exactly like
+    /// the course goals do (see CourseGoalService), so the next request recalculates instead of
+    /// serving the old numbers until the TTL ends.
+    /// </summary>
+    private async Task SaveAsync()
+    {
+        await db.SaveChangesAsync();
+        await settingsCacheVersion.BumpAsync(currentUser.AuthUserId);
+    }
 
     /// <summary>The caller's course and the grading scheme that applies to it, or null when there is none for the caller.</summary>
     private async Task<(CustomCourseEntity Course, GradingScheme Scheme)?> FindCourseAsync(int courseId)

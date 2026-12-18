@@ -7,6 +7,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using StudyLife.Server.Data;
 using StudyLife.Server.Services;
 using StudyLife.Shared;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Server.Controllers;
 
@@ -32,6 +33,7 @@ public class MetricsController : ControllerBase
     private readonly SettingsCacheVersion _settingsVersion;
     private readonly ICurrentUserAccessor _currentUser;
     private readonly IProgrammeScopeResolver _scope;
+    private readonly GradingContextLoader _grading;
 
     /// <summary>Upper bound for a cached metrics response - the version-keyed cache key already
     /// changes on every session/settings/goal write, so this only covers inputs that bump no
@@ -39,7 +41,8 @@ public class MetricsController : ControllerBase
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
 
     public MetricsController(StudyLifeDb db, IDistributedCache cache, SessionHistoryCacheVersion historyVersion,
-        SettingsCacheVersion settingsVersion, ICurrentUserAccessor currentUser, IProgrammeScopeResolver scope)
+        SettingsCacheVersion settingsVersion, ICurrentUserAccessor currentUser, IProgrammeScopeResolver scope,
+        GradingContextLoader grading)
     {
         _db = db;
         _cache = cache;
@@ -47,6 +50,7 @@ public class MetricsController : ControllerBase
         _settingsVersion = settingsVersion;
         _currentUser = currentUser;
         _scope = scope;
+        _grading = grading;
     }
 
     /// <summary>
@@ -123,7 +127,7 @@ public class MetricsController : ControllerBase
         var ectsTotal = CourseCatalog.CalcTotalEcts(catalog, groupQuotas);
         var ectsEarned = CourseCatalog.CalcEctsEarned(catalog, settings.CompletedCourseIds, groupQuotas);
 
-        var averageGrade = StudyMetrics.CalcAverageGrade(goals, catalog);
+        var grades = ProgrammeGrades.Calculate(goals, catalog, await _grading.LoadAsync(programDto.Id));
 
         var forecast = StudyMetrics.CalcForecast(
             ectsTotal, ectsEarned, catalog, settings.WeeklyGoalMinHours, settings.WeeklyGoalMaxHours, scoped, asOf);
@@ -147,7 +151,10 @@ public class MetricsController : ControllerBase
             WeekQuota = ToQuotaDto(weekStatus),
             MonthQuota = ToQuotaDto(monthStatus),
             Ects = new MetricsEctsDto { Earned = ectsEarned, Total = ectsTotal },
-            AverageGrade = averageGrade,
+            AverageGrade = grades.GermanAverage,
+            AverageGradeNative = grades.NativeAverage,
+            GradeScale = grades.Scheme.Scale,
+            CourseGrades = grades.ToCourseGradeDtos(),
             Forecast = new MetricsForecastDto
             {
                 Available = forecast.Available,

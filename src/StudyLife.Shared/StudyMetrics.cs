@@ -64,67 +64,16 @@ public static partial class StudyMetrics
     }
 
     /// <summary>
-    /// A single course's grade + ECTS weight, as consumed by <see cref="CalcWeightedAverageGrade(IEnumerable{GradedCourse})"/>.
-    /// A record struct rather than a value tuple: LINQ generic-instantiated over a value-tuple
-    /// element type has reproducibly crashed the MAUI app's Mono AOT compiler on iOS (SIGABRT at
-    /// startup, from the method merely being AOT-compiled, not from ever being called - see
-    /// INativeHealthData/Stats.Health.razor.cs for the same class of bug and the full writeup).
-    /// A record struct doesn't hit that gsharedvt code-generation bug, so callers of this overload
-    /// are free to use normal LINQ (Select/Where/etc.) again.
-    /// </summary>
-    public readonly record struct GradedCourse(decimal Grade, int Ects);
-
-    /// <summary>
-    /// The graded courses the average is built from: every goal with a grade whose course is not
-    /// archived (an archived course no longer counts towards the grade average, see
-    /// <see cref="CourseCatalog.Creditable"/>), weighted with the course's ECTS (5 for a goal whose
-    /// course is not in <paramref name="courses"/>, as before). The one place that decides which
-    /// grades the average sees - every caller of <see cref="CalcWeightedAverageGrade"/> starts here.
-    /// </summary>
-    public static List<GradedCourse> GradedCourses(IEnumerable<CourseGoalDto> goals, IEnumerable<CourseDto> courses)
-    {
-        var byId = new Dictionary<int, CourseDto>();
-        foreach (var course in courses) byId.TryAdd(course.Id, course);
-        var result = new List<GradedCourse>();
-        foreach (var goal in goals)
-        {
-            if (!goal.Grade.HasValue) continue;
-            if (byId.TryGetValue(goal.CourseId, out var course))
-            {
-                if (CourseCatalog.IsArchived(course)) continue;
-                result.Add(new GradedCourse(goal.Grade.Value, course.Ects));
-            }
-            else
-            {
-                result.Add(new GradedCourse(goal.Grade.Value, 5));
-            }
-        }
-        return result;
-    }
-
-    /// <summary>
-    /// ECTS-weighted average grade (Grade × Ects / sum of Ects), falls back to the
-    /// unweighted mean when the Ects sum is 0. Null for empty input.
-    /// </summary>
-    public static decimal? CalcWeightedAverageGrade(IEnumerable<GradedCourse> gradedCourses)
-    {
-        var grades = gradedCourses.ToList();
-        if (grades.Count == 0) return null;
-        var totalEcts = grades.Sum(g => g.Ects);
-        return totalEcts > 0
-            ? grades.Sum(g => g.Grade * g.Ects) / totalEcts
-            : grades.Average(g => g.Grade);
-    }
-
-    /// <summary>
-    /// The one entry point for "the average grade of these goals": <see cref="GradedCourses"/>
-    /// decides which grades count, <see cref="CalcWeightedAverageGrade"/> averages them. Every
-    /// server and client caller that shows an average grade (dashboard, stats, report, metrics API,
-    /// shared progress page, per-semester and per-programme figures) goes through this, so a change
-    /// of the rule is made here and nowhere else. Pure: no I/O, no clock.
+    /// The one entry point for "the average grade of these goals" as a German grade: the
+    /// calculation itself is <see cref="Grading.ProgrammeGrades"/> (the grading scheme's calculator),
+    /// this is its Germany-preset, no-assessments case - an ECTS-weighted mean of every graded goal
+    /// whose course is not archived (5 credits for a goal whose course is not in the list), the
+    /// plain mean when the credits sum to 0, null for no grade. Callers that know a programme's
+    /// scheme and assessments use <see cref="Grading.ProgrammeGrades.Calculate"/> directly, so there
+    /// is one implementation and not two. Pure: no I/O, no clock.
     /// </summary>
     public static decimal? CalcAverageGrade(IEnumerable<CourseGoalDto> goals, IEnumerable<CourseDto> courses) =>
-        CalcWeightedAverageGrade(GradedCourses(goals, courses));
+        Grading.ProgrammeGrades.Calculate(goals, courses).GermanAverage;
 
     // A bare NumberFormatInfo, NOT `new CultureInfo("de-DE")`: the Blazor WASM client publishes
     // with InvariantGlobalization=true, where constructing any non-invariant culture throws
@@ -138,7 +87,7 @@ public static partial class StudyMetrics
     /// <summary>
     /// Formats a grade with a comma decimal separator (e.g. "1,70") - the documented
     /// convention for grade display regardless of which language/culture the rest of the UI is
-    /// shown in (German-style grading scale, see CalcWeightedAverageGrade). Explicit via a fixed
+    /// shown in (German-style grading scale, see CalcAverageGrade). Explicit via a fixed
     /// "de-DE" CultureInfo rather than ".ToString(...).Replace('.', ',')" - same output, but the
     /// intention (a specific display convention, not an accident of the current locale) is
     /// visible in the code, and it lives in exactly one place instead of being hand-rolled at

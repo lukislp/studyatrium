@@ -53,6 +53,13 @@ public class StatsCoreSummaryDto
     /// convention; "–" when no grade has been recorded.</summary>
     public string AverageGradeLabel { get; set; } = "–";
 
+    /// <summary>The programme average in the programme's own grading scale (rounded per its
+    /// scheme), null when no course counts. <see cref="AverageGradeLabel"/> keeps meaning the German grade.</summary>
+    public decimal? AverageGradeNative { get; set; }
+
+    /// <summary>The scale <see cref="AverageGradeNative"/> is in.</summary>
+    public StudyLife.Shared.Grading.GradeScale GradeScale { get; set; } = StudyLife.Shared.Grading.GradingPresets.Germany.Scale;
+
     public int EctsEarned { get; set; }
     public int EctsTotal { get; set; }
     public double EctsPercent { get; set; }
@@ -134,6 +141,16 @@ public class StatsCourseRowDto
     public int? DaysRemaining { get; set; }
     public string? CompletionNote { get; set; }
     public decimal? Grade { get; set; }
+    /// <summary>The course's effective grade in its own scale: the manual final grade, or the grade
+    /// derived from its assessments (then possibly <see cref="IsProvisional"/>). <see cref="Grade"/>
+    /// stays the stored final grade only.</summary>
+    public decimal? EffectiveGrade { get; set; }
+    /// <summary>"manual", "assessments" or "none".</summary>
+    public string GradeSource { get; set; } = "none";
+    /// <summary>A grade derived from incomplete assessments: shown, but not part of the average.</summary>
+    public bool IsProvisional { get; set; }
+    /// <summary>Graded share of the assessment weight, 0 to 1.</summary>
+    public decimal GradedShare { get; set; }
     public double BarPercent { get; set; }
     /// <summary>Null when there isn't enough history to compare (&lt; 1h logged 30-60 days ago).</summary>
     public double? TrendPercent { get; set; }
@@ -512,6 +529,10 @@ public class StatsProgramRowDto
     public int EctsEarned { get; set; }
     public int EctsTotal { get; set; }
     public string? GradeLabel { get; set; }
+    /// <summary>The programme's average in its own grading scale; <see cref="GradeLabel"/> is the German grade.</summary>
+    public decimal? GradeNative { get; set; }
+    /// <summary>The scale of <see cref="GradeNative"/>.</summary>
+    public StudyLife.Shared.Grading.GradeScale GradeScale { get; set; } = StudyLife.Shared.Grading.GradingPresets.Germany.Scale;
     public double BarPercent { get; set; }
 }
 
@@ -526,4 +547,6 @@ public class StatsProgramCatalogDto
     /// <summary>ECTS quotas per elective group. An empty dictionary is the documented fallback
     /// when the programme's detail row could not be loaded (groups then count as full).</summary>
     public Dictionary<string, int> GroupQuotas { get; set; } = new();
+    /// <summary>The programme's grading scheme, overrides and assessments; null = Germany without assessments.</summary>
+    public StudyLife.Shared.Grading.GradingContext? Grading { get; set; }
 }

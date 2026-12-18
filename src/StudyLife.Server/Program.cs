@@ -535,6 +535,7 @@ builder.Services.AddScoped<IProgrammeScopeResolver, ProgrammeScopeResolver>();
 // Shared session-history slicing + notes token behind Dashboard/Stats/Wrapped/ReportController's
 // summary endpoints - scoped like StudyLifeDb itself since it queries it directly.
 builder.Services.AddScoped<SummaryInputLoader>();
+builder.Services.AddScoped<GradingContextLoader>();
 // Shared owner check (audit A15/A2 fix) - see OwnershipService for the AuthUserEntity.IsOwner
 // rationale; scoped like StudyLifeDb itself since it queries it directly.
 builder.Services.AddScoped<IOwnershipService, OwnershipService>();
