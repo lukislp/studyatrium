@@ -14,12 +14,6 @@ namespace StudyLife.Shared;
 /// </summary>
 public class PersonalDataExportDto : BackupExportDto
 {
-    /// <summary>Assessment groups of the user's courses. For reading only for now: the import does
-    /// not restore them yet (they are part of the backup format in a later step).</summary>
-    public List<AssessmentGroupDto> AssessmentGroups { get; set; } = new();
-    /// <summary>Assessments (with their scores) of the user's courses. For reading only for now, like
-    /// <see cref="AssessmentGroups"/>.</summary>
-    public List<AssessmentDto> Assessments { get; set; } = new();
     public AccountExportDto Account { get; set; } = new();
     public ExportAboutDto About { get; set; } = new();
 }
