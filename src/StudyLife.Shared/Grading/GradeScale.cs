@@ -108,4 +108,26 @@ public sealed record GradeScale(GradeScaleKind Kind, decimal Min, decimal Max, b
         var grade = 1m + 3m * (Best - value) / denominator;
         return Math.Clamp(grade, 1.0m, 5.0m);
     }
+
+    /// <summary>
+    /// The inverse of <see cref="ToGermanGrade"/>: a German grade (1.0-5.0) mapped into this scale,
+    /// with the same modified Bavarian formula solved for the achieved value:
+    /// <code>value = Nmax - (N - 1) * (Nmax - Nmin) / 3</code>
+    /// with Nmax = best value of the scale, Nmin = <paramref name="passMark"/> and N the German
+    /// grade. 1.0 maps to the best value, 4.0 to the pass mark, 5.0 below it; the result is clamped
+    /// into the scale's range. A German-grade scale returns the grade itself, clamped. Pass/fail has
+    /// no conversion (null), and so does a pass mark equal to the best value. Round trip:
+    /// <c>FromGermanGrade(ToGermanGrade(v, p), p) == v</c> for every v that did not hit the 1.0..5.0
+    /// clamp of <see cref="ToGermanGrade"/>; a value clamped to 5.0 comes back as the value for 5.0.
+    /// </summary>
+    public decimal? FromGermanGrade(decimal germanGrade, decimal passMark)
+    {
+        if (Kind == GradeScaleKind.PassFail) return null;
+        if (Kind == GradeScaleKind.GermanGrade) return Math.Clamp(germanGrade, 1.0m, 5.0m);
+        var denominator = Best - passMark;
+        if (denominator == 0m) return null;
+        var clampedGrade = Math.Clamp(germanGrade, 1.0m, 5.0m);
+        var value = Best - (clampedGrade - 1m) * denominator / 3m;
+        return Math.Clamp(value, Min, Max);
+    }
 }
