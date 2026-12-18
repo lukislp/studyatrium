@@ -35,9 +35,13 @@ public class GradingRegressionTests
 
     private static void AssertSame(IReadOnlyList<CourseGoalDto> goals, IReadOnlyList<CourseDto> courses)
     {
-        var expected = StudyMetrics.CalcAverageGrade(goals, courses);
-        var actual = ProgrammeGradeCalculator.Calculate(Map(goals, courses), GradingPresets.Germany).Grade;
-        Assert.Equal(expected, actual);
+        // The frozen pre-scheme calculation is the oracle; the public entry point, the calculator
+        // wired through ProgrammeGrades and the bare calculator must all reproduce it exactly.
+        var expected = LegacyAverageGrade.Calc(goals, courses);
+        Assert.Equal(expected, StudyMetrics.CalcAverageGrade(goals, courses));
+        Assert.Equal(expected, ProgrammeGrades.Calculate(goals, courses, GradingContext.Germany).GermanAverage);
+        Assert.Equal(expected, ProgrammeGrades.Calculate(goals, courses).NativeAverage);
+        Assert.Equal(expected, ProgrammeGradeCalculator.Calculate(Map(goals, courses), GradingPresets.Germany).Grade);
     }
 
     [Fact]
@@ -119,7 +123,7 @@ public class GradingRegressionTests
         };
 
         Assert.Equal(
-            StudyMetrics.CalcAverageGrade(goals, courses),
+            LegacyAverageGrade.Calc(goals, courses),
             ProgrammeGradeCalculator.Calculate(inputs, GradingPresets.Germany).Grade);
     }
 }

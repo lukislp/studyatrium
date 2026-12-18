@@ -183,7 +183,12 @@ public class ProgressShareDto
 {
     public int TotalEcts { get; set; }
     public int EarnedEcts { get; set; }
+    /// <summary>The average as a German grade (unchanged meaning).</summary>
     public decimal? AverageGrade { get; set; }
+    /// <summary>The average in the programme's own grading scale (rounded per its scheme), null when no course counts.</summary>
+    public decimal? AverageGradeNative { get; set; }
+    /// <summary>The scale <see cref="AverageGradeNative"/> is in.</summary>
+    public StudyLife.Shared.Grading.GradeScale GradeScale { get; set; } = StudyLife.Shared.Grading.GradingPresets.Germany.Scale;
     public int CoursesCompletedCount { get; set; }
     public int CoursesTotalCount { get; set; }
     public List<ProgressShareCourseDto> ActiveCourses { get; set; } = new();
@@ -2053,9 +2058,19 @@ public class MetricsSummaryDto
     public MetricsQuotaDto WeekQuota { get; set; } = new();
     public MetricsQuotaDto MonthQuota { get; set; } = new();
     public MetricsEctsDto Ects { get; set; } = new();
-    /// <summary>ECTS-weighted average grade (StudyMetrics.CalcWeightedAverageGrade). Null when
+    /// <summary>ECTS-weighted average grade (StudyMetrics.CalcAverageGrade). Null when
     /// no course has a grade recorded yet.</summary>
     public decimal? AverageGrade { get; set; }
+    /// <summary>The average in the programme's own grading scale (rounded per its scheme), null
+    /// when no course counts. <see cref="AverageGrade"/> keeps meaning the German grade (identical
+    /// for the Germany preset).</summary>
+    public decimal? AverageGradeNative { get; set; }
+    /// <summary>The scale <see cref="AverageGradeNative"/> is in.</summary>
+    public StudyLife.Shared.Grading.GradeScale GradeScale { get; set; } = StudyLife.Shared.Grading.GradingPresets.Germany.Scale;
+    /// <summary>The effective grade of every course of the programme that has one: a manual final
+    /// grade (wins over assessments), or one derived from assessments - provisional while they are
+    /// incomplete, and then not part of the average.</summary>
+    public List<CourseGradeDto> CourseGrades { get; set; } = new();
     public MetricsForecastDto Forecast { get; set; } = new();
     public MetricsMonthComparisonDto MonthComparison { get; set; } = new();
     /// <summary>Null when the "≥2 active courses" gate isn't met (StudyMetrics.CalcNeglectedCourse) -

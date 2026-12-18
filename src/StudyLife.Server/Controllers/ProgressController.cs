@@ -8,6 +8,7 @@ using StudyLife.Server.Auth;
 using StudyLife.Server.Data;
 using StudyLife.Server.Services;
 using StudyLife.Shared;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Server.Controllers;
 
@@ -82,8 +83,9 @@ public class ProgressController : ControllerBase
         // dashboard and the stats page. Goals of other programmes of the user are left out here,
         // the same way the dashboard scopes them to the active programme.
         var catalogIds = courseList.Select(c => c.Id).ToHashSet();
-        var averageGrade = StudyMetrics.CalcAverageGrade(
-            goals.Where(g => catalogIds.Contains(g.CourseId)).Select(CourseGoalService.ToDto), courseList);
+        var grades = ProgrammeGrades.Calculate(
+            goals.Where(g => catalogIds.Contains(g.CourseId)).Select(CourseGoalService.ToDto), courseList,
+            await new GradingContextLoader(_db).LoadAsync(scope.ProgramId));
 
         var activeIds = new HashSet<int>(selectedIds);
         activeIds.ExceptWith(completedIds);
@@ -105,7 +107,9 @@ public class ProgressController : ControllerBase
         {
             TotalEcts = totalEcts,
             EarnedEcts = earnedEcts,
-            AverageGrade = averageGrade,
+            AverageGrade = grades.GermanAverage,
+            AverageGradeNative = grades.NativeAverage,
+            GradeScale = grades.Scheme.Scale,
             CoursesCompletedCount = completedIds.Count(id => !courseList.Any(c => c.Id == id && CourseCatalog.IsArchived(c))),
             CoursesTotalCount = CourseCatalog.Creditable(courseList).Count(),
             ActiveCourses = activeCourses,

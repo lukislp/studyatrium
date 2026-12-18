@@ -283,6 +283,17 @@ public class DashboardGoalsSummaryDto
     /// convention; "–" when no grade has been recorded.</summary>
     public string AverageGradeLabel { get; set; } = "–";
 
+    /// <summary>The programme average in the programme's own grading scale (rounded per its
+    /// scheme); null when no course counts. <see cref="AverageGradeLabel"/> keeps meaning the
+    /// German grade.</summary>
+    public decimal? AverageGradeNative { get; set; }
+
+    /// <summary>The scale <see cref="AverageGradeNative"/> is in.</summary>
+    public StudyLife.Shared.Grading.GradeScale GradeScale { get; set; } = StudyLife.Shared.Grading.GradingPresets.Germany.Scale;
+
+    /// <summary>The effective grade of every course of the programme that has one (manual or derived from assessments, possibly provisional).</summary>
+    public List<CourseGradeDto> CourseGrades { get; set; } = new();
+
     public int TopicsCompleted { get; set; }
     public int TopicsTotal { get; set; }
     public double TopicsPercent { get; set; }

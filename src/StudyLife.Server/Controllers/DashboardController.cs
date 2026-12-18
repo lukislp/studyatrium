@@ -42,6 +42,7 @@ public class DashboardController : ControllerBase
     private readonly IOwnershipService _ownership;
     private readonly IConfiguration _config;
     private readonly SummaryInputLoader _loader;
+    private readonly GradingContextLoader _grading;
     private readonly bool _rawBackupSupported;
 
     /// <summary>Same upper bound as MetricsController's summary cache - the version-keyed key
@@ -57,7 +58,7 @@ public class DashboardController : ControllerBase
 
     public DashboardController(StudyLifeDb db, IDistributedCache cache, SessionHistoryCacheVersion historyVersion,
         SettingsCacheVersion settingsVersion, ICurrentUserAccessor currentUser, IProgrammeScopeResolver scope,
-        IOwnershipService ownership, IConfiguration config, SummaryInputLoader loader,
+        IOwnershipService ownership, IConfiguration config, SummaryInputLoader loader, GradingContextLoader grading,
         DatabaseBackupService? backupService = null, DatabaseRestoreService? restoreService = null)
     {
         _db = db;
@@ -69,6 +70,7 @@ public class DashboardController : ControllerBase
         _ownership = ownership;
         _config = config;
         _loader = loader;
+        _grading = grading;
         // Same derivation as SystemController.GetCapabilities/BackupController.IsRawBackupAvailable:
         // both services are only registered in SQLite mode (Program.cs), and never on a demo
         // instance (DemoModeGuard.IsEnabled, not a bare DEMO_MODE check, to agree with Program.cs
@@ -141,6 +143,7 @@ public class DashboardController : ControllerBase
             History = history,
             HeavyHistory = heavyHistory,
             Goals = goals,
+            Grading = await _grading.LoadAsync(scope.ProgramId),
             GroupQuotas = scope.GroupQuotas,
             StudyPrograms = studyPrograms,
             Notes = notes,

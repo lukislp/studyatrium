@@ -33,6 +33,7 @@ public class StatsController : ControllerBase
     private readonly ICurrentUserAccessor _currentUser;
     private readonly IProgrammeScopeResolver _scope;
     private readonly SummaryInputLoader _loader;
+    private readonly GradingContextLoader _grading;
 
     /// <summary>Same TTL/reasoning as DashboardController.CacheTtl.</summary>
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
@@ -42,7 +43,7 @@ public class StatsController : ControllerBase
 
     public StatsController(StudyLifeDb db, IDistributedCache cache, SessionHistoryCacheVersion historyVersion,
         SettingsCacheVersion settingsVersion, ICurrentUserAccessor currentUser, IProgrammeScopeResolver scope,
-        SummaryInputLoader loader)
+        SummaryInputLoader loader, GradingContextLoader grading)
     {
         _db = db;
         _cache = cache;
@@ -51,6 +52,7 @@ public class StatsController : ControllerBase
         _currentUser = currentUser;
         _scope = scope;
         _loader = loader;
+        _grading = grading;
     }
 
     [HttpGet("summary")]
@@ -102,6 +104,7 @@ public class StatsController : ControllerBase
             History = history,
             HeavyHistory = heavyHistory,
             Goals = goals,
+            Grading = await _grading.LoadAsync(scope.ProgramId),
             GroupQuotas = scope.GroupQuotas,
             StudyPrograms = studyPrograms,
             ProgramCatalogs = programCatalogs,
@@ -122,6 +125,7 @@ public class StatsController : ControllerBase
         if (studyPrograms.Count < 2) return new List<StatsProgramCatalogDto>();
 
         var catalogs = new List<StatsProgramCatalogDto>();
+        var gradingByProgram = await _grading.LoadAsync(studyPrograms.Select(p => p.Id).ToList());
         foreach (var program in studyPrograms)
         {
             catalogs.Add(new StatsProgramCatalogDto
@@ -129,6 +133,7 @@ public class StatsController : ControllerBase
                 ProgramId = program.Id,
                 Courses = await StudyProgramCatalog.LoadCoursesAsync(_db, program.Id),
                 GroupQuotas = await StudyProgramCatalog.LoadGroupQuotasAsync(_db, program.Id),
+                Grading = gradingByProgram.GetValueOrDefault(program.Id),
             });
         }
         return catalogs;

@@ -39,7 +39,7 @@ public class ArchivedCourseExclusionTests
     }
 
     [Fact]
-    public void GradedCourses_SkipsGoalsOfArchivedCourses()
+    public void AverageGrade_SkipsGoalsOfArchivedCourses()
     {
         var goals = new[]
         {
@@ -48,12 +48,8 @@ public class ArchivedCourseExclusionTests
             new CourseGoalDto { CourseId = 2, Grade = null },
         };
 
-        var graded = StudyMetrics.GradedCourses(goals, Courses());
-
-        var only = Assert.Single(graded);
-        Assert.Equal(1.0m, only.Grade);
-        Assert.Equal(5, only.Ects);
-        Assert.Equal(1.0m, StudyMetrics.CalcWeightedAverageGrade(graded));
+        // Only course 1 (5 ECTS, 1.0) counts: the archived course's 5.0 and the ungraded goal do not.
+        Assert.Equal(1.0m, StudyMetrics.CalcAverageGrade(goals, Courses()));
     }
 
     [Fact]

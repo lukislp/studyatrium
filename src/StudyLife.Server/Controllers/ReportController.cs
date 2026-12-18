@@ -32,6 +32,7 @@ public class ReportController : ControllerBase
     private readonly ICurrentUserAccessor _currentUser;
     private readonly IProgrammeScopeResolver _scope;
     private readonly SummaryInputLoader _loader;
+    private readonly GradingContextLoader _grading;
 
     /// <summary>Same TTL/reasoning as DashboardController.CacheTtl.</summary>
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
@@ -41,7 +42,7 @@ public class ReportController : ControllerBase
 
     public ReportController(StudyLifeDb db, IDistributedCache cache, SessionHistoryCacheVersion historyVersion,
         SettingsCacheVersion settingsVersion, ICurrentUserAccessor currentUser, IProgrammeScopeResolver scope,
-        SummaryInputLoader loader)
+        SummaryInputLoader loader, GradingContextLoader grading)
     {
         _db = db;
         _cache = cache;
@@ -50,6 +51,7 @@ public class ReportController : ControllerBase
         _currentUser = currentUser;
         _scope = scope;
         _loader = loader;
+        _grading = grading;
     }
 
     [HttpGet("summary")]
@@ -91,6 +93,7 @@ public class ReportController : ControllerBase
             Settings = settings,
             AllCourses = scope.Catalog,
             Goals = goals,
+            Grading = await _grading.LoadAsync(scope.ProgramId),
             History = history,
             GroupQuotas = scope.GroupQuotas,
             StudyPrograms = studyPrograms,
