@@ -413,8 +413,7 @@ public class GradingSchemeProgrammeTests : IClassFixture<CustomWebApplicationFac
         Assert.Equal(new CourseScaleOverride(GradeScale.Points(0, 15, true), 5m), exportedCourse.ScaleOverride);
         Assert.Equal(PassRule.EveryAssessment, exportedCourse.PassRuleOverride);
 
-        // An assessment exists, but is not part of the backup yet: the import replaces the courses
-        // (new ids), so it must not survive as an orphan.
+        // An assessment created after the export is not in the file.
         var course = s.Courses[1].Id;
         (await _client.PostAsJsonAsync($"/api/courses/{course}/assessments", new AssessmentRequestDto { Name = "Exam", Weight = 1m, Score = 10m })).EnsureSuccessStatusCode();
 
@@ -427,6 +426,7 @@ public class GradingSchemeProgrammeTests : IClassFixture<CustomWebApplicationFac
         var restoredCourse = structure.Courses.Single(c => c.Name == courseName);
         Assert.Equal(new CourseScaleOverride(GradeScale.Points(0, 15, true), 5m), restoredCourse.ScaleOverride);
         Assert.Equal(PassRule.EveryAssessment, restoredCourse.PassRuleOverride);
+        // The import replaces the user's rows, so the stray assessment is gone and the course starts without one.
         await _factory.WithDbAsync(async db =>
         {
             Assert.Equal(0, await db.Assessments.CountAsync());
