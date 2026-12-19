@@ -56,6 +56,12 @@ public enum GradingSchemeErrorCode
 
     /// <summary>Two bands share a label key.</summary>
     BandLabelKeyDuplicate,
+
+    /// <summary>A user band's free-text name is empty, over 40 characters, has control characters or surrounding spaces, or the band also carries a key.</summary>
+    BandLabelInvalid,
+
+    /// <summary>Two bands show the same name (compared ignoring case).</summary>
+    BandLabelDuplicate,
 }
 
 /// <summary>One validation error: what (<see cref="Code"/>) and where (<see cref="Field"/>, e.g. "bands[1].threshold").</summary>
@@ -210,15 +216,22 @@ public static class GradingSchemeRules
         }
         var scale = scheme.Scale;
         var canOrder = scale is not null && Enum.IsDefined(scale.Kind);
-        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         for (var i = 0; i < bands.Count; i++)
         {
             var band = bands[i];
             var field = $"bands[{i}]";
-            if (!IsValidLabelKey(band.LabelKey))
+            if (band.Label is not null)
+            {
+                if (!IsValidLabel(band.Label) || !string.IsNullOrEmpty(band.LabelKey))
+                    Add(errors, GradingSchemeErrorCode.BandLabelInvalid, field + ".label");
+                else if (!names.Add("u:" + band.Label))
+                    Add(errors, GradingSchemeErrorCode.BandLabelDuplicate, field + ".label");
+            }
+            else if (!IsValidLabelKey(band.LabelKey))
                 Add(errors, GradingSchemeErrorCode.BandLabelKeyInvalid, field + ".labelKey");
-            else if (!keys.Add(band.LabelKey))
+            else if (!names.Add("k:" + band.LabelKey))
                 Add(errors, GradingSchemeErrorCode.BandLabelKeyDuplicate, field + ".labelKey");
 
             if (!canOrder) continue;
@@ -228,6 +241,12 @@ public static class GradingSchemeRules
                 Add(errors, GradingSchemeErrorCode.BandsNotStrictlyOrdered, field + ".threshold");
         }
     }
+
+    /// <summary>A free-text band name: 1 to 40 characters, already trimmed, no control characters.</summary>
+    private static bool IsValidLabel(string label) =>
+        label.Length is >= 1 and <= ClassificationBand.MaxLabelLength
+        && label == label.Trim()
+        && !label.Any(char.IsControl);
 
     private static bool IsValidLabelKey(string? key)
     {

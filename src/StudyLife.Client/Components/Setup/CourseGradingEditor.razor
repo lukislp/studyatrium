@@ -1,0 +1,135 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Models
+@using StudyLife.Shared.Grading
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* A course's own grading inside its edit panel: "like the programme" (the default) or an own scale
+   (with pass mark) and/or an own pass rule. It edits the CourseGradingForm it is given in place
+   (Models/CourseGradingForm.cs decides what is sent: only what changed, clearGradingOverride only
+   when the course had an override). Same field rules and messages as the programme's scheme editor;
+   the findings come from CourseGradingOverrideRules or the server's answer, fields as
+   scaleOverride.* / passRuleOverride. *@
+
+<fieldset class="grading-group course-grading">
+    <legend>@T.GradingCourseTitle</legend>
+    <p class="grading-preview" id="@_summaryId">@GradingSummary.DescribeCourse(Form, T)</p>
+    <div class="field">
+        <FormField Label="@T.GradingScaleKindLabel" LabelClass="" Error="@Message("scaleOverride.scale", "scaleOverride.scale.kind")" Context="field">
+            <select class="select" @attributes="field.Attributes" value="@(Form.Scale?.Kind.ToString() ?? "")" @onchange="OnScaleChange">
+                <option value="">@T.GradingCourseLikeProgramme</option>
+                @foreach (var kind in ScaleKinds)
+                {
+                    <option value="@kind">@GradingTexts.ScaleName(T, kind)</option>
+                }
+            </select>
+        </FormField>
+    </div>
+    @if (Form.Scale is { } scale)
+    {
+        @if (scale.ShowRange)
+        {
+            <div class="grading-row">
+                <div class="field">
+                    <FormField Label="@T.GradingScaleMinLabel" LabelClass="" Error="@Message("scaleOverride.scale.min")" Context="field">
+                        <input class="input" type="number" step="any" @attributes="field.Attributes" @bind="scale.Min" @bind:after="Touched" />
+                    </FormField>
+                </div>
+                <div class="field">
+                    <FormField Label="@T.GradingScaleMaxLabel" LabelClass="" Error="@Message("scaleOverride.scale.max")" Context="field">
+                        <input class="input" type="number" step="any" @attributes="field.Attributes" @bind="scale.Max" @bind:after="Touched" />
+                    </FormField>
+                </div>
+            </div>
+            <label class="grading-check">
+                <input type="checkbox" checked="@scale.HigherIsBetter" @onchange="OnHigherIsBetterChange" />
+                <span>@T.GradingScaleHigherIsBetter</span>
+            </label>
+        }
+        @if (scale.ShowPassMark)
+        {
+            <div class="field">
+                <FormField Label="@T.GradingPassMarkLabel" LabelClass="" Error="@Message("scaleOverride.passMark")" Context="field">
+                    <input class="input" type="number" step="any" @attributes="field.Attributes" @bind="scale.PassMark" @bind:after="Touched" />
+                </FormField>
+            </div>
+        }
+    }
+    <div class="field">
+        <FormField Label="@T.GradingPassRuleLabel" LabelClass="" Error="@Message("passRuleOverride")" Context="field">
+            <select class="select" @attributes="field.Attributes" value="@(Form.PassRule?.ToString() ?? "")" @onchange="OnPassRuleChange">
+                <option value="">@T.GradingCourseLikeProgramme</option>
+                @foreach (var rule in PassRules)
+                {
+                    <option value="@rule">@GradingTexts.PassRuleName(T, rule)</option>
+                }
+            </select>
+        </FormField>
+    </div>
+</fieldset>
+
+@code {
+    private static int _nextId;
+
+    private static readonly GradeScaleKind[] ScaleKinds =
+        [GradeScaleKind.GermanGrade, GradeScaleKind.Percentage, GradeScaleKind.Points, GradeScaleKind.PassFail];
+    private static readonly PassRule[] PassRules = [PassRule.AverageOnly, PassRule.EveryAssessment];
+
+    /// <summary>The course's grading, changed in place.</summary>
+    [Parameter, EditorRequired] public CourseGradingForm Form { get; set; } = new();
+
+    /// <summary>What the last save attempt found wrong with this course's grading; null/empty = nothing.</summary>
+    [Parameter] public IReadOnlyList<GradingSchemeError>? Errors { get; set; }
+
+    /// <summary>The grading of the course was changed.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private readonly string _summaryId = "cgr-" + Interlocked.Increment(ref _nextId) + "-summary";
+    private bool _live;
+    private IReadOnlyList<GradingSchemeError>? _shownFor;
+    private I18nText.GradingText T = new();
+
+    private IReadOnlyList<GradingSchemeError> Active => _live ? Form.Validate() : Errors ?? Array.Empty<GradingSchemeError>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.GradingText>(this);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(Errors, _shownFor))
+        {
+            _shownFor = Errors;
+            _live = false;
+        }
+    }
+
+    private string? Message(params string[] fields) => GradingTexts.MessageFor(T, Active, fields);
+
+    private Task Touched()
+    {
+        _live = true;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task OnScaleChange(ChangeEventArgs e)
+    {
+        Form.ChooseScale(Enum.TryParse<GradeScaleKind>(e.Value?.ToString(), out var kind) ? kind : null);
+        return Touched();
+    }
+
+    private Task OnHigherIsBetterChange(ChangeEventArgs e)
+    {
+        if (Form.Scale is { } scale) scale.HigherIsBetter = e.Value is true;
+        return Touched();
+    }
+
+    private Task OnPassRuleChange(ChangeEventArgs e)
+    {
+        Form.PassRule = Enum.TryParse<PassRule>(e.Value?.ToString(), out var rule) ? rule : null;
+        return Touched();
+    }
+}

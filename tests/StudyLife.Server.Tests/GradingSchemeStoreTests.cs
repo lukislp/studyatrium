@@ -37,6 +37,24 @@ public class GradingSchemeStoreTests
     }
 
     [Fact]
+    public void AFreeTextBand_RoundTripsThroughTheStore_AndOldKeyBandsStillRead()
+    {
+        var scheme = GradingPresets.Germany with { Bands = new[] { new ClassificationBand(1.5m, "distinction"), ClassificationBand.User(2.5m, "Gut, 2:1 ü") } };
+
+        var json = GradingSchemeStore.Serialize(scheme);
+        var read = GradingSchemeStore.ReadScheme(json);
+
+        Assert.Equal(json, GradingSchemeStore.Serialize(read));
+        Assert.Equal("Gut, 2:1 ü", read.Bands[1].Label);
+        Assert.Null(read.Bands[0].Label);
+
+        // Stored before user bands existed: a band has only a threshold and a key.
+        var oldJson = "{\"scale\":{\"kind\":\"german_grade\",\"min\":1,\"max\":5,\"higherIsBetter\":false},\"passMark\":4,\"rounding\":{\"mode\":\"none\",\"decimals\":0},\"passRule\":\"average_only\",\"aggregation\":{\"kind\":\"credit_weighted\",\"periodWeights\":[]},\"bands\":[{\"threshold\":1.5,\"labelKey\":\"distinction\"}]}";
+        var old = GradingSchemeStore.ReadScheme(oldJson);
+        Assert.Equal(new ClassificationBand(1.5m, "distinction"), Assert.Single(old.Bands));
+    }
+
+    [Fact]
     public void AnEmptyOverride_IsNeverStored()
     {
         Assert.Null(GradingSchemeStore.Serialize(null, null));

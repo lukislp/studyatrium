@@ -110,6 +110,10 @@
                     @onclick="Course.CommitPendingTopics">@T.ProgramTopicAddButton</button>
         </div>
     </div>
+    @if (ShowGrading)
+    {
+        <CourseGradingEditor Form="Course.Grading" Errors="GradingErrors" OnChanged="NotifyEditedAsync" />
+    }
 </div>
 
 @code {
@@ -129,6 +133,13 @@
 
     /// <summary>The rule the course breaks (from <see cref="DraftIssues"/>), for the message next to the field.</summary>
     [Parameter] public StudyProgramRuleError? Error { get; set; }
+
+    /// <summary>Offer the course's own grading (scale, pass rule). Only for a course of a programme that is edited: the
+    /// request that creates a programme has no per-course grading.</summary>
+    [Parameter] public bool ShowGrading { get; set; }
+
+    /// <summary>What the last save attempt found wrong with the course's own grading.</summary>
+    [Parameter] public IReadOnlyList<StudyLife.Shared.Grading.GradingSchemeError>? GradingErrors { get; set; }
 
     /// <summary>The course was changed (name, colour, ...): whoever shows it elsewhere (the course row) renders again.</summary>
     [Parameter] public EventCallback OnEdited { get; set; }

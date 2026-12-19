@@ -24,6 +24,9 @@
         </FormField>
     </div>
 
+    <!-- Grading scheme -->
+    <GradingSchemeEditor Form="Draft.Scheme" Errors="Issues?.SchemeErrors" ScoresOutOfScale="Issues?.ScoresOutOfScale == true" OnChanged="NotifySchemeChanged" />
+
     <!-- Elective groups -->
     <div class="apm-section">
         <div class="apm-section-title">@T.ProgramGroupsLabel</div>
@@ -118,7 +121,8 @@
                                     var courseError = Issues?.CourseErrors.GetValueOrDefault(c);
                                     <div id="@PanelId(c)" class="apm-course-edit-panel" role="group" aria-label="@string.Format(T.ProgramEditCourseLabel ?? "", c.Name)">
                                         <StudyProgramCourseForm @ref="_formRefs[c]" Course="c" Groups="Draft.Groups" ShowSemester="true" SemesterCount="Draft.SemesterCount"
-                                                                Error="courseError" OnEdited="OnCourseEdited" OnSemesterChanged="() => OnCourseMoved(c)" />
+                                                                Error="courseError" OnEdited="OnCourseEdited" OnSemesterChanged="() => OnCourseMoved(c)"
+                                                                ShowGrading="Draft.IsEdit" GradingErrors="Issues?.CourseGradingErrors.GetValueOrDefault(c)" />
                                         @if (c.IsSaved)
                                         {
                                             @* Archive and delete act on the server at once (not with the Save of the dialog), so the
@@ -159,6 +163,7 @@
         {
             <FormMessage Class="apm-error" Text="@T.ProgramErrorLimits" />
         }
+
     </div>
 
     <!-- Archived courses -->
@@ -274,7 +279,7 @@
         if (Issues != null && !ReferenceEquals(Issues, _openedFor))
         {
             _openedFor = Issues;
-            foreach (var course in Issues.CourseErrors.Keys) _open.Add(course);
+            foreach (var course in Issues.CourseErrors.Keys.Concat(Issues.CourseGradingErrors.Keys)) _open.Add(course);
         }
     }
 
@@ -305,6 +310,9 @@
     }
 
     private Task ChangedAsync() => OnChanged.InvokeAsync();
+
+    // A scheme edit is not a change of the structure: the findings of the other fields stay where they are.
+    private void NotifySchemeChanged() { }
 
     private async Task AddGroup()
     {

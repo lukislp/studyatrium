@@ -42,6 +42,20 @@ public class GradingSchemeJsonTests
     }
 
     [Fact]
+    public void A_user_band_round_trips_and_an_old_key_band_still_reads()
+    {
+        var scheme = Full with { Bands = [new ClassificationBand(13, "distinction"), ClassificationBand.User(10, "2:1 äö")] };
+        var json = JsonSerializer.Serialize(scheme, StudyLifeJsonContext.Default.GradingScheme);
+
+        AssertSame(scheme, JsonSerializer.Deserialize(json, StudyLifeJsonContext.Default.GradingScheme)!);
+        Assert.Contains("\"label\":\"2:1 ", json);
+
+        var old = JsonSerializer.Deserialize<ClassificationBand>("{\"threshold\":13,\"labelKey\":\"distinction\"}", new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Equal(new ClassificationBand(13, "distinction"), old);
+        Assert.False(old!.IsUserBand);
+    }
+
+    [Fact]
     public void Reflection_serializer_agrees_with_the_generated_one()
     {
         var generated = JsonSerializer.Serialize(Full, StudyLifeJsonContext.Default.GradingScheme);

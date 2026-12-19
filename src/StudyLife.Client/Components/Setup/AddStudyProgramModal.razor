@@ -3,6 +3,7 @@
   SPDX-License-Identifier: AGPL-3.0-only
 *@
 @using StudyLife.Client.Models
+@using StudyLife.Client.Services
 @using StudyLife.Shared
 @inject HttpClient Http
 @inject Toolbelt.Blazor.I18nText.I18nText I18nText
@@ -56,7 +57,7 @@
         _busy = true;
         try
         {
-            var response = await Http.PostAsJsonAsync("api/studyprograms", _draft.ToCreateRequest());
+            var response = await Http.PostAsJsonAsync("api/studyprograms", _draft.ToCreateRequest(), StudyLifeJson.Options);
             if (response.IsSuccessStatusCode)
             {
                 var created = await response.Content.ReadFromJsonAsync<StudyProgramSummaryDto>();
@@ -65,6 +66,13 @@
                     await OnCreated.InvokeAsync(created);
                     return;
                 }
+            }
+            // A grading rule the client's own check did not catch (an older client against a newer rule set): show it at its field.
+            if (response.StatusCode == System.Net.HttpStatusCode.BadRequest
+                && GradingProblem.TryParse(await StudyProgramEditService.ReadBodyAsync(response)) is { } problem)
+            {
+                _issues = _draft.IssuesFromServer(problem);
+                return;
             }
             _submitError = true;
         }
