@@ -32,13 +32,13 @@
         <div class="field">
             <FormField Label="@T.AssessmentNameLabel" LabelClass="" Error="@Message("name")" Context="field">
                 <input class="input" maxlength="@AssessmentRules.MaxNameLength" autocomplete="off" @attributes="field.Attributes" @ref="_name"
-                       value="@Draft.Name" @oninput="e => Edit(() => Draft.Name = e.Value?.ToString() ?? string.Empty)" @onkeydown="OnKey" />
+                       value="@Draft.Name" @oninput="e => Edit(Field.Name, () => Draft.Name = e.Value?.ToString() ?? string.Empty)" @onblur="() => Touch(Field.Name)" @onkeydown="OnKey" />
             </FormField>
         </div>
         <div class="field">
             <FormField Label="@T.AssessmentWeightLabel" LabelClass="" Hint="@T.AssessmentWeightHint" Error="@Message("weight")" Context="field">
                 <input class="input" type="text" inputmode="decimal" autocomplete="off" @attributes="field.Attributes" @ref="_weight"
-                       value="@Draft.WeightText" @oninput="e => Edit(() => Draft.WeightText = e.Value?.ToString() ?? string.Empty)" @onkeydown="OnKey" />
+                       value="@Draft.WeightText" @oninput="e => Edit(Field.Weight, () => Draft.WeightText = e.Value?.ToString() ?? string.Empty)" @onblur="() => Touch(Field.Weight)" @onkeydown="OnKey" />
             </FormField>
         </div>
         @if (Groups.Count > 0)
@@ -58,7 +58,7 @@
         <fieldset class="grading-group as-result-fields">
             <legend>@T.AssessmentScoreLabel</legend>
             <label class="grading-check">
-                <input type="checkbox" checked="@Draft.Graded" @onchange="e => Edit(() => Draft.Graded = e.Value is true)" />
+                <input type="checkbox" checked="@Draft.Graded" @onchange="e => Edit(Field.Graded, () => Draft.Graded = e.Value is true)" />
                 <span>@T.AssessmentGradedLabel</span>
             </label>
             @if (Draft.Graded)
@@ -66,7 +66,7 @@
                 @if (Scale.Kind == GradeScaleKind.PassFail)
                 {
                     <label class="grading-check">
-                        <input type="checkbox" checked="@Draft.Passed" @onchange="e => Edit(() => Draft.Passed = e.Value is true)" />
+                        <input type="checkbox" checked="@Draft.Passed" @onchange="e => Edit(Field.Passed, () => Draft.Passed = e.Value is true)" />
                         <span>@T.AssessmentPassedLabel</span>
                     </label>
                 }
@@ -75,7 +75,7 @@
                     <div class="field">
                         <FormField Label="@T.AssessmentScoreLabel" LabelClass="" Hint="@ScoreHint" Error="@Message("score")" Context="field">
                             <input class="input" type="text" inputmode="decimal" autocomplete="off" @attributes="field.Attributes" @ref="_score"
-                                   value="@Draft.ScoreText" @oninput="e => Edit(() => Draft.ScoreText = e.Value?.ToString() ?? string.Empty)" @onkeydown="OnKey" />
+                                   value="@Draft.ScoreText" @oninput="e => Edit(Field.Score, () => Draft.ScoreText = e.Value?.ToString() ?? string.Empty)" @onblur="() => Touch(Field.Score)" @onkeydown="OnKey" />
                         </FormField>
                     </div>
                 }
@@ -84,7 +84,7 @@
         <div class="field">
             <FormField Label="@T.AssessmentDueLabel" LabelClass="" Context="field">
                 <input class="input" type="date" @attributes="field.Attributes" value="@Draft.DueDate"
-                       @onchange="e => Edit(() => Draft.DueDate = e.Value?.ToString() ?? string.Empty)" />
+                       @onchange="e => Edit(Field.DueDate, () => Draft.DueDate = e.Value?.ToString() ?? string.Empty)" />
             </FormField>
         </div>
     </div>
@@ -95,10 +95,18 @@
 </ModalDialog>
 
 @code {
+    // The field names of AssessmentRules' findings (and, for the two switches and the date, of the draft).
+    private static class Field
+    {
+        public const string Name = "name", Weight = "weight", Score = "score", GroupId = "groupId", Graded = "graded", Passed = "passed", DueDate = "dueDate";
+    }
+
     private static readonly string[] PlacedFields = ["name", "weight", "score", "groupId"];
 
     private I18nText.AssessmentText T = new();
     private bool _live;
+    private bool _attempted;
+    private readonly HashSet<string> _touched = [];
     private IReadOnlyList<AssessmentError>? _shownFor;
     private bool _focusFirstError;
     private ElementReference _name;
@@ -128,7 +136,12 @@
     [Parameter] public EventCallback OnSave { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
 
-    private IReadOnlyList<AssessmentError> Active => _live ? Draft.Validate(Scale) : Errors ?? [];
+    // After a save attempt every finding follows the values live; before that only the fields the user has
+    // touched (typed in or left) show one, so ticking "Already graded" does not flag the empty score at once.
+    private IReadOnlyList<AssessmentError> Active =>
+        !_live ? Errors ?? []
+        : _attempted ? Draft.Validate(Scale)
+        : Draft.Validate(Scale).Where(e => _touched.Contains(e.Field)).ToList();
 
     private string? Message(string field) => AssessmentTexts.MessageFor(T, Active, Scale, field);
 
@@ -149,6 +162,7 @@
         {
             _shownFor = Errors;
             _live = false;
+            _attempted = Errors is { Count: > 0 } || _attempted;
             _focusFirstError = Errors is { Count: > 0 };
         }
     }
@@ -164,15 +178,23 @@
         catch (InvalidOperationException) { /* not rendered (any more): nothing to focus */ }
     }
 
-    private void Edit(Action change)
+    private void Edit(string field, Action change)
     {
         change();
+        _touched.Add(field);
+        _live = true;
+    }
+
+    private void Touch(string field)
+    {
+        _touched.Add(field);
         _live = true;
     }
 
     private void OnGroupChange(ChangeEventArgs e)
     {
         Draft.GroupId = int.TryParse(e.Value?.ToString(), out var id) ? id : null;
+        _touched.Add(Field.GroupId);
         _live = true;
     }
 

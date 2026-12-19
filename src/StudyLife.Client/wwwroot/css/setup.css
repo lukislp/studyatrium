@@ -872,8 +872,9 @@ h2.ss-label { margin-top: 0; }
 .course-grading { margin-top: 0.4rem; }
 
 /* ── Assessment editor (CourseAssessmentsModal): theme variables only, static ── */
-.as-modal { max-width: 40rem; }
-.as-body, .as-form { display: flex; flex-direction: column; gap: 1rem; }
+.as-modal { max-width: min(40rem, 92vw); }
+.as-body, .as-form { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.as-result, .as-group, .as-item { min-width: 0; box-sizing: border-box; }
 .as-heading { font-size: var(--fs-sm, 0.9rem); font-weight: 600; color: var(--text); margin: 0 0 0.35rem; }
 .as-subheading { font-size: var(--fs-xs); font-weight: 600; color: var(--text2); margin: 0.5rem 0 0.25rem; }
 .as-result { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg3); padding: 0.75rem; }
@@ -886,13 +887,13 @@ h2.ss-label { margin-top: 0; }
 .as-groups, .as-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .as-group { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.4rem; }
 .as-items { margin-top: 0.35rem; padding-left: 0.75rem; }
-.as-row { display: flex; align-items: center; gap: 0.5rem; justify-content: space-between; flex-wrap: wrap; }
+.as-row { min-width: 0; display: flex; align-items: center; gap: 0.5rem; justify-content: space-between; flex-wrap: wrap; }
 .as-item { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg3); padding: 0.4rem 0.5rem; }
 .as-row-main { display: flex; flex-direction: column; min-width: 0; flex: 1 1 10rem; }
 .as-name { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .as-meta { font-size: var(--fs-xs); color: var(--text2); }
 .as-outstanding { font-style: italic; }
-.as-row-actions { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.as-row-actions { display: flex; gap: 0.25rem; flex-wrap: wrap; flex: 0 0 auto; max-width: 100%; }
 .as-icon-btn {
     min-width: 2rem;
     min-height: 2rem;
@@ -911,7 +912,12 @@ h2.ss-label { margin-top: 0; }
 .as-answer-required { font-weight: 600; }
 .as-answer-unreachable { color: var(--danger-text, var(--text)); }
 .as-answer-alreadysecured { color: var(--success); }
-.as-form-modal { max-width: 28rem; }
+.as-form-modal { max-width: min(28rem, 92vw); }
+/* Touch targets of 44px on phones and tablets; the row text wraps above the four buttons instead of pushing them out. */
+@media (max-width: 768px) {
+    .as-icon-btn { min-width: 44px; min-height: 44px; }
+    .as-items { padding-left: 0.4rem; }
+}
 @media (forced-colors: active) {
     .as-icon-btn { border-color: ButtonText; }
 }
