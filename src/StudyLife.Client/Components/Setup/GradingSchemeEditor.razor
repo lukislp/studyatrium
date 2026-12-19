@@ -200,13 +200,15 @@
                                 else
                                 {
                                     <input id="@($"{_id}-band-{index}-name")" class="input" maxlength="@ClassificationBand.MaxLabelLength" aria-invalid="@(rowError != null ? "true" : null)"
-                                           aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.Label" @bind:event="oninput" @bind:after="Touched" />
+                                           aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.Label" @bind:event="oninput" @bind:after="() => TouchBand(row, BandPart.Name)"
+                                           @onblur="() => TouchBand(row, BandPart.Name)" />
                                 }
                             </div>
                             <div class="field">
                                 <label for="@($"{_id}-band-{index}-threshold")">@T.GradingBandThresholdLabel</label>
                                 <input id="@($"{_id}-band-{index}-threshold")" class="input" type="number" step="any" aria-invalid="@(rowError != null ? "true" : null)"
-                                       aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.Threshold" @bind:after="Touched" />
+                                       aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.Threshold" @bind:after="() => TouchBand(row, BandPart.Threshold)"
+                                       @onblur="() => TouchBand(row, BandPart.Threshold)" />
                             </div>
                             <button type="button" class="cm-delete" aria-label="@string.Format(T.GradingBandRemoveLabel ?? "{0}", index + 1)"
                                     title="@string.Format(T.GradingBandRemoveLabel ?? "{0}", index + 1)" @onclick="() => RemoveBand(row)">✕</button>
@@ -264,7 +266,31 @@
     private ElementReference _addBand;
     private I18nText.GradingText T = new();
 
-    private IReadOnlyList<GradingSchemeError> Active => _live ? Form.Validate() : Errors ?? Array.Empty<GradingSchemeError>();
+    // A band the user just added starts empty (and at the previous threshold): its name and threshold show no
+    // finding until that field was edited or left, or a save was attempted. Afterwards every finding is live.
+    private enum BandPart { Name, Threshold }
+
+    private readonly HashSet<(BandRow Row, BandPart Part)> _untouchedBandFields = [];
+    private bool _attempted;
+
+    private IReadOnlyList<GradingSchemeError> Active =>
+        !_live ? Errors ?? Array.Empty<GradingSchemeError>()
+        : _attempted ? Form.Validate()
+        : Form.Validate().Where(e => !IsUntouchedBandField(e.Field)).ToList();
+
+    private bool IsUntouchedBandField(string field)
+    {
+        if (_untouchedBandFields.Count == 0 || !field.StartsWith("bands[", StringComparison.Ordinal)) return false;
+        var close = field.IndexOf(']');
+        if (close < 0 || !int.TryParse(field.AsSpan(6, close - 6), out var index) || index < 0 || index >= Form.Bands.Count) return false;
+        var part = field[(close + 1)..] switch
+        {
+            ".label" or ".labelKey" => BandPart.Name,
+            ".threshold" => BandPart.Threshold,
+            _ => (BandPart?)null,
+        };
+        return part is { } p && _untouchedBandFields.Contains((Form.Bands[index], p));
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -278,6 +304,7 @@
         {
             _shownFor = Errors;
             _live = false;
+            _attempted = Errors is { Count: > 0 } || _attempted;
             if (Errors is { Count: > 0 } || ScoresOutOfScale) _open = true;
         }
     }
@@ -390,12 +417,25 @@
 
     private Task AddBand()
     {
-        Form.AddBand();
+        var row = Form.AddBand();
+        if (!_attempted)
+        {
+            _untouchedBandFields.Add((row, BandPart.Name));
+            _untouchedBandFields.Add((row, BandPart.Threshold));
+        }
+        return Touched();
+    }
+
+    private Task TouchBand(BandRow row, BandPart part)
+    {
+        _untouchedBandFields.Remove((row, part));
         return Touched();
     }
 
     private Task RemoveBand(BandRow row)
     {
+        _untouchedBandFields.Remove((row, BandPart.Name));
+        _untouchedBandFields.Remove((row, BandPart.Threshold));
         Form.Bands.Remove(row);
         _focusAdd = "bands";
         return Touched();
