@@ -171,6 +171,12 @@
                     _focusReload = true;
                     break;
                 default:
+                    if (result.Problem is { } problem)
+                    {
+                        // The server named the grading rule that failed: show it at its field, with the same texts as the client's own check.
+                        _issues = _draft.IssuesFromServer(problem);
+                        break;
+                    }
                     _saveError = true;
                     break;
             }

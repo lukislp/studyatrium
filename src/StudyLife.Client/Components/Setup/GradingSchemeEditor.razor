@@ -1,0 +1,399 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Models
+@using StudyLife.Shared.Grading
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The grading scheme of a programme inside the programme editor (new and edit): a summary row with
+   a "Customise" button, collapsed by default so that nobody who never touches grading sees more than
+   one line. Opened, it shows a preset picker and only the fields the chosen scale has (scale, pass
+   mark, rounding, pass rule, semester weights, classification bands).
+
+   It edits the GradingSchemeForm it is given in place (Models/GradingSchemeForm.cs: mapping scheme
+   <-> form and the validation by GradingSchemeRules live there, none of it here). Errors are the
+   findings of the last save attempt (the editor's own check or the server's answer, same codes);
+   once the user changes something the component validates live, so a message goes away when the value
+   is fixed. Each message stands next to its field and is linked with aria-describedby (FormField), a
+   finding no field shows is listed at the top of the open panel. Focus: opening puts it on the preset
+   select, closing on the button again. No animation, so reduced motion needs nothing. *@
+
+<div class="apm-section grading-section" role="group" aria-labelledby="@_titleId">
+    <div class="grading-head">
+        <div class="apm-section-title" id="@_titleId">@T.GradingTitle</div>
+        <button type="button" class="btn-secondary grading-toggle" @ref="_toggle" aria-expanded="@(_open ? "true" : "false")"
+                aria-controls="@_panelId" aria-describedby="@_previewId" @onclick="Toggle">@(_open ? T.GradingDoneButton : T.GradingCustomiseButton)</button>
+    </div>
+
+    @if (ScoresOutOfScale)
+    {
+        @* The server refused the new scale: stored assessment scores would fall outside it. Not tied to one field. *@
+        <FormMessage Class="apm-error" Text="@T.GradingErrorScoresOutOfScale" />
+    }
+
+    <div id="@_panelId" class="grading-panel" hidden="@(!_open)">
+        @if (UnplacedMessages is { Length: > 0 } unplaced)
+        {
+            <FormMessage Class="apm-error" Text="@unplaced" />
+        }
+
+        <div class="field">
+            <FormField Label="@T.GradingPresetLabel" LabelClass="" Context="field">
+                <select class="select" @attributes="field.Attributes" @ref="_presetSelect" value="@(Form.MatchingPresetId ?? "")" @onchange="OnPresetChange">
+                    @if (Form.MatchingPresetId == null)
+                    {
+                        @* A customised scheme matches no preset: shown as such, not selectable again (it is where the user is). *@
+                        <option value="" disabled>@T.GradingPresetCustom</option>
+                    }
+                    @foreach (var preset in GradingPresets.All)
+                    {
+                        <option value="@preset.Id">@GradingTexts.PresetName(T, preset.Id)</option>
+                    }
+                </select>
+            </FormField>
+        </div>
+
+        <fieldset class="grading-group">
+            <legend>@T.GradingScaleLegend</legend>
+            <div class="field">
+                <FormField Label="@T.GradingScaleKindLabel" LabelClass="" Error="@Message("scale", "scale.kind")" Context="field">
+                    <select class="select" @attributes="field.Attributes" value="@Form.Scale.Kind" @onchange="OnScaleKindChange">
+                        @foreach (var kind in ScaleKinds)
+                        {
+                            <option value="@kind">@GradingTexts.ScaleName(T, kind)</option>
+                        }
+                    </select>
+                </FormField>
+            </div>
+            @if (Form.Scale.ShowRange)
+            {
+                <div class="grading-row">
+                    <div class="field">
+                        <FormField Label="@T.GradingScaleMinLabel" LabelClass="" Error="@Message("scale.min")" Context="field">
+                            <input class="input" type="number" step="any" @attributes="field.Attributes" @bind="Form.Scale.Min" @bind:after="Touched" />
+                        </FormField>
+                    </div>
+                    <div class="field">
+                        <FormField Label="@T.GradingScaleMaxLabel" LabelClass="" Error="@Message("scale.max")" Context="field">
+                            <input class="input" type="number" step="any" @attributes="field.Attributes" @bind="Form.Scale.Max" @bind:after="Touched" />
+                        </FormField>
+                    </div>
+                </div>
+                <label class="grading-check">
+                    <input type="checkbox" checked="@Form.Scale.HigherIsBetter" @onchange="OnHigherIsBetterChange" />
+                    <span>@T.GradingScaleHigherIsBetter</span>
+                </label>
+            }
+            @if (Form.Scale.ShowPassMark)
+            {
+                <div class="field">
+                    <FormField Label="@T.GradingPassMarkLabel" LabelClass="" Error="@Message("passMark")" Context="field">
+                        <input class="input" type="number" step="any" @attributes="field.Attributes" @bind="Form.Scale.PassMark" @bind:after="Touched" />
+                    </FormField>
+                </div>
+            }
+        </fieldset>
+
+        <fieldset class="grading-group">
+            <legend>@T.GradingRoundingLabel</legend>
+            <div class="grading-row">
+                <div class="field">
+                    <FormField Label="@T.GradingRoundingLabel" LabelClass="" Error="@Message("rounding", "rounding.mode")" Context="field">
+                        <select class="select" @attributes="field.Attributes" value="@Form.RoundingMode" @onchange="OnRoundingChange">
+                            @foreach (var mode in RoundingModes)
+                            {
+                                <option value="@mode">@GradingTexts.RoundingName(T, mode)</option>
+                            }
+                        </select>
+                    </FormField>
+                </div>
+                @if (Form.RoundingMode != RoundingMode.None)
+                {
+                    <div class="field">
+                        <FormField Label="@T.GradingDecimalsLabel" LabelClass="" Error="@Message("rounding.decimals")" Context="field">
+                            <input class="input" type="number" min="0" max="@GradingSchemeRules.MaxRoundingDecimals" step="1" @attributes="field.Attributes"
+                                   @bind="Form.Decimals" @bind:after="Touched" />
+                        </FormField>
+                    </div>
+                }
+            </div>
+        </fieldset>
+
+        <div class="field">
+            <FormField Label="@T.GradingPassRuleLabel" LabelClass="" Error="@Message("passRule")" Context="field">
+                <select class="select" @attributes="field.Attributes" value="@Form.PassRule" @onchange="OnPassRuleChange">
+                    @foreach (var rule in PassRules)
+                    {
+                        <option value="@rule">@GradingTexts.PassRuleName(T, rule)</option>
+                    }
+                </select>
+            </FormField>
+        </div>
+
+        <fieldset class="grading-group" aria-describedby="@_weightsDescId">
+            <legend>@T.GradingWeightsLegend</legend>
+            <p class="apm-section-desc" id="@_weightsDescId">@T.GradingWeightsDesc</p>
+            @if (Message("aggregation", "aggregation.kind", "aggregation.periodWeights") is { } weightsError)
+            {
+                <FormMessage Class="apm-error" Text="@weightsError" />
+            }
+            @for (var i = 0; i < Form.Weights.Count; i++)
+            {
+                var index = i;
+                var row = Form.Weights[i];
+                var rowError = Message($"aggregation.periodWeights[{index}]", $"aggregation.periodWeights[{index}].weight");
+                var rowErrorId = $"{_id}-weight-{index}-error";
+                <div class="grading-item" role="group" aria-label="@string.Format(T.GradingWeightRowLabel ?? "{0}", index + 1)" @key="row">
+                    <div class="grading-row">
+                        <div class="field">
+                            <label for="@($"{_id}-weight-{index}-first")">@T.GradingWeightFromLabel</label>
+                            <input id="@($"{_id}-weight-{index}-first")" class="input" type="number" min="1" step="1" aria-invalid="@(rowError != null ? "true" : null)"
+                                   aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.FirstSemester" @bind:after="Touched" />
+                        </div>
+                        <div class="field">
+                            <label for="@($"{_id}-weight-{index}-last")">@T.GradingWeightToLabel</label>
+                            <input id="@($"{_id}-weight-{index}-last")" class="input" type="number" min="1" step="1" aria-invalid="@(rowError != null ? "true" : null)"
+                                   aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.LastSemester" @bind:after="Touched" />
+                        </div>
+                        <div class="field">
+                            <label for="@($"{_id}-weight-{index}-value")">@T.GradingWeightLabel</label>
+                            <input id="@($"{_id}-weight-{index}-value")" class="input" type="number" min="0" step="any" aria-invalid="@(rowError != null ? "true" : null)"
+                                   aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.Weight" @bind:after="Touched" />
+                        </div>
+                        <button type="button" class="cm-delete" aria-label="@string.Format(T.GradingWeightRemoveLabel ?? "{0}", index + 1)"
+                                title="@string.Format(T.GradingWeightRemoveLabel ?? "{0}", index + 1)" @onclick="() => RemoveWeight(row)">✕</button>
+                    </div>
+                    @if (rowError != null)
+                    {
+                        <FormMessage Id="@rowErrorId" Class="apm-error" Text="@rowError" />
+                    }
+                </div>
+            }
+            <button type="button" class="btn-secondary grading-add" @ref="_addWeight" @onclick="AddWeight">+ @T.GradingWeightAddButton</button>
+        </fieldset>
+
+        @if (Form.Scale.Kind != GradeScaleKind.PassFail)
+        {
+            <fieldset class="grading-group">
+                <legend>@T.GradingBandsLegend</legend>
+                <p class="apm-section-desc">@T.GradingBandsDesc</p>
+                @if (Message("bands") is { } bandsError)
+                {
+                    <FormMessage Class="apm-error" Text="@bandsError" />
+                }
+                @for (var i = 0; i < Form.Bands.Count; i++)
+                {
+                    var index = i;
+                    var row = Form.Bands[i];
+                    var rowError = Message($"bands[{index}]", $"bands[{index}].threshold", $"bands[{index}].labelKey");
+                    var rowErrorId = $"{_id}-band-{index}-error";
+                    <div class="grading-item" role="group" aria-label="@string.Format(T.GradingBandRowLabel ?? "{0}", index + 1)" @key="row">
+                        <div class="grading-row">
+                            <div class="field">
+                                <label for="@($"{_id}-band-{index}-name")">@T.GradingBandNameLabel</label>
+                                <input id="@($"{_id}-band-{index}-name")" class="input" maxlength="64" aria-invalid="@(rowError != null ? "true" : null)"
+                                       aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.LabelKey" @bind:event="oninput" @bind:after="Touched" />
+                            </div>
+                            <div class="field">
+                                <label for="@($"{_id}-band-{index}-threshold")">@T.GradingBandThresholdLabel</label>
+                                <input id="@($"{_id}-band-{index}-threshold")" class="input" type="number" step="any" aria-invalid="@(rowError != null ? "true" : null)"
+                                       aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.Threshold" @bind:after="Touched" />
+                            </div>
+                            <button type="button" class="cm-delete" aria-label="@string.Format(T.GradingBandRemoveLabel ?? "{0}", index + 1)"
+                                    title="@string.Format(T.GradingBandRemoveLabel ?? "{0}", index + 1)" @onclick="() => RemoveBand(row)">✕</button>
+                        </div>
+                        @if (rowError != null)
+                        {
+                            <FormMessage Id="@rowErrorId" Class="apm-error" Text="@rowError" />
+                        }
+                    </div>
+                }
+                @if (Form.Bands.Count > 0)
+                {
+                    <p class="apm-section-desc">@T.GradingBandNameHint</p>
+                }
+                <button type="button" class="btn-secondary grading-add" @ref="_addBand" @onclick="AddBand">+ @T.GradingBandAddButton</button>
+            </fieldset>
+        }
+    </div>
+
+    <p class="grading-preview" id="@_previewId">@GradingSummary.Describe(Form.ToScheme(), T)</p>
+</div>
+
+@code {
+    private static int _nextId;
+
+    private static readonly GradeScaleKind[] ScaleKinds =
+        [GradeScaleKind.GermanGrade, GradeScaleKind.Percentage, GradeScaleKind.Points, GradeScaleKind.PassFail];
+    private static readonly RoundingMode[] RoundingModes = [RoundingMode.None, RoundingMode.HalfUp, RoundingMode.Truncate];
+    private static readonly PassRule[] PassRules = [PassRule.AverageOnly, PassRule.EveryAssessment];
+
+    /// <summary>The scheme being edited, changed in place.</summary>
+    [Parameter, EditorRequired] public GradingSchemeForm Form { get; set; } = GradingSchemeForm.Germany();
+
+    /// <summary>What the last save attempt found wrong (the editor's check or the server's answer); null/empty = nothing.</summary>
+    [Parameter] public IReadOnlyList<GradingSchemeError>? Errors { get; set; }
+
+    /// <summary>The server refused the save because stored assessment scores would leave the new scale.</summary>
+    [Parameter] public bool ScoresOutOfScale { get; set; }
+
+    /// <summary>The scheme was changed.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private readonly string _id = "grd-" + Interlocked.Increment(ref _nextId);
+    private string _titleId => _id + "-title";
+    private string _panelId => _id + "-panel";
+    private string _previewId => _id + "-preview";
+    private string _weightsDescId => _id + "-weights-desc";
+
+    private bool _open;
+    // Once the user changes a value the findings come from the live check, not from the last save.
+    private bool _live;
+    private IReadOnlyList<GradingSchemeError>? _shownFor;
+    private bool _focusPreset;
+    private bool _focusToggle;
+    private string? _focusAdd;
+    private ElementReference _toggle;
+    private ElementReference _presetSelect;
+    private ElementReference _addWeight;
+    private ElementReference _addBand;
+    private I18nText.GradingText T = new();
+
+    private IReadOnlyList<GradingSchemeError> Active => _live ? Form.Validate() : Errors ?? Array.Empty<GradingSchemeError>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.GradingText>(this);
+    }
+
+    protected override void OnParametersSet()
+    {
+        // A new set of findings (a save attempt) replaces the live ones and opens the panel, so the message stands next to its field.
+        if (!ReferenceEquals(Errors, _shownFor))
+        {
+            _shownFor = Errors;
+            _live = false;
+            if (Errors is { Count: > 0 } || ScoresOutOfScale) _open = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPreset)
+        {
+            _focusPreset = false;
+            await TryFocus(_presetSelect);
+        }
+        else if (_focusToggle)
+        {
+            _focusToggle = false;
+            await TryFocus(_toggle);
+        }
+        else if (_focusAdd != null)
+        {
+            var target = _focusAdd == "weights" ? _addWeight : _addBand;
+            _focusAdd = null;
+            await TryFocus(target);
+        }
+    }
+
+    private static async Task TryFocus(ElementReference element)
+    {
+        try { await element.FocusAsync(); }
+        catch (InvalidOperationException) { /* not rendered (any more): nothing to focus */ }
+    }
+
+    private string? Message(params string[] fields) => GradingTexts.MessageFor(T, Active, fields);
+
+    private static readonly string[] PlacedFields =
+    [
+        "scale", "scale.kind", "scale.min", "scale.max", "passMark", "rounding", "rounding.mode", "rounding.decimals", "passRule",
+        "aggregation", "aggregation.kind", "aggregation.periodWeights", "bands",
+    ];
+
+    private static bool IsPlaced(string field) =>
+        PlacedFields.Contains(field, StringComparer.Ordinal)
+        || field.StartsWith("aggregation.periodWeights[", StringComparison.Ordinal)
+        || field.StartsWith("bands[", StringComparison.Ordinal);
+
+    // What no field shows (a code the form cannot produce itself, from a server answer) is not lost.
+    private string? UnplacedMessages
+    {
+        get
+        {
+            var messages = Active.Where(e => !IsPlaced(e.Field)).Select(e => GradingTexts.ErrorText(T, e.Code))
+                .Where(m => !string.IsNullOrEmpty(m)).Distinct().ToList();
+            return messages.Count == 0 ? null : string.Join(" ", messages);
+        }
+    }
+
+    private void Toggle()
+    {
+        _open = !_open;
+        if (_open) _focusPreset = true;
+        else _focusToggle = true;
+    }
+
+    private Task Touched()
+    {
+        _live = true;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task OnPresetChange(ChangeEventArgs e)
+    {
+        Form.ApplyPreset(e.Value?.ToString());
+        return Touched();
+    }
+
+    private Task OnScaleKindChange(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<GradeScaleKind>(e.Value?.ToString(), out var kind)) Form.ChooseScaleKind(kind);
+        return Touched();
+    }
+
+    private Task OnHigherIsBetterChange(ChangeEventArgs e)
+    {
+        Form.Scale.HigherIsBetter = e.Value is true;
+        return Touched();
+    }
+
+    private Task OnRoundingChange(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<RoundingMode>(e.Value?.ToString(), out var mode)) Form.ChooseRounding(mode);
+        return Touched();
+    }
+
+    private Task OnPassRuleChange(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<PassRule>(e.Value?.ToString(), out var rule)) Form.PassRule = rule;
+        return Touched();
+    }
+
+    private Task AddWeight()
+    {
+        Form.AddWeight();
+        return Touched();
+    }
+
+    private Task RemoveWeight(WeightRow row)
+    {
+        Form.Weights.Remove(row);
+        _focusAdd = "weights";
+        return Touched();
+    }
+
+    private Task AddBand()
+    {
+        Form.AddBand();
+        return Touched();
+    }
+
+    private Task RemoveBand(BandRow row)
+    {
+        Form.Bands.Remove(row);
+        _focusAdd = "bands";
+        return Touched();
+    }
+}

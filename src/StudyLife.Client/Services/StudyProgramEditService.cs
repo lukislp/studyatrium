@@ -21,7 +21,8 @@ public enum StudyProgramSaveOutcome
     Failed,
 }
 
-public sealed record StudyProgramSaveResult(StudyProgramSaveOutcome Outcome, StudyProgramStructureDto? Structure = null);
+/// <param name="Problem">For <see cref="StudyProgramSaveOutcome.Rejected"/>: the coded grading problem the server named, when it was one.</param>
+public sealed record StudyProgramSaveResult(StudyProgramSaveOutcome Outcome, StudyProgramStructureDto? Structure = null, GradingProblem? Problem = null);
 
 /// <summary>How an immediate action on one saved course (archive, restore, delete) ended.</summary>
 public enum StudyProgramCourseActionOutcome
@@ -83,7 +84,9 @@ public sealed class StudyProgramEditService
                 _state.NoteStudyProgramEdited(saved);
                 return new(StudyProgramSaveOutcome.Saved, saved);
             }
-            return new(response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound
+            if (response.StatusCode == HttpStatusCode.BadRequest)
+                return new(StudyProgramSaveOutcome.Rejected, Problem: GradingProblem.TryParse(await ReadBodyAsync(response)));
+            return new(response.StatusCode == HttpStatusCode.NotFound
                 ? StudyProgramSaveOutcome.Rejected
                 : StudyProgramSaveOutcome.Failed);
         }
@@ -144,6 +147,18 @@ public sealed class StudyProgramEditService
         catch
         {
             return new(StudyProgramCourseActionOutcome.Failed);
+        }
+    }
+
+    internal static async Task<string?> ReadBodyAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            return await response.Content.ReadAsStringAsync();
+        }
+        catch
+        {
+            return null;
         }
     }
 

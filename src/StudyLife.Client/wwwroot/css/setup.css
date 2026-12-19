@@ -844,3 +844,29 @@ h2.ss-label { margin-top: 0; }
     user-select: all;
 }
 .alexa-privacy-link { margin-top: 0.75rem; font-size: 0.875rem; }
+
+/* Grading scheme editor (GradingSchemeEditor.razor, CourseGradingEditor.razor): a summary row that opens the fields. */
+.grading-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.grading-head .apm-section-title { margin-bottom: 0; }
+.grading-toggle { flex: 0 0 auto; }
+.grading-preview { font-size: 0.8rem; color: var(--text2); margin: 0.5rem 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+.grading-panel { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 0.9rem; }
+.grading-panel[hidden] { display: none; }
+.grading-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.7rem 0.8rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.grading-group legend { font-size: var(--fs-xs); font-weight: 600; color: var(--text2); padding: 0 0.35rem; }
+.grading-row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: flex-end; }
+.grading-row > .field { flex: 1 1 130px; min-width: 0; }
+.grading-item { display: flex; flex-direction: column; gap: 0.3rem; }
+.grading-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; cursor: pointer; }
+.grading-check input { flex: 0 0 auto; }
+.grading-add { align-self: flex-start; }
+.course-grading { margin-top: 0.4rem; }

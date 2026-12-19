@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Lukas Körber
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using StudyLife.Client.Services;
 using StudyLife.Shared;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Client.Models;
 
@@ -44,6 +46,10 @@ public sealed class StudyProgramDraft
     public List<GroupDraft> Groups { get; } = new();
     public List<CourseDraft> Courses { get; } = new();
 
+    /// <summary>The programme's grading scheme as the editor shows it: Germany for a new programme and for one
+    /// without a stored scheme (the server answers Germany then). Sent only when it differs from what was loaded.</summary>
+    public GradingSchemeForm Scheme { get; private set; } = GradingSchemeForm.Germany();
+
     /// <summary>How many semesters the editor shows (1..<see cref="StudyProgramRules.MaxSemester"/>).</summary>
     public int SemesterCount { get; private set; } = 1;
 
@@ -57,6 +63,7 @@ public sealed class StudyProgramDraft
     public static StudyProgramDraft FromStructure(StudyProgramStructureDto structure)
     {
         var draft = new StudyProgramDraft(structure.Id, structure.Version) { Name = structure.Name };
+        draft.Scheme = GradingSchemeForm.FromScheme(structure.GradingScheme ?? GradingPresets.Germany);
         var groupsById = new Dictionary<int, GroupDraft>();
         foreach (var group in structure.Groups)
         {
@@ -93,6 +100,7 @@ public sealed class StudyProgramDraft
             Ects = course.Ects,
             Elective = stored != null && groupsById.TryGetValue(stored.Id, out var group) ? group : null,
             Topics = course.Topics.Select(t => new TopicDraft { Name = t, PreviousName = t }).ToList(),
+            Grading = CourseGradingForm.From(course.ScaleOverride, course.PassRuleOverride),
         };
     }
 
@@ -230,7 +238,49 @@ public sealed class StudyProgramDraft
         // The rules found something the per-item pass did not attribute: the generic failure is the honest answer.
         issues.Other = content != null && !issues.NoCourses && !issues.LimitExceeded
             && issues.GroupErrors.Count == 0 && issues.CourseErrors.Count == 0;
+        issues.SchemeErrors = Scheme.Validate();
+        foreach (var course in Courses)
+            if (course.Grading.Validate() is { Count: > 0 } gradingErrors)
+                issues.CourseGradingErrors[course] = gradingErrors;
         return issues;
+    }
+
+    /// <summary>
+    /// Sorts the errors of a server answer (<c>grading-scheme-invalid</c>) onto what the editor shows: those of
+    /// the scheme (<c>gradingScheme.*</c>) next to the scheme fields, those of a course
+    /// (<c>courses[i].scaleOverride...</c>, <c>i</c> = position in the request) next to that course, a
+    /// scores-out-of-scale refusal as its own message. Anything else stays unattributed (<see cref="DraftIssues.Other"/>).
+    /// </summary>
+    public DraftIssues IssuesFromServer(GradingProblem problem)
+    {
+        var issues = new DraftIssues { ScoresOutOfScale = problem.IsScoresOutOfScale };
+        var scheme = new List<GradingSchemeError>();
+        var perCourse = new Dictionary<CourseDraft, List<GradingSchemeError>>();
+        foreach (var error in problem.Errors)
+        {
+            if (error.Field.StartsWith(SchemeFieldPrefix, StringComparison.Ordinal))
+                scheme.Add(error with { Field = error.Field[SchemeFieldPrefix.Length..] });
+            else if (TryCourseIndex(error.Field, out var index, out var rest) && index < Courses.Count)
+                (perCourse.TryGetValue(Courses[index], out var list) ? list : perCourse[Courses[index]] = new()).Add(error with { Field = rest });
+        }
+        issues.SchemeErrors = scheme;
+        foreach (var (course, errors) in perCourse) issues.CourseGradingErrors[course] = errors;
+        issues.Other = !issues.ScoresOutOfScale && scheme.Count == 0 && perCourse.Count == 0;
+        return issues;
+    }
+
+    private const string SchemeFieldPrefix = "gradingScheme.";
+
+    private static bool TryCourseIndex(string field, out int index, out string rest)
+    {
+        index = -1;
+        rest = field;
+        const string prefix = "courses[";
+        if (!field.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        var end = field.IndexOf(']');
+        if (end <= prefix.Length || !int.TryParse(field.AsSpan(prefix.Length, end - prefix.Length), out index)) return false;
+        rest = field[(end + 1)..].TrimStart('.');
+        return true;
     }
 
     private HashSet<string> GroupNameSet() =>
@@ -257,12 +307,23 @@ public sealed class StudyProgramDraft
             Group = GroupNameOf(c),
             Topics = c.StoredTopics().Select(t => t.Name).ToList(),
         }).ToList(),
+        // Germany is what a programme without a scheme has anyway: no need to store a copy of it.
+        GradingScheme = GradingSchemeForm.Equivalent(Scheme.ToScheme(), GradingPresets.Germany) ? null : Scheme.ToScheme(),
     };
 
     /// <summary>The PUT body: everything the draft holds, saved items by id, new ones without, topics
     /// that were renamed with the name they had when loaded (so their ticks follow).</summary>
-    public UpdateStudyProgramRequestDto ToUpdateRequest() => new()
+    public UpdateStudyProgramRequestDto ToUpdateRequest()
     {
+        var request = BuildUpdateRequest();
+        for (var i = 0; i < Courses.Count; i++) Courses[i].Grading.ApplyTo(request.Courses[i]);
+        return request;
+    }
+
+    private UpdateStudyProgramRequestDto BuildUpdateRequest() => new()
+    {
+        // Absent = unchanged (the PUT's rule), so a rename alone never rewrites the scheme.
+        GradingScheme = Scheme.ToSchemeIfChanged(),
         Name = StudyProgramRules.NormalizeName(Name),
         Version = Version,
         Groups = Groups.Select(g => new UpdateStudyProgramGroupDto
@@ -327,6 +388,9 @@ public sealed class CourseDraft : IStudyProgramCourseShape
     public int Ects { get; set; } = 5;
     public GroupDraft? Elective { get; set; }
     public List<TopicDraft> Topics { get; set; } = new();
+
+    /// <summary>The course's own scale and pass rule (null = like the programme); only sent by an edit of a saved programme.</summary>
+    public CourseGradingForm Grading { get; set; } = new();
 
     /// <summary>Topic names typed but not yet added to <see cref="Topics"/> (comma-separated).</summary>
     public string PendingTopics { get; set; } = "";
@@ -397,5 +461,15 @@ public sealed class DraftIssues
     public Dictionary<GroupDraft, StudyProgramRuleError> GroupErrors { get; } = new();
     public Dictionary<CourseDraft, StudyProgramRuleError> CourseErrors { get; } = new();
 
-    public bool Any => NameError || NoCourses || LimitExceeded || Other || GroupErrors.Count > 0 || CourseErrors.Count > 0;
+    /// <summary>What <see cref="GradingSchemeRules"/> (or the server) found wrong with the programme's grading scheme; fields as in the scheme (<c>passMark</c>, <c>bands[0].threshold</c>).</summary>
+    public IReadOnlyList<GradingSchemeError> SchemeErrors { get; set; } = Array.Empty<GradingSchemeError>();
+
+    /// <summary>Per course: what is wrong with its own scale or pass rule.</summary>
+    public Dictionary<CourseDraft, IReadOnlyList<GradingSchemeError>> CourseGradingErrors { get; } = new();
+
+    /// <summary>The server refused a scale change because stored assessment scores would leave the new scale.</summary>
+    public bool ScoresOutOfScale { get; init; }
+
+    public bool Any => NameError || NoCourses || LimitExceeded || Other || ScoresOutOfScale
+        || GroupErrors.Count > 0 || CourseErrors.Count > 0 || SchemeErrors.Count > 0 || CourseGradingErrors.Count > 0;
 }
