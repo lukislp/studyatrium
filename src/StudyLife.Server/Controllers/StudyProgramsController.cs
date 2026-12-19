@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Lukas Körber
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using StudyLife.Server.Auth;
 using StudyLife.Server.Services;
 using StudyLife.Shared;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Server.Controllers;
 
@@ -21,11 +24,13 @@ public class StudyProgramsController : ControllerBase
 {
     private readonly IStudyProgramService _programs;
     private readonly IStudyProgramCourseService _courses;
+    private readonly GradingContextLoader _grading;
 
-    public StudyProgramsController(IStudyProgramService programs, IStudyProgramCourseService courses)
+    public StudyProgramsController(IStudyProgramService programs, IStudyProgramCourseService courses, GradingContextLoader grading)
     {
         _programs = programs;
         _courses = courses;
+        _grading = grading;
     }
 
     [HttpGet]
@@ -76,6 +81,23 @@ public class StudyProgramsController : ControllerBase
     [HttpGet("{id:int}/structure")]
     public async Task<ActionResult<StudyProgramStructureDto>> GetStructure(int id) =>
         (await _programs.GetStructureAsync(id)).ToActionResult(this);
+
+    /// <summary>
+    /// Everything the grade calculation knows about the programme as plain data: its grading scheme
+    /// and, per course, the own scale/pass-rule override and the assessments (only courses that have
+    /// one of them are listed). It is the very <see cref="GradingContext"/> the server calculates
+    /// every grade with, so a client that calculates on it (the offline summaries, the assessment
+    /// editor's projection) shows the same numbers. A fixed number of queries whatever the course
+    /// count. Read-only, scoped to the signed-in user, session-only. 404 for a programme the caller
+    /// does not have.
+    /// </summary>
+    [HttpGet("{id:int}/grading-context")]
+    [Authorize(Policy = StudyLifeAuthorizationPolicies.SessionOnly)]
+    public async Task<ActionResult<GradingContext>> GetGradingContext(int id)
+    {
+        var contexts = await _grading.LoadAsync(new[] { id });
+        return contexts.TryGetValue(id, out var context) ? context : NotFound();
+    }
 
     /// <summary>
     /// Replaces the structure of a programme (see StudyProgramService.UpdateAsync): 400 for

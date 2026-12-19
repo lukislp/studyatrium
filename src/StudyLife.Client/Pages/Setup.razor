@@ -210,6 +210,7 @@
                                              OnTopicToggle="@(topic => ToggleTopic(c.Id, c.Name, topic))"
                                              OnTargetDateChanged="@(value => SetTargetDate(c.Id, c.Name, value))"
                                              OnTagChanged="@(value => SetTag(c.Id, c.Name, value))"
+                                             OnAssessmentsClick="@(() => OpenAssessments(c.Id, c.Name))"
                                              OnResourcesClick="@(() => OpenResources(c.Id, c.Name))" />
                         }
                     }
@@ -527,6 +528,16 @@
         <CourseResourcesModal CourseId="_resourcesCourseId.Value" CourseName="_resourcesCourseName"
                               OnClose="() => _resourcesCourseId = null" />
     }
+
+    <!-- Assessments of a course (the grade built from its parts): self-contained, see CourseAssessmentsModal -->
+    @if (_assessmentsCourseId.HasValue)
+    {
+        <CourseAssessmentsModal CourseId="_assessmentsCourseId.Value" CourseName="@_assessmentsCourseName"
+                                ProgramId="_settings.ActiveStudyProgramId"
+                                FinalGrade="@FinalGradeOf(_assessmentsCourseId.Value)"
+                                OnRemoveFinalGrade="RemoveFinalGradeAsync"
+                                OnClose="() => _assessmentsCourseId = null" />
+    }
 </div>
 }
 
@@ -558,6 +569,27 @@
     // resource list itself, see CourseResourcesModal.
     private int? _resourcesCourseId;
     private string _resourcesCourseName = "";
+
+    // Assessments modal: null = closed. It loads and edits the assessments itself, see CourseAssessmentsModal;
+    // the final grade (CourseGoalDto.Grade) lives here, so removing it is done by this page.
+    private int? _assessmentsCourseId;
+    private string _assessmentsCourseName = "";
+
+    private decimal? FinalGradeOf(int courseId) => _goals.TryGetValue(courseId, out var goal) ? goal.Grade : null;
+
+    private void OpenAssessments(int courseId, string courseName)
+    {
+        _assessmentsCourseName = courseName;
+        _assessmentsCourseId = courseId;
+    }
+
+    /// <summary>Removes the final grade of the course whose assessments are open, so the assessments count again.</summary>
+    private async Task RemoveFinalGradeAsync()
+    {
+        if (_assessmentsCourseId is not int courseId || !_goals.TryGetValue(courseId, out var goal)) return;
+        goal.Grade = null;
+        await PutCourseGoalAsync(goal);
+    }
 
     // Build version number (api/system/version, unauthenticated) - just an unobtrusive line
     // at the bottom of the page, deliberately not an app-wide footer (would permanently take up

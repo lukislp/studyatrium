@@ -6162,6 +6162,47 @@
         }
       }
     },
+    "/api/studyprograms/{id}/grading-context": {
+      "get": {
+        "tags": [
+          "StudyPrograms"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradingContext"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradingContext"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradingContext"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/studyprograms/{id}/courses/{courseId}/archive": {
       "post": {
         "tags": [
@@ -7268,6 +7309,29 @@
           }
         }
       },
+      "AssessmentGroupInput": {
+        "required": [
+          "weight",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "weight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentInput"
+            }
+          }
+        }
+      },
       "AssessmentGroupRequestDto": {
         "required": [
           "name",
@@ -7295,6 +7359,32 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "AssessmentInput": {
+        "required": [
+          "weight",
+          "grade"
+        ],
+        "type": "object",
+        "properties": {
+          "weight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "grade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -8196,6 +8286,49 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "CourseGradingData": {
+        "required": [
+          "scaleOverride",
+          "passRuleOverride",
+          "assessments",
+          "groups"
+        ],
+        "type": "object",
+        "properties": {
+          "scaleOverride": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CourseScaleOverride"
+              }
+            ]
+          },
+          "passRuleOverride": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PassRule"
+              }
+            ]
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentInput"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentGroupInput"
+            }
           }
         }
       },
@@ -10447,6 +10580,24 @@
           "points",
           "pass_fail"
         ]
+      },
+      "GradingContext": {
+        "required": [
+          "scheme",
+          "courses"
+        ],
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "$ref": "#/components/schemas/GradingScheme"
+          },
+          "courses": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CourseGradingData"
+            }
+          }
+        }
       },
       "GradingScheme": {
         "required": [

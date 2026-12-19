@@ -248,10 +248,19 @@ public class NoteListItemTests : IDisposable
     }
 }
 
-public class SetupCourseCardKeyboardTests : IDisposable
+public class SetupCourseCardKeyboardTests : IAsyncDisposable
 {
     private readonly BunitContext _ctx = new();
-    public void Dispose() => _ctx.Dispose();
+
+    // The card's assessments button loads its own text table, like the resources dialog does.
+    public SetupCourseCardKeyboardTests()
+    {
+        _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        _ctx.Services.AddI18nText();
+        _ctx.PreloadI18nText();
+    }
+
+    public ValueTask DisposeAsync() => _ctx.DisposeAsync();
 
     private static CourseDto Course() => new()
     {
@@ -369,7 +378,7 @@ public class SetupCourseCardKeyboardTests : IDisposable
     [Fact]
     public void The_resources_button_keeps_its_name()
     {
-        Assert.Equal("Resources", Arrange().Find("button.cc-resources-btn").GetAttribute("aria-label"));
+        Assert.Equal("Resources", Arrange().Find("button.cc-resources-btn:not(.cc-assessments-btn)").GetAttribute("aria-label"));
     }
 }
 

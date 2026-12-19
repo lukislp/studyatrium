@@ -31,6 +31,7 @@
             @if (Completed) { <span class="cc-done">✓</span> }
             else if (Selected) { <span>✓</span> }
         </div>
+        <CourseAssessmentsButton CourseName="@Course.Name" OnClick="() => OnAssessmentsClick.InvokeAsync()" />
         <button type="button" class="cc-resources-btn" aria-label="@ResourcesLabel" title="@ResourcesLabel"
                 @onclick="() => OnResourcesClick.InvokeAsync()">
             <span aria-hidden="true">🔗</span>
@@ -99,6 +100,8 @@
     [Parameter] public EventCallback<string> OnTargetDateChanged { get; set; }
     [Parameter] public EventCallback<string> OnTagChanged { get; set; }
     [Parameter] public EventCallback OnResourcesClick { get; set; }
+    /// <summary>Opens the course's assessments and grade (CourseAssessmentsModal).</summary>
+    [Parameter] public EventCallback OnAssessmentsClick { get; set; }
 
     private string StateClass => Completed ? "completed" : Selected ? "selected" : "";
     private string StateText => Completed ? StateCompletedText : Selected ? StateActiveText : StateNotSelectedText;

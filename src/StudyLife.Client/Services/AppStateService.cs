@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using Microsoft.JSInterop;
 using StudyLife.Client.Models;
 using StudyLife.Shared;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Client.Services;
 
@@ -1633,6 +1634,26 @@ public class AppStateService : IAsyncDisposable
         {
             return new Dictionary<string, int>();
         }
+    }
+
+    /// <summary>
+    /// What the grade calculation needs for one programme: its scheme, the courses' own scale/pass
+    /// rule and their assessments (GET api/studyprograms/{id}/grading-context, the very context the
+    /// server calculates with). Read through the offline cache like the other page fetches, so the
+    /// client's own summaries (offline, or a server without the summary endpoints) show the same
+    /// grades and averages as the server instead of calculating as if every programme were German
+    /// without assessments. Null when it can't be read at all - the callers then calculate as before
+    /// (Germany, no assessments), which is also what a programme that never set any of it is.
+    /// Always fetched (never memoised), so an assessment edited in the editor is seen at once.
+    /// </summary>
+    public Task<GradingContext?> GetGradingContextAsync(int programId) =>
+        GetJsonCachedAsync<GradingContext>($"api/studyprograms/{programId}/grading-context");
+
+    /// <summary><see cref="GetGradingContextAsync"/> of the ACTIVE programme; null when there is none.</summary>
+    public async Task<GradingContext?> GetActiveGradingContextAsync()
+    {
+        var settings = await GetSettingsAsync();
+        return settings.ActiveStudyProgramId is int programId ? await GetGradingContextAsync(programId) : null;
     }
 
     // ── Programme structure versions ─────────────────────────────────────────────────────────
