@@ -213,6 +213,71 @@ public class StudyProgramGradingTests : ConsentBunitTest
         });
     }
 
+    private static IElement AddButton(IRenderedComponent<EditStudyProgramModal> cut, string labelKey) =>
+        cut.FindAll(".grading-add").First(b => b.TextContent.Contains(labelKey));
+
+    [Fact]
+    public void ANewBand_ShowsNoErrorUntilItsNameIsLeft_ThenNamesTheMissingName()
+    {
+        var cut = RenderEdit();
+        cut.Find(".grading-toggle").Click();
+
+        AddButton(cut, "GradingBandAddButton").Click();
+
+        Assert.Empty(cut.FindAll(".grading-item .apm-error"));
+        Assert.Null(cut.Find(".grading-item input[maxlength]").GetAttribute("aria-invalid"));
+
+        cut.Find(".grading-item input[maxlength]").Blur();
+
+        Assert.Equal("GradingErrorBandName", cut.Find(".grading-item .apm-error").TextContent.Trim());
+    }
+
+    [Fact]
+    public void ANewBand_ThatIsTypedIntoAndEmptiedAgain_NamesTheMissingName()
+    {
+        var cut = RenderEdit();
+        cut.Find(".grading-toggle").Click();
+        AddButton(cut, "GradingBandAddButton").Click();
+
+        var name = cut.Find(".grading-item input[maxlength]");
+        name.Input("Good");
+        Assert.Empty(cut.FindAll(".grading-item .apm-error"));
+        name.Input("");
+
+        Assert.Equal("GradingErrorBandName", cut.Find(".grading-item .apm-error").TextContent.Trim());
+    }
+
+    [Fact]
+    public void SavingWithANewBandWithoutAName_IsBlocked_ShowsTheError_AndThenValidatesLive()
+    {
+        var cut = RenderEdit();
+        cut.Find(".grading-toggle").Click();
+        AddButton(cut, "GradingBandAddButton").Click();
+
+        cut.Find(".modal-footer .btn-primary").Click();
+
+        Assert.Equal(0, _server.Count(UpdateRoute));
+        Assert.Equal("GradingErrorBandName", cut.Find(".grading-item .apm-error").TextContent.Trim());
+
+        cut.Find(".grading-item input[maxlength]").Input("Good");
+        cut.Find(".grading-item input[type=number]").Change("1");
+
+        Assert.DoesNotContain("GradingErrorBandName", cut.Markup);
+    }
+
+    [Fact]
+    public void ANewSemesterRange_AndASecondOne_ShowNoErrorBeforeTheUserTouchesThem()
+    {
+        var cut = RenderEdit();
+        cut.Find(".grading-toggle").Click();
+
+        AddButton(cut, "GradingWeightAddButton").Click();
+        AddButton(cut, "GradingWeightAddButton").Click();
+
+        Assert.Equal(2, cut.FindAll(".grading-item").Count);
+        Assert.Empty(cut.FindAll(".grading-item .apm-error"));
+    }
+
     [Fact]
     public async Task ACustomisedScheme_IsSentOnSave()
     {
