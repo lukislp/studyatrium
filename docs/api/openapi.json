@@ -7947,6 +7947,12 @@
           },
           "labelKey": {
             "type": "string"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

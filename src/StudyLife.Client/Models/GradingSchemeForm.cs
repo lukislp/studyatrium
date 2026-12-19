@@ -13,12 +13,16 @@ public sealed class WeightRow
     public decimal Weight { get; set; } = 1m;
 }
 
-/// <summary>A classification band, as a row of the form. <see cref="LabelKey"/> is what the user types as the band's
-/// name; it is normalised to the key format of the rules (lower case, spaces become "_") when the scheme is built.</summary>
+/// <summary>A classification band, as a row of the form. A preset band keeps its text key
+/// (<see cref="LabelKey"/>, shown through the text tables, not editable); a user band has a free-text
+/// <see cref="Label"/> that is shown exactly as typed (trimmed when the scheme is built).</summary>
 public sealed class BandRow
 {
     public decimal Threshold { get; set; }
     public string LabelKey { get; set; } = "";
+    public string Label { get; set; } = "";
+
+    public bool IsPreset => !string.IsNullOrEmpty(LabelKey);
 }
 
 /// <summary>
@@ -72,7 +76,7 @@ public sealed class GradingSchemeForm
             Weight = w.Weight,
         }));
         Bands.Clear();
-        Bands.AddRange(scheme.Bands.Select(b => new BandRow { Threshold = b.Threshold, LabelKey = b.LabelKey }));
+        Bands.AddRange(scheme.Bands.Select(b => new BandRow { Threshold = b.Threshold, LabelKey = b.LabelKey, Label = b.Label ?? "" }));
     }
 
     /// <summary>Changes the scale kind. Bands are tied to the values of the old scale, so they go with it.</summary>
@@ -114,7 +118,7 @@ public sealed class GradingSchemeForm
         RoundingMode == RoundingMode.None ? GradeRounding.None : new GradeRounding(RoundingMode, Decimals),
         PassRule,
         GradeAggregation.CreditWeightedBy(Weights.Select(w => new SemesterWeight(w.FirstSemester, w.LastSemester, w.Weight)).ToArray()),
-        Array.AsReadOnly(Bands.Select(b => new ClassificationBand(b.Threshold, NormalizeLabelKey(b.LabelKey))).ToArray()));
+        Array.AsReadOnly(Bands.Select(b => b.IsPreset ? new ClassificationBand(b.Threshold, b.LabelKey) : ClassificationBand.User(b.Threshold, (b.Label ?? "").Trim())).ToArray()));
 
     /// <summary>What <see cref="GradingSchemeRules"/> finds wrong with the scheme the form would send.</summary>
     public IReadOnlyList<GradingSchemeError> Validate() => GradingSchemeRules.Validate(ToScheme());
@@ -134,10 +138,6 @@ public sealed class GradingSchemeForm
 
     /// <summary>The scheme to put in a request: null when it is unchanged from what was loaded.</summary>
     public GradingScheme? ToSchemeIfChanged() => IsChanged ? ToScheme() : null;
-
-    /// <summary>The key format of a band name: trimmed, lower case, spaces as "_" (the rule allows a-z, 0-9, "_" and ".").</summary>
-    public static string NormalizeLabelKey(string? text) =>
-        string.Concat((text ?? "").Trim().ToLowerInvariant().Select(c => char.IsWhiteSpace(c) ? '_' : c));
 
     /// <summary>Field by field equality of two schemes (the records hold lists, so == compares references).</summary>
     public static bool Equivalent(GradingScheme a, GradingScheme b) =>

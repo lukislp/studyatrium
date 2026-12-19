@@ -58,7 +58,7 @@ public class GradingTextsTests : IDisposable
             own.Add(text!);
         }
         // Missing/unknown value, "none" with decimals and "pass/fail without 1" share the "not valid" text; every other code is distinct.
-        Assert.Equal(Enum.GetValues<GradingSchemeErrorCode>().Length - 3, own.Count);
+        Assert.Equal(Enum.GetValues<GradingSchemeErrorCode>().Length - 5, own.Count);
         Assert.Equal("GradingErrorInvalid", GradingTexts.ErrorText(t, GradingSchemeErrorCode.MissingValue));
         Assert.Equal("GradingErrorBandOrder", GradingTexts.ErrorText(t, GradingSchemeErrorCode.BandsNotStrictlyOrdered));
     }

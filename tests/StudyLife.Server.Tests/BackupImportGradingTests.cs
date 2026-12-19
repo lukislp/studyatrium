@@ -85,6 +85,25 @@ public class BackupImportGradingTests : IClassFixture<CustomWebApplicationFactor
     }
 
     [Fact]
+    public async Task AFreeTextBand_SurvivesExportAndImport_AsTyped()
+    {
+        var scheme = Uk() with
+        {
+            Bands = new[] { new ClassificationBand(70m, "uk.first"), ClassificationBand.User(60m, "Zweier: 2:1 – äöü"), ClassificationBand.User(50m, "Pass") },
+        };
+        var s = await CreateProgrammeAsync(scheme);
+
+        var export = await ExportAsync();
+        await ImportAsync(export);
+
+        var after = await ExportAsync();
+        var restored = after.StudyPrograms.Single(p => p.Name == s.Name).GradingScheme!;
+        Assert.Equal(GradingSchemeStore.Serialize(scheme), GradingSchemeStore.Serialize(restored));
+        Assert.Equal(new string?[] { null, "Zweier: 2:1 – äöü", "Pass" }, restored.Bands.Select(b => b.Label));
+        Assert.Empty(GradingSchemeRules.Validate(restored));
+    }
+
+    [Fact]
     public async Task ExportThenImport_RestoresSchemeOverridesGroupsAssessmentsAndTheComputedGrades()
     {
         var s = await CreateProgrammeAsync(Uk());

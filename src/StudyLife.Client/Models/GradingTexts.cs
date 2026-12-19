@@ -36,6 +36,10 @@ public static class GradingTexts
     public static string PresetName(GradingText t, string id) =>
         id == GradingPresets.GermanyId ? t.GradingPresetDe ?? id : id.ToUpperInvariant();
 
+    /// <summary>The text of a preset band's key. No band texts exist yet, so it is the key itself; a text table for
+    /// preset keys plugs in here (a user band is free text and never goes through this).</summary>
+    public static string BandKeyName(GradingText t, string key) => new ClassificationBand(0m, key).DisplayName();
+
     /// <summary>The message for a broken rule. Rules that only a hand-made request can break (an unknown value,
     /// rounding "none" with decimals) share the "not valid" text.</summary>
     public static string? ErrorText(GradingText t, GradingSchemeErrorCode code) => code switch
@@ -51,8 +55,8 @@ public static class GradingTexts
         GradingSchemeErrorCode.WeightsAllZero => t.GradingErrorWeightsAllZero,
         GradingSchemeErrorCode.BandOutsideScale => t.GradingErrorBandOutside,
         GradingSchemeErrorCode.BandsNotStrictlyOrdered => t.GradingErrorBandOrder,
-        GradingSchemeErrorCode.BandLabelKeyInvalid => t.GradingErrorBandName,
-        GradingSchemeErrorCode.BandLabelKeyDuplicate => t.GradingErrorBandDuplicate,
+        GradingSchemeErrorCode.BandLabelKeyInvalid or GradingSchemeErrorCode.BandLabelInvalid => t.GradingErrorBandName,
+        GradingSchemeErrorCode.BandLabelKeyDuplicate or GradingSchemeErrorCode.BandLabelDuplicate => t.GradingErrorBandDuplicate,
         _ => t.GradingErrorInvalid,
     };
 

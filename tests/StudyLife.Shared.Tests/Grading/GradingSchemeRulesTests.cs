@@ -212,6 +212,50 @@ public class GradingSchemeRulesTests
         AssertSingle(Pct(bands: [new ClassificationBand(70, "same"), new ClassificationBand(60, "same")]),
             GradingSchemeErrorCode.BandLabelKeyDuplicate, "bands[1].labelKey");
 
+    [Theory]
+    [InlineData("2:1")]
+    [InlineData("Mit Auszeichnung")]
+    [InlineData("Ünïcödé, 1. Klasse!")]
+    [InlineData("x")]
+    public void A_user_band_takes_free_text(string label) =>
+        Assert.Empty(GradingSchemeRules.Validate(Pct(bands: [ClassificationBand.User(70, label)])));
+
+    [Fact]
+    public void A_user_band_may_be_40_characters_but_not_41()
+    {
+        Assert.Empty(GradingSchemeRules.Validate(Pct(bands: [ClassificationBand.User(70, new string('a', 40))])));
+        AssertSingle(Pct(bands: [ClassificationBand.User(70, new string('a', 41))]), GradingSchemeErrorCode.BandLabelInvalid, "bands[0].label");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(" padded")]
+    [InlineData("padded ")]
+    [InlineData("line\nbreak")]
+    [InlineData("tab\there")]
+    public void A_user_band_name_must_be_trimmed_non_empty_and_free_of_control_characters(string label) =>
+        AssertSingle(Pct(bands: [ClassificationBand.User(70, label)]), GradingSchemeErrorCode.BandLabelInvalid, "bands[0].label");
+
+    [Fact]
+    public void A_user_band_carries_no_key() =>
+        AssertSingle(Pct(bands: [new ClassificationBand(70, "first", "Eins")]), GradingSchemeErrorCode.BandLabelInvalid, "bands[0].label");
+
+    [Fact]
+    public void User_band_names_must_be_unique_ignoring_case() =>
+        AssertSingle(Pct(bands: [ClassificationBand.User(70, "Gut"), ClassificationBand.User(60, "GUT")]),
+            GradingSchemeErrorCode.BandLabelDuplicate, "bands[1].label");
+
+    [Fact]
+    public void Preset_and_user_bands_can_be_mixed()
+    {
+        var band = ClassificationBand.User(60, "2:1");
+        Assert.Empty(GradingSchemeRules.Validate(Pct(bands: [new ClassificationBand(70, "uk.first"), band])));
+        Assert.Equal("2:1", band.DisplayName(_ => "translated"));
+        Assert.Equal("translated", new ClassificationBand(70, "uk.first").DisplayName(_ => "translated"));
+        Assert.Equal("uk.first", new ClassificationBand(70, "uk.first").DisplayName());
+    }
+
     [Fact]
     public void Several_problems_are_all_reported()
     {

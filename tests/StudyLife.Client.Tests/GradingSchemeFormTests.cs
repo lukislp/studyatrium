@@ -24,7 +24,7 @@ public class GradingSchemeFormTests
         { "percentage", Scheme(GradeScale.Percentage, 40m, GradeRounding.Truncate(0)) },
         { "percentage with bands and weights", Scheme(GradeScale.Percentage, 40m, weights:
             [new(1, 1, 0m), new(2, 3, 1m), new(4, 6, 2m)], bands:
-            [new(70m, "first"), new(60m, "upper_second"), new(50m, "lower_second")]) },
+            [new(70m, "first"), ClassificationBand.User(60m, "Upper 2:1"), new(50m, "lower_second")]) },
         { "points higher is better", Scheme(GradeScale.Points(0m, 15m, true), 5m, bands: [new(13m, "very_good")]) },
         { "points lower is better", Scheme(GradeScale.Points(1m, 6m, false), 4m, GradeRounding.HalfUp(2)) },
         { "pass fail", Scheme(GradeScale.PassFail, 1m, rule: PassRule.EveryAssessment) },
@@ -165,23 +165,36 @@ public class GradingSchemeFormTests
 
         form.AddBand(); // starts at the best value of the scale
         Assert.Equal(100m, form.Bands[0].Threshold);
-        form.Bands[0].LabelKey = "first";
+        form.Bands[0].Label = "first";
         form.AddBand();
         form.Bands[1].Threshold = 70m;
-        form.Bands[1].LabelKey = "second";
+        form.Bands[1].Label = "2:1";
         Assert.Empty(form.Validate());
     }
 
     [Fact]
-    public void ABandName_IsWrittenInTheKeyFormat()
+    public void AUserBandName_IsFreeText_TrimmedAndKeptAsTyped()
     {
-        Assert.Equal("first_class", GradingSchemeForm.NormalizeLabelKey("  First Class "));
-
         var form = GradingSchemeForm.FromScheme(Scheme(GradeScale.Percentage, 40m));
-        form.AddBand().LabelKey = "With Distinction";
+        form.AddBand().Label = "  Mit Auszeichnung – 2:1 äöü ";
 
-        Assert.Equal("with_distinction", form.ToScheme().Bands[0].LabelKey);
+        var band = form.ToScheme().Bands[0];
+
+        Assert.Equal("Mit Auszeichnung – 2:1 äöü", band.Label);
+        Assert.Equal("", band.LabelKey);
+        Assert.True(band.IsUserBand);
         Assert.Empty(form.Validate());
+    }
+
+    [Fact]
+    public void APresetBand_KeepsItsKey_AndSurvivesTheRoundTrip()
+    {
+        var scheme = Scheme(GradeScale.Percentage, 40m, bands: [new(70m, "uk.first"), ClassificationBand.User(60m, "2:1")]);
+        var form = GradingSchemeForm.FromScheme(scheme);
+
+        Assert.True(form.Bands[0].IsPreset);
+        Assert.False(form.Bands[1].IsPreset);
+        Assert.True(GradingSchemeForm.Equivalent(scheme, form.ToScheme()));
     }
 
     [Fact]
@@ -200,8 +213,8 @@ public class GradingSchemeFormTests
         Assert.Contains(form.Validate(), e => e.Code == GradingSchemeErrorCode.WeightNegative);
 
         form.Weights.Clear();
-        form.AddBand().LabelKey = "";
-        Assert.Contains(form.Validate(), e => e is { Code: GradingSchemeErrorCode.BandLabelKeyInvalid, Field: "bands[0].labelKey" });
+        form.AddBand().Label = "";
+        Assert.Contains(form.Validate(), e => e is { Code: GradingSchemeErrorCode.BandLabelInvalid, Field: "bands[0].label" });
     }
 
     [Fact]

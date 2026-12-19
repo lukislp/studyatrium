@@ -58,8 +58,28 @@ public sealed record GradeAggregation(AggregationKind Kind, IReadOnlyList<Semest
 /// A classification band (for example "First", "2:1", "Distinction"): reached when a grade is
 /// at least as good as <see cref="Threshold"/> in the scale's direction. <see cref="LabelKey"/>
 /// is a stable key for later translation, never display text (lower-case letters, digits, '_' and '.').
+/// A band is either a <b>preset band</b> (<see cref="Label"/> null, the key is localised through the
+/// text tables) or a <b>user band</b> (<see cref="Label"/> set: free text shown exactly as typed,
+/// <see cref="LabelKey"/> then empty). Stored JSON: <c>{"threshold":70,"labelKey":"first"}</c> reads as
+/// before; a user band is <c>{"threshold":70,"labelKey":"","label":"2:1"}</c>.
 /// </summary>
-public sealed record ClassificationBand(decimal Threshold, string LabelKey);
+public sealed record ClassificationBand(decimal Threshold, string LabelKey, string? Label = null)
+{
+    /// <summary>Longest free-text band name.</summary>
+    public const int MaxLabelLength = 40;
+
+    /// <summary>A user band with a free-text name.</summary>
+    public static ClassificationBand User(decimal threshold, string label) => new(threshold, "", label);
+
+    /// <summary>True for a band with a free-text name, false for a preset band with a text key.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsUserBand => Label is not null;
+
+    /// <summary>What to show: the free text of a user band as typed, otherwise the text of the key as
+    /// <paramref name="textForKey"/> gives it (null = no translation, the key itself).</summary>
+    public string DisplayName(Func<string, string?>? textForKey = null) =>
+        Label ?? textForKey?.Invoke(LabelKey) ?? LabelKey;
+}
 
 /// <summary>
 /// A grading scheme: pure, immutable, user-editable data describing how grades of one study

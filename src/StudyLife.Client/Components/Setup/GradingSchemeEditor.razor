@@ -186,14 +186,22 @@
                 {
                     var index = i;
                     var row = Form.Bands[i];
-                    var rowError = Message($"bands[{index}]", $"bands[{index}].threshold", $"bands[{index}].labelKey");
+                    var rowError = Message($"bands[{index}]", $"bands[{index}].threshold", $"bands[{index}].labelKey", $"bands[{index}].label");
                     var rowErrorId = $"{_id}-band-{index}-error";
                     <div class="grading-item" role="group" aria-label="@string.Format(T.GradingBandRowLabel ?? "{0}", index + 1)" @key="row">
                         <div class="grading-row">
                             <div class="field">
                                 <label for="@($"{_id}-band-{index}-name")">@T.GradingBandNameLabel</label>
-                                <input id="@($"{_id}-band-{index}-name")" class="input" maxlength="64" aria-invalid="@(rowError != null ? "true" : null)"
-                                       aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.LabelKey" @bind:event="oninput" @bind:after="Touched" />
+                                @if (row.IsPreset)
+                                {
+                                    @* A preset band keeps its text from the text tables; it is not free text. *@
+                                    <input id="@($"{_id}-band-{index}-name")" class="input" readonly value="@GradingTexts.BandKeyName(T, row.LabelKey)" />
+                                }
+                                else
+                                {
+                                    <input id="@($"{_id}-band-{index}-name")" class="input" maxlength="@ClassificationBand.MaxLabelLength" aria-invalid="@(rowError != null ? "true" : null)"
+                                           aria-describedby="@(rowError != null ? rowErrorId : null)" @bind="row.Label" @bind:event="oninput" @bind:after="Touched" />
+                                }
                             </div>
                             <div class="field">
                                 <label for="@($"{_id}-band-{index}-threshold")">@T.GradingBandThresholdLabel</label>
@@ -208,10 +216,6 @@
                             <FormMessage Id="@rowErrorId" Class="apm-error" Text="@rowError" />
                         }
                     </div>
-                }
-                @if (Form.Bands.Count > 0)
-                {
-                    <p class="apm-section-desc">@T.GradingBandNameHint</p>
                 }
                 <button type="button" class="btn-secondary grading-add" @ref="_addBand" @onclick="AddBand">+ @T.GradingBandAddButton</button>
             </fieldset>
