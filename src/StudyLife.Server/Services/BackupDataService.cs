@@ -50,7 +50,9 @@ public class BackupDataService(
 {
     /// <summary>The export format this server writes. 3 = course ids are only ever ids of the
     /// user's own programmes; 2 (and 0, the legacy v1 file) may still reference the former
-    /// built-in programme's ids 1-62, which the import maps onto a copy it creates.</summary>
+    /// built-in programme's ids 1-62, which the import maps onto a copy it creates. The grading
+    /// data (programme scheme, course overrides, assessment groups and assessments) are additive
+    /// optional members of format 3: a file without them reads as Germany / none.</summary>
     public const int CurrentFormatVersion = 3;
 
     public async Task TouchLastBackupDownloadAsync()
@@ -235,9 +237,8 @@ public class BackupDataService(
         await db.Notes.ExecuteDeleteAsync();
         await db.CourseGoals.ExecuteDeleteAsync();
         await db.CourseResources.ExecuteDeleteAsync();
-        // Assessments are not part of the backup format yet: the courses they belong to are replaced
-        // below with new ids, so the rows could only be orphans (or, worse, attach to a course that
-        // later reuses an id). They go with the rest.
+        // The assessments and their groups belong to the courses replaced below (new ids), so the
+        // file's own are restored further down and none of the old rows may survive as orphans.
         await db.Assessments.ExecuteDeleteAsync();
         await db.AssessmentGroups.ExecuteDeleteAsync();
         await db.SessionTemplates.ExecuteDeleteAsync();
@@ -491,6 +492,16 @@ public class BackupDataService(
         await InsertInBatchesAsync(resourceRows, e => e);
         imported["courseResources"] = resourceRows.Count;
 
+        // ── Assessment groups and assessments ────────────────────────────────────────────────
+        // Not from files before grading schemes (the lists are then empty).
+        var effectiveScales = new Dictionary<int, GradeScale>(); // new public course id -> effective scale
+        foreach (var (_, course) in customCourseRows)
+        {
+            var programmeJson = programRows.First(p => p.Entity.Id == course.StudyProgramId).Entity.GradingSchemeJson;
+            effectiveScales[offset + course.Id] = GradingSchemeStore.Effective(programmeJson, course.GradingOverrideJson).Scale;
+        }
+        await ImportAssessmentsAsync(import, RemapCourseId, effectiveScales, imported, Drop);
+
         // ── Settings (singleton row) ─────────────────────────────────────────────────────────
         var selectedCourseIds = new List<int>();
         foreach (var oldId in import.Settings.SelectedCourseIds)
@@ -576,6 +587,83 @@ public class BackupDataService(
 
         return ServiceResult<BackupImportResponseDto>.Success(
             new BackupImportResponseDto { Imported = imported, Dropped = dropped });
+    }
+
+    /// <summary>
+    /// Restores the assessment groups and assessments of the file onto the courses the import just
+    /// created, through the same <see cref="AssessmentRules"/> the API applies (the score is checked
+    /// against the course's effective scale, <paramref name="effectiveScales"/>). A file is foreign
+    /// input and, like every other table here, is handled tolerantly instead of failing the whole
+    /// import, with every loss counted in <c>dropped</c>: a group or assessment of an unknown
+    /// course, one that breaks the rules (name, weight, score) or exceeds the per-course limit is
+    /// dropped as a row (an assessment whose group was dropped keeps its score and weight, linked to
+    /// nothing, like a note whose session is gone); a group reference that does not resolve to a
+    /// group of the same course is cleared. Ids are new: a group's references are remapped through
+    /// the ids the groups just received.
+    /// </summary>
+    private async Task ImportAssessmentsAsync(BackupExportDto import, Func<int, int?> remapCourseId,
+        IReadOnlyDictionary<int, GradeScale> effectiveScales, Dictionary<string, int> imported, Action<string> drop)
+    {
+        var groupRows = new List<(int OldId, int OldCourseId, AssessmentGroupEntity Entity)>();
+        var groupsPerCourse = new Dictionary<int, int>();
+        foreach (var dto in import.AssessmentGroups)
+        {
+            var newCourseId = remapCourseId(dto.CourseId);
+            if (newCourseId is null || AssessmentRules.ValidateGroup(dto.Name, dto.Weight).Count > 0
+                || groupsPerCourse.GetValueOrDefault(newCourseId.Value) >= AssessmentRules.MaxGroupsPerCourse)
+            {
+                drop("assessmentGroups");
+                continue;
+            }
+            groupsPerCourse[newCourseId.Value] = groupsPerCourse.GetValueOrDefault(newCourseId.Value) + 1;
+            groupRows.Add((dto.Id, dto.CourseId, new AssessmentGroupEntity
+            {
+                CourseId = newCourseId.Value,
+                Name = AssessmentRules.NormalizeName(dto.Name),
+                Weight = dto.Weight,
+                SortOrder = dto.SortOrder,
+                CreatedAt = dto.CreatedAt,
+                UpdatedAt = dto.UpdatedAt,
+            }));
+        }
+        var groupIdMap = new Dictionary<int, (int OldCourseId, int NewId)>();
+        await InsertInBatchesAsync(groupRows, r => r.Entity, r => groupIdMap[r.OldId] = (r.OldCourseId, r.Entity.Id));
+        imported["assessmentGroups"] = groupRows.Count;
+
+        var assessmentRows = new List<AssessmentEntity>();
+        var assessmentsPerCourse = new Dictionary<int, int>();
+        foreach (var dto in import.Assessments)
+        {
+            var newCourseId = remapCourseId(dto.CourseId);
+            if (newCourseId is null || !effectiveScales.TryGetValue(newCourseId.Value, out var scale)
+                || AssessmentRules.ValidateAssessment(dto.Name, dto.Weight, dto.Score, scale).Count > 0
+                || assessmentsPerCourse.GetValueOrDefault(newCourseId.Value) >= AssessmentRules.MaxAssessmentsPerCourse)
+            {
+                drop("assessments");
+                continue;
+            }
+            int? newGroupId = null;
+            if (dto.GroupId is int oldGroupId)
+            {
+                if (groupIdMap.TryGetValue(oldGroupId, out var group) && group.OldCourseId == dto.CourseId) newGroupId = group.NewId;
+                else drop("assessmentGroupRefs"); // assessment kept, just no longer in a group
+            }
+            assessmentsPerCourse[newCourseId.Value] = assessmentsPerCourse.GetValueOrDefault(newCourseId.Value) + 1;
+            assessmentRows.Add(new AssessmentEntity
+            {
+                CourseId = newCourseId.Value,
+                GroupId = newGroupId,
+                Name = AssessmentRules.NormalizeName(dto.Name),
+                Weight = dto.Weight,
+                Score = dto.Score,
+                DueDate = dto.DueDate?.Date,
+                SortOrder = dto.SortOrder,
+                CreatedAt = dto.CreatedAt,
+                UpdatedAt = dto.UpdatedAt,
+            });
+        }
+        await InsertInBatchesAsync(assessmentRows, e => e);
+        imported["assessments"] = assessmentRows.Count;
     }
 
     /// <summary>

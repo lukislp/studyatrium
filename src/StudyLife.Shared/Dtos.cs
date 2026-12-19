@@ -2023,6 +2023,12 @@ public class BackupExportDto
     public List<CourseGroupExportDto> CourseGroups { get; set; } = new();
     public List<CustomCourseExportDto> CustomCourses { get; set; } = new();
     public List<SessionTemplateDto> SessionTemplates { get; set; } = new();
+    /// <summary>Assessment groups of the courses. Their <c>CourseId</c> is the public course id of
+    /// the file; absent in files written before grading schemes (= none).</summary>
+    public List<AssessmentGroupDto> AssessmentGroups { get; set; } = new();
+    /// <summary>Assessments (with their scores) of the courses; <c>GroupId</c> refers to an entry of
+    /// <see cref="AssessmentGroups"/> of the same course. Absent in older files (= none).</summary>
+    public List<AssessmentDto> Assessments { get; set; } = new();
 }
 
 /// <summary>

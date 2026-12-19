@@ -7675,7 +7675,9 @@
           "studyPrograms",
           "courseGroups",
           "customCourses",
-          "sessionTemplates"
+          "sessionTemplates",
+          "assessmentGroups",
+          "assessments"
         ],
         "type": "object",
         "properties": {
@@ -7743,6 +7745,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SessionTemplateDto"
+            }
+          },
+          "assessmentGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentGroupDto"
+            }
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentDto"
             }
           }
         }
