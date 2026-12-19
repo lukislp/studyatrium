@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Kura nedēļas diena dod visvairāk mācību stundu",
     "AriaCloseDetails":  "Aizvērt detalizētu informāciju",
   "GoalWeekMet": "mērķis sasniegts",
-  "GoalWeekMissed": "mērķis nav sasniegts"
+  "GoalWeekMissed": "mērķis nav sasniegts",
+  "GradeChartsProvisionalNote": "Kursi ar nepabeigtu rezultātu netiek rādīti: {0}",
+  "AvgGradeGermanFormat": "Vācijas atzīme: {0}"
 }

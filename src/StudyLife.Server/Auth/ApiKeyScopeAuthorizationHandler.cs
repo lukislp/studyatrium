@@ -56,7 +56,7 @@ public sealed class ApiKeyScopeAuthorizationHandler(
             : slot is not null && ApiKeyScopes.BySlot.TryGetValue(slot, out var bySlot) ? bySlot : null;
 
         var allowed = descriptor is not null && allowedEndpoints is not null
-            && allowedEndpoints.Contains(new ApiKeyScopes.Endpoint(descriptor.ControllerName, descriptor.ActionName));
+            && ApiKeyScopes.Permits(allowedEndpoints, new ApiKeyScopes.Endpoint(descriptor.ControllerName, descriptor.ActionName));
 
         if (allowed)
         {

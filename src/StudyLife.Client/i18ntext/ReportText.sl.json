@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Rok čez {0} dan|two=Rok čez {0} dneva|other=Rok čez {0} dni",
   "NoCourses": "Še ni zabeleženih zaključenih učnih sej.",
   "FooterNote": "Samodejno ustvaril StudyAtrium.",
-  "ReportButton": "📄 Izvozi študijsko poročilo"
+  "ReportButton": "📄 Izvozi študijsko poročilo",
+  "AverageGradeGermanLabel": "Povprečna ocena (kot nemška ocena)"
 }

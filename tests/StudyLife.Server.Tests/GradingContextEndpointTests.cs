@@ -123,7 +123,7 @@ public class GradingContextEndpointTests : IClassFixture<CustomWebApplicationFac
     }
 
     [Fact]
-    public async Task AnApiKey_IsNotEnough_SessionsOnly()
+    public async Task AnApiKeyWithoutTheAssessmentsScope_IsForbidden_AndAnonymousIsUnauthorized()
     {
         var (programId, _) = await CreateProgrammeAsync(null);
         var generated = await _client.PostAsync("/api/settings/ha-api-key/generate", null);
@@ -131,7 +131,8 @@ public class GradingContextEndpointTests : IClassFixture<CustomWebApplicationFac
         using var keyClient = ApiKeyTestHelpers.CreateClientWithKey(_factory, key);
         using var anonymous = ApiKeyTestHelpers.CreateClientWithKey(_factory, null);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await keyClient.GetAsync($"/api/studyprograms/{programId}/grading-context")).StatusCode);
+        // The scope Assessments.GetAll opens it (AssessmentsReadScopeTests); the ha slot does not have it.
+        Assert.Equal(HttpStatusCode.Forbidden, (await keyClient.GetAsync($"/api/studyprograms/{programId}/grading-context")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/api/studyprograms/{programId}/grading-context")).StatusCode);
 
         await _client.PostAsync("/api/settings/ha-api-key/revoke", null);

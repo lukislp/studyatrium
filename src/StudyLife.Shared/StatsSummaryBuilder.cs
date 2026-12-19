@@ -206,11 +206,12 @@ public static class StatsSummaryBuilder
         var creditableIds = creditableCourses.Select(c => c.Id).ToHashSet();
         var creditedGoals = goals.Where(g => creditableIds.Contains(g.CourseId)).ToList();
         result.GradeHistory = BuildGradeHistory(creditedGoals, creditableCourses, input.Grading);
-        result.GradeTimeline = BuildGradeTimeline(creditedGoals, creditableCourses);
-        result.HoursGradeScatter = BuildHoursGradeScatter(creditedGoals, creditableCourses, raw);
+        result.GradeTimeline = BuildGradeTimeline(creditedGoals, creditableCourses, grades);
+        result.HoursGradeScatter = BuildHoursGradeScatter(creditedGoals, creditableCourses, raw, grades);
+        result.GradeChartsProvisionalCount = creditableCourses.Count(c => grades.IsProvisional(c.Id));
         result.HoursEctsScatter = BuildHoursEctsScatter(
             creditableCourses, raw.Where(r => creditableIds.Contains(r.Course.Id)).ToList(), settings);
-        result.GradeDistribution = BuildGradeDistribution(creditedGoals, creditableCourses);
+        result.GradeDistribution = BuildGradeDistribution(creditableCourses, grades);
 
         // Programme-aware: quotas of the ACTIVE programme (built-in: static, otherwise via fetch).
         result.EctsTotal = CourseCatalog.CalcTotalEcts(allCourses, input.GroupQuotas);
@@ -360,31 +361,19 @@ public static class StatsSummaryBuilder
 
     // ── Grades ────────────────────────────────────────────────────────────────
 
-    private static List<StatsGradeBucketDto> BuildGradeDistribution(List<CourseGoalDto> goals, List<CourseDto> allCourses)
+    private static List<StatsGradeBucketDto> BuildGradeDistribution(List<CourseDto> allCourses, ProgrammeGrades grades)
     {
-        // Half-grade bands of the German scale (1.0 = best grade), "> 4.0" = failed.
-        // Same catalog join as the grade history (BuildGradeHistory): a graded course with no
-        // catalog entry has to be treated identically by both cards, otherwise the distribution
-        // counted a grade the semester chart right next to it silently dropped.
-        var catalogIds = allCourses.Select(c => c.Id).ToHashSet();
-        var buckets = new (string Label, decimal UpTo)[]
-        {
-            ("1,0–1,5", 1.5m), ("1,6–2,0", 2.0m), ("2,1–2,5", 2.5m),
-            ("2,6–3,0", 3.0m), ("3,1–3,5", 3.5m), ("3,6–4,0", 4.0m), ("> 4,0", decimal.MaxValue),
-        };
-        var counts = new int[buckets.Length];
-        foreach (var g in goals)
-        {
-            if (!g.Grade.HasValue || !catalogIds.Contains(g.CourseId)) continue;
-            for (var i = 0; i < buckets.Length; i++)
-            {
-                if (g.Grade.Value <= buckets[i].UpTo) { counts[i]++; break; }
-            }
-        }
-        var max = Math.Max(1, counts.Max());
-        return buckets
-            .Select((b, i) => new StatsGradeBucketDto { Label = b.Label, Count = counts[i], Percent = counts[i] / (double)max * 100 })
-            .ToList();
+        // The effective course grades (manual, or derived from complete assessments) in the
+        // programme's own scale, bucketed by its bands or its scale (GradeChartMath.Distribution;
+        // the German scale keeps its half-grade buckets). Same catalog join as the grade history
+        // (BuildGradeHistory): a graded course with no catalog entry has to be treated identically
+        // by both cards, so this walks the catalog, not the goals. A provisional grade is left out,
+        // like in the average.
+        var plotted = allCourses
+            .Select(c => grades.ChartGrade(c.Id))
+            .Where(g => g.HasValue)
+            .Select(g => g!.Value);
+        return GradeChartMath.Distribution(grades.Scheme, plotted);
     }
 
     private static List<StatsSemesterGradeDto> BuildGradeHistory(
@@ -417,22 +406,28 @@ public static class StatsSummaryBuilder
         return result;
     }
 
-    private static List<StatsGradeTimelinePointDto> BuildGradeTimeline(List<CourseGoalDto> goals, List<CourseDto> allCourses) =>
+    private static List<StatsGradeTimelinePointDto> BuildGradeTimeline(
+        List<CourseGoalDto> goals, List<CourseDto> allCourses, ProgrammeGrades grades) =>
         // Individual grades in chronological order by actual completion date - deliberately
         // WITHOUT BuildGradeHistory's semester grouping (average per catalog semester there) and
         // without requiring a catalog entry: a grade here only needs a CompletedAt, no assignable
-        // semester.
+        // semester. The grade is the course's effective grade in the programme's scale (a final
+        // grade, or one derived from complete assessments); a provisional one is not plotted.
         goals
-            .Where(g => g.Grade.HasValue && g.CompletedAt.HasValue)
+            .Where(g => g.CompletedAt.HasValue && grades.ChartGrade(g.CourseId).HasValue)
             .OrderBy(g => g.CompletedAt!.Value)
-            .Select(g => new StatsGradeTimelinePointDto
+            .Select(g =>
             {
-                Date = g.CompletedAt!.Value,
-                CourseName = g.CourseName,
-                Color = allCourses.FirstOrDefault(c => c.Id == g.CourseId)?.Color ?? "#888888",
-                Grade = g.Grade!.Value,
-                // Inverted scale like BuildGradeHistory: better grades yield taller columns.
-                BarPercent = Math.Clamp((5.0 - (double)g.Grade!.Value) / 4.0 * 100, 0, 100),
+                var grade = grades.ChartGrade(g.CourseId)!.Value;
+                return new StatsGradeTimelinePointDto
+                {
+                    Date = g.CompletedAt!.Value,
+                    CourseName = g.CourseName,
+                    Color = allCourses.FirstOrDefault(c => c.Id == g.CourseId)?.Color ?? "#888888",
+                    Grade = grade,
+                    // Better grades yield taller columns, in either direction of the scale.
+                    BarPercent = GradeChartMath.BarPercent(grades.Scheme.Scale, grade),
+                };
             })
             .ToList();
 
@@ -443,22 +438,27 @@ public static class StatsSummaryBuilder
     private readonly record struct HoursGradePoint(CourseDto Course, decimal Grade, double Hours);
 
     private static StatsHoursGradeScatterDto BuildHoursGradeScatter(
-        List<CourseGoalDto> goals, List<CourseDto> allCourses, List<StudyMetrics.CourseHoursResult> perCourseHours)
+        List<CourseGoalDto> goals, List<CourseDto> allCourses, List<StudyMetrics.CourseHoursResult> perCourseHours,
+        ProgrammeGrades grades)
     {
         // "Does more studying pay off?": hours per course (same source as the course rows, the
-        // `raw` aggregate from the session list) against the grade achieved. Graded courses
-        // without logged hours deliberately appear at x=0 instead of disappearing.
-        var points = goals
-            .Where(g => g.Grade.HasValue)
-            .Select(g => (Grade: g.Grade!.Value, Course: allCourses.FirstOrDefault(c => c.Id == g.CourseId)))
-            .Where(x => x.Course != null)
-            .Select(x => new HoursGradePoint(x.Course!, x.Grade, perCourseHours.FirstOrDefault(r => r.Course.Id == x.Course!.Id).Hours))
+        // `raw` aggregate from the session list) against the grade achieved: the effective grade
+        // in the programme's scale (a provisional one is not plotted). Graded courses without
+        // logged hours deliberately appear at x=0 instead of disappearing. Order: the courses of
+        // the goals first (as the goals come), then courses graded through assessments only.
+        var courseIds = goals.Select(g => g.CourseId).Concat(allCourses.Select(c => c.Id)).Distinct();
+        var points = courseIds
+            .Select(id => (Grade: grades.ChartGrade(id), Course: allCourses.FirstOrDefault(c => c.Id == id)))
+            .Where(x => x.Grade.HasValue && x.Course != null)
+            .Select(x => new HoursGradePoint(x.Course!, x.Grade!.Value, perCourseHours.FirstOrDefault(r => r.Course.Id == x.Course!.Id).Hours))
             .ToList();
 
         var maxHours = Math.Max(1.0, points.Count == 0 ? 0 : Math.Ceiling(points.Max(p => p.Hours)));
 
-        // 5% margin on both axes, so edge points (x=0, grade 1.0/5.0) aren't clipped at the card
-        // border. Y inverted like the grade history: (5.0 − grade) / 4.0, better grades sit higher.
+        // 5% margin on both axes, so edge points (x=0, best/worst grade) aren't clipped at the card
+        // border. Y by the programme's scale (GradeChartMath): the best grade sits on top, for the
+        // German scale (1.0 top, 5.0 bottom) as for a higher-is-better one.
+        var scale = grades.Scheme.Scale;
         return new StatsHoursGradeScatterDto
         {
             MaxHoursLabel = $"{(int)maxHours}h",
@@ -471,7 +471,7 @@ public static class StatsSummaryBuilder
                     Hours = p.Hours,
                     Grade = p.Grade,
                     XPercent = 5 + Math.Clamp(p.Hours / maxHours, 0, 1) * 90,
-                    YPercent = 5 + Math.Clamp((5.0 - (double)p.Grade) / 4.0, 0, 1) * 90,
+                    YPercent = GradeChartMath.MarginPercent(scale, p.Grade),
                 })
                 .ToList(),
         };

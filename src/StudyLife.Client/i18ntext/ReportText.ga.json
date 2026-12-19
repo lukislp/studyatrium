@@ -28,5 +28,6 @@
   "StatusDueFormat": "Dlite i gceann {0} lá",
   "NoCourses": "Níl aon seisiún staidéir críochnaithe taifeadta go fóill.",
   "FooterNote": "Ginte go huathoibríoch ag StudyAtrium.",
-  "ReportButton": "📄 Easpórtáil tuarascáil staidéir"
+  "ReportButton": "📄 Easpórtáil tuarascáil staidéir",
+  "AverageGradeGermanLabel": "Meán-ghrád (mar ghrád Gearmánach)"
 }

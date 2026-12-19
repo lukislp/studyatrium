@@ -33,6 +33,7 @@ public static class MarketplaceScopeLabels
         ["Courses.GetAll"] = "Read the course catalog",
         ["StudyPrograms.GetAll"] = "Read study programmes",
         ["StudyPrograms.Get"] = "Read a study programme's detail",
+        ["Assessments.GetAll"] = "Read course assessments and grading scheme",
         ["Metrics.GetSummary"] = "Read metrics summary",
         ["Metrics.GetAchievements"] = "Read achievements",
         ["Settings.GetReminders"] = "Read your session reminder times",

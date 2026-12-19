@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Ποια ημέρα της εβδομάδας φέρνει τις περισσότερες ώρες μελέτης",
     "AriaCloseDetails":  "Κλείσιμο λεπτομερειών",
   "GoalWeekMet": "στόχος επιτεύχθηκε",
-  "GoalWeekMissed": "στόχος δεν επιτεύχθηκε"
+  "GoalWeekMissed": "στόχος δεν επιτεύχθηκε",
+  "GradeChartsProvisionalNote": "Τα μαθήματα με ημιτελές αποτέλεσμα δεν εμφανίζονται: {0}",
+  "AvgGradeGermanFormat": "Γερμανικός βαθμός: {0}"
 }

@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Kateri dan v tednu prinese največ ur učenja",
     "AriaCloseDetails":  "Zapri podrobnosti",
   "GoalWeekMet": "cilj dosežen",
-  "GoalWeekMissed": "cilj zgrešen"
+  "GoalWeekMissed": "cilj zgrešen",
+  "GradeChartsProvisionalNote": "Predmeti z nedokončanim rezultatom niso prikazani: {0}",
+  "AvgGradeGermanFormat": "Nemška ocena: {0}"
 }

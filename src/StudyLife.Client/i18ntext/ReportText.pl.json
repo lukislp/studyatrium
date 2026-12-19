@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Termin za {0} dzień|other=Termin za {0} dni",
   "NoCourses": "Nie zarejestrowano jeszcze żadnych ukończonych sesji nauki.",
   "FooterNote": "Wygenerowano automatycznie przez StudyAtrium.",
-  "ReportButton": "📄 Eksportuj raport z nauki"
+  "ReportButton": "📄 Eksportuj raport z nauki",
+  "AverageGradeGermanLabel": "Średnia ocen (jako ocena niemiecka)"
 }

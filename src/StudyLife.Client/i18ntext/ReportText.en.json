@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Due in {0} day|other=Due in {0} days",
   "NoCourses": "No completed study sessions recorded yet.",
   "FooterNote": "Generated automatically by StudyAtrium.",
-  "ReportButton": "📄 Export study report"
+  "ReportButton": "📄 Export study report",
+  "AverageGradeGermanLabel": "Average grade (as German grade)"
 }

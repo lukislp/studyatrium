@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Liema jum tal-ġimgħa jġib l-aktar sigħat ta' studju",
     "AriaCloseDetails":  "Agħlaq id-dettalji",
   "GoalWeekMet": "għan miksub",
-  "GoalWeekMissed": "għan mhux miksub"
+  "GoalWeekMissed": "għan mhux miksub",
+  "GradeChartsProvisionalNote": "Il-korsijiet b'riżultat mhux komplut ma jintwerewx: {0}",
+  "AvgGradeGermanFormat": "Grad Ġermaniż: {0}"
 }

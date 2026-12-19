@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Deadline om {0} dag|other=Deadline om {0} dagar",
   "NoCourses": "Inga avklarade studiepass registrerade än.",
   "FooterNote": "Genererad automatiskt av StudyAtrium.",
-  "ReportButton": "📄 Exportera studierapport"
+  "ReportButton": "📄 Exportera studierapport",
+  "AverageGradeGermanLabel": "Medelbetyg (som tyskt betyg)"
 }

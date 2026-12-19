@@ -241,7 +241,7 @@ https://github.com/user-attachments/assets/bf74e506-8362-4a4b-8779-dfb731015ce5
 
 ### Evaluation
 - Hours studied and sessions per course
-- ECTS-weighted grade average
+- ECTS-weighted grade average in the programme's own grading scale (percentage, points, German grade), with the German grade as the secondary figure when it is another scale; the grade distribution (by classification band), the grade timeline and the hours-vs-grade scatter are drawn in that scale
 - Study progress (achieved / total ECTS)
 - Study heatmap: year view of daily study intensity (GitHub-style)
 - Course time distribution as a donut chart
@@ -568,6 +568,7 @@ Beyond the first-party integrations above, StudyAtrium has a generic, data-drive
 - Granted scopes are snapshotted onto the issued key at the moment the user consents (`ClientApiKeyEntity.GrantedScopes`), never re-read live from the add-on's registration - a developer widening their add-on's requested scopes later never silently escalates access for users who already installed it; the consent page also echoes the scope list it rendered, and the server rejects the connect if the registration changed in between.
 - The one publicly grantable write scope that no fixed slot has is `TimerState.Save` ("Start, pause and stop the live timer"): it lets an add-on drive the timer where the user actually is - editor, chat, voice - and is safe to grant because the worst case is a session the user ends with one click.
 - `Settings.GetReminders` ("Read your session reminder times") is the narrow, read-only way for a reminder add-on to honour the user's own lead times: `GET /api/settings/reminders` returns just `sessionReminderMinutes` (e.g. `"60,15"`) and `sessionRemindersEnabled`. The full `Settings.Get` stays out of `PubliclyGrantable` because it exposes every setting.
+- `Assessments.GetAll` ("Read course assessments and grading scheme") is the read-only way to get at the parts a course grade is built from: `GET /api/courses/{courseId}/assessments` (groups and assessments with their scores) and, covered by the same scope, `GET /api/studyprograms/{id}/grading-context` (the programme's grading scheme with scale, pass mark, bands and per-course overrides). Add-ons only read: creating, editing and deleting assessments stays in the app (those endpoints are session-only, even for a key with the scope). The grade fields the other read scopes carry (`gradeScale`, `averageGradeNative`, `effectiveGrade`, `gradeSource`, `isProvisional`, `gradedShare`) are described in `docs/ARCHITECTURE.md` under "Add-on read access".
 
 ## Command-Line Interface
 

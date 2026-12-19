@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Koji dan u tjednu donosi najviše sati učenja",
     "AriaCloseDetails":  "Zatvori pojedinosti",
   "GoalWeekMet": "cilj postignut",
-  "GoalWeekMissed": "cilj nije postignut"
+  "GoalWeekMissed": "cilj nije postignut",
+  "GradeChartsProvisionalNote": "Kolegiji s nedovršenim rezultatom nisu prikazani: {0}",
+  "AvgGradeGermanFormat": "Njemačka ocjena: {0}"
 }

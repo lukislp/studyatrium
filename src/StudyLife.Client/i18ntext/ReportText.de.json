@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Ziel in {0} Tag|other=Ziel in {0} Tagen",
   "NoCourses": "Noch keine abgeschlossenen Lernsessions erfasst.",
   "FooterNote": "Automatisch erstellt von StudyAtrium.",
-  "ReportButton": "📄 Studienbericht exportieren"
+  "ReportButton": "📄 Studienbericht exportieren",
+  "AverageGradeGermanLabel": "Durchschnittsnote (als deutsche Note)"
 }

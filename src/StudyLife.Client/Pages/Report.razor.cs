@@ -7,6 +7,7 @@ using StudyLife.Client.Components.Stats;
 using StudyLife.Client.Models;
 using StudyLife.Client.Services;
 using StudyLife.Shared;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Client.Pages;
 
@@ -35,6 +36,7 @@ public partial class Report
     private string _totalHoursLabel = "0h 0m";
     private int _totalSessions;
     private string? _averageGradeLabel;
+    private string? _averageGradeNativeLabel;
     private int _ectsEarned;
     private int _ectsTotal;
     private double _ectsPercent;
@@ -176,6 +178,10 @@ public partial class Report
         _totalSessions = summary.TotalSessions;
         _totalHoursLabel = summary.TotalHoursLabel;
         _averageGradeLabel = summary.AverageGradeLabel;
+        // A programme on another scale: its own average first, the German grade as the secondary row.
+        _averageGradeNativeLabel = summary.AverageGradeNative is { } native && summary.GradeScale.Kind != GradeScaleKind.GermanGrade
+            ? ChartGradeFormat.Average(native, summary.GradeScale)
+            : null;
         _ectsEarned = summary.EctsEarned;
         _ectsTotal = summary.EctsTotal;
         _ectsPercent = summary.EctsPercent;

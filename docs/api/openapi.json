@@ -13046,6 +13046,7 @@
           "forecast",
           "monthComparison",
           "gradeDistribution",
+          "gradeChartsProvisionalCount",
           "gradeHistory",
           "gradeTimeline",
           "hoursGradeScatter",
@@ -13133,6 +13134,14 @@
             "items": {
               "$ref": "#/components/schemas/StatsGradeBucketDto"
             }
+          },
+          "gradeChartsProvisionalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "gradeHistory": {
             "type": "array",
@@ -13784,6 +13793,18 @@
               "string"
             ],
             "format": "double"
+          },
+          "bandLabelKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bandLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

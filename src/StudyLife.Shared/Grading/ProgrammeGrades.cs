@@ -30,6 +30,38 @@ public sealed record ProgrammeGrades(
     public int CountedCourses => Result.Courses.Count(e => e.Exclusion == AverageExclusion.None);
 
     /// <summary>
+    /// The grade of a course as the grade charts plot it: in the programme's own scale (a course on
+    /// another scale is converted like in the average), the final grade or the grade of complete
+    /// assessments. Null when the course has no grade, an unfinished one (see
+    /// <see cref="IsProvisional"/>: provisional grades are not plotted, the same rule that keeps them
+    /// out of the average), an archived course, or one that cannot be put on this scale (pass/fail).
+    /// Only the course's period weight does not matter here: a course outside the semester weights
+    /// is still plotted.
+    /// </summary>
+    public decimal? ChartGrade(int courseId) => _chartGrades.TryGetValue(courseId, out var grade) ? grade : null;
+
+    /// <summary>True when the course has a grade derived from unfinished assessments: not counted in the average and not plotted.</summary>
+    public bool IsProvisional(int courseId) => _provisional.Contains(courseId);
+
+    private IReadOnlyDictionary<int, decimal> _chartGrades = new Dictionary<int, decimal>();
+    private IReadOnlySet<int> _provisional = new HashSet<int>();
+
+    private ProgrammeGrades WithChartIndex()
+    {
+        var chart = new Dictionary<int, decimal>();
+        var provisional = new HashSet<int>();
+        foreach (var entry in Result.Courses)
+        {
+            var id = entry.Course.CourseId;
+            if (entry.Exclusion == AverageExclusion.Provisional) provisional.Add(id);
+            else if (entry.GradeInProgrammeScale is { } grade && entry.Exclusion != AverageExclusion.Archived) chart.TryAdd(id, grade);
+        }
+        _chartGrades = chart;
+        _provisional = provisional;
+        return this;
+    }
+
+    /// <summary>
     /// The averages of the courses of this input. Every goal with a grade becomes one input (as
     /// before, also several goals of one course and a goal whose course is not in the list, which
     /// counts with <see cref="CourseGradeInput.OrphanEcts"/> credits); a course without a graded
@@ -73,7 +105,7 @@ public sealed record ProgrammeGrades(
         {
             if (courseById.ContainsKey(entry.Course.CourseId)) byCourse.TryAdd(entry.Course.CourseId, entry.Course);
         }
-        return new ProgrammeGrades(ctx.Scheme, result, byCourse);
+        return new ProgrammeGrades(ctx.Scheme, result, byCourse).WithChartIndex();
     }
 
     private static CourseGradeInput ToInput(CourseDto course, decimal? finalGrade, GradingContext ctx, bool attachData)

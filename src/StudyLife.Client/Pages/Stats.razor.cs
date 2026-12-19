@@ -15,6 +15,8 @@ public partial class Stats
     private string _totalHoursLabel = "0h";
     private int _totalSessions;
     private string _averageGradeLabel = "–";
+    // The average in the programme's own scale, null for the German scale (the tile then shows the German grade alone).
+    private string? _averageGradeNativeLabel;
     private int _ectsEarned;
     private int _ectsTotal;
     private double _ectsPercent;

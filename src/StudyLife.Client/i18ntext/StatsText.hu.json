@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Melyik nap hozza a legtöbb tanulási órát",
     "AriaCloseDetails":  "Részletek bezárása",
   "GoalWeekMet": "cél teljesítve",
-  "GoalWeekMissed": "cél nem teljesült"
+  "GoalWeekMissed": "cél nem teljesült",
+  "GradeChartsProvisionalNote": "A befejezetlen eredményű kurzusok nem jelennek meg: {0}",
+  "AvgGradeGermanFormat": "Német jegy: {0}"
 }

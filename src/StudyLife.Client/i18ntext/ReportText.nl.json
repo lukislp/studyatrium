@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Over {0} dag|other=Over {0} dagen",
   "NoCourses": "Nog geen afgeronde studiesessies geregistreerd.",
   "FooterNote": "Automatisch gegenereerd door StudyAtrium.",
-  "ReportButton": "📄 Studierapport exporteren"
+  "ReportButton": "📄 Studierapport exporteren",
+  "AverageGradeGermanLabel": "Gemiddeld cijfer (als Duits cijfer)"
 }

@@ -107,5 +107,7 @@
   "WeekdayRankingSubtitle": "哪一天的学习时长最多",
   "AriaCloseDetails": "关闭详情",
   "GoalWeekMet": "目标已达成",
-  "GoalWeekMissed": "目标未达成"
+  "GoalWeekMissed": "目标未达成",
+  "GradeChartsProvisionalNote": "结果尚未完成的课程不会显示：{0}",
+  "AvgGradeGermanFormat": "德国成绩：{0}"
 }

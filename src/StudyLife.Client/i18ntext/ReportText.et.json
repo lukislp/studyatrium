@@ -28,5 +28,6 @@
   "StatusDueFormat": "Tähtaeg {0} päeva pärast",
   "NoCourses": "Lõpetatud õppesessioone pole veel salvestatud.",
   "FooterNote": "Automaatselt loodud StudyAtrium'i poolt.",
-  "ReportButton": "📄 Ekspordi õpiraport"
+  "ReportButton": "📄 Ekspordi õpiraport",
+  "AverageGradeGermanLabel": "Keskmine hinne (saksa hindena)"
 }

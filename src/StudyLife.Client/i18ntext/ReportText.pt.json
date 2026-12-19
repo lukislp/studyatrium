@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Prazo em {0} dia|other=Prazo em {0} dias",
   "NoCourses": "Ainda não há sessões de estudo concluídas registadas.",
   "FooterNote": "Gerado automaticamente pelo StudyAtrium.",
-  "ReportButton": "📄 Exportar relatório de estudos"
+  "ReportButton": "📄 Exportar relatório de estudos",
+  "AverageGradeGermanLabel": "Média das notas (como nota alemã)"
 }

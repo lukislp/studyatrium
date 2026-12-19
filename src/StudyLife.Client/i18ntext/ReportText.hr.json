@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Rok za {0} dan|other=Rok za {0} dana",
   "NoCourses": "Još nema zabilježenih završenih sesija učenja.",
   "FooterNote": "Automatski generirano putem StudyAtriuma.",
-  "ReportButton": "📄 Izvezi izvještaj o studiju"
+  "ReportButton": "📄 Izvezi izvještaj o studiju",
+  "AverageGradeGermanLabel": "Prosječna ocjena (kao njemačka ocjena)"
 }

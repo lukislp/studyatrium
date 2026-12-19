@@ -28,5 +28,6 @@
   "StatusDueFormat": "Terminas po {0} d.",
   "NoCourses": "Kol kas neužfiksuota jokių baigtų mokymosi sesijų.",
   "FooterNote": "Automatiškai sukurta StudyAtrium.",
-  "ReportButton": "📄 Eksportuoti studijų ataskaitą"
+  "ReportButton": "📄 Eksportuoti studijų ataskaitą",
+  "AverageGradeGermanLabel": "Vidutinis pažymys (kaip Vokietijos pažymys)"
 }

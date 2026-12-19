@@ -286,10 +286,44 @@ public static class ApiKeyScopes
         // reminder lead times and their on/off switch), so a reminder add-on can honour the
         // user's own settings instead of a hardcoded schedule.
         new("Settings", "GetReminders"),
+        // Read-only access to the grading data of a course: its assessment groups and assessments
+        // (GET /api/courses/{id}/assessments) and, covered by the same scope (see Covered), the
+        // grading context of a programme (GET /api/studyprograms/{id}/grading-context: scheme,
+        // course overrides and assessments as plain data). Same risk class as CourseGoals.GetAll,
+        // which already exposes the final grade of every course; this adds the parts a grade is
+        // built from. Deliberately NO write twin: assessments are created, edited and deleted only
+        // in the app (the write endpoints stay SessionOnly), an add-on can read but never change them.
+        new("Assessments", "GetAll"),
         new("WebhooksProxy", "List"),
         new("WebhooksProxy", "Create"),
         new("WebhooksProxy", "Delete"),
     };
+
+    /// <summary>
+    /// Endpoints that a scope reaches in addition to its own (controller, action) pair, so one
+    /// user-facing permission can cover a small family of read endpoints without a scope per route.
+    /// Kept explicit and tiny: only read-only endpoints of the same data belong here.
+    /// <c>Assessments.GetAll</c> also reaches <c>StudyPrograms.GetGradingContext</c>, the grading
+    /// scheme and per-course overrides the assessments are meaningless without. The reach is
+    /// one-way and not transitive, and it never widens what a dynamic client may REQUEST
+    /// (<see cref="PubliclyGrantable"/> lists scopes, not covered endpoints).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<Endpoint, IReadOnlyList<Endpoint>> Covered =
+        new Dictionary<Endpoint, IReadOnlyList<Endpoint>>
+        {
+            [new Endpoint("Assessments", "GetAll")] = [new Endpoint("StudyPrograms", "GetGradingContext")],
+        };
+
+    /// <summary>True when <paramref name="granted"/> contains <paramref name="requested"/> itself or a scope that covers it (<see cref="Covered"/>).</summary>
+    public static bool Permits(IReadOnlySet<Endpoint> granted, Endpoint requested)
+    {
+        if (granted.Contains(requested)) return true;
+        foreach (var (scope, covered) in Covered)
+        {
+            if (granted.Contains(scope) && covered.Contains(requested)) return true;
+        }
+        return false;
+    }
 
     /// <summary>"Controller.Action" pairs joined by commas - the wire/storage format for both
     /// OAuthClientEntity.RequestedScopes and ClientApiKeyEntity.GrantedScopes. Deliberately plain

@@ -70,6 +70,10 @@ public class StatsCoreSummaryDto
 
     public List<StatsGradeBucketDto> GradeDistribution { get; set; } = new();
 
+    /// <summary>Creditable courses with an unfinished (provisional) grade. Like in the average they are left
+    /// out of the grade distribution, the grade timeline and the hours-vs-grade scatter; the client says how many.</summary>
+    public int GradeChartsProvisionalCount { get; set; }
+
     /// <summary>Average grade per semester, ascending by semester.</summary>
     public List<StatsSemesterGradeDto> GradeHistory { get; set; } = new();
 
@@ -181,13 +185,20 @@ public class StatsMonthComparisonDto
     public string? DeltaLabel { get; set; }
 }
 
-/// <summary>One half-grade band of the grade distribution. The band labels ("1,0–1,5", "&gt; 4,0")
-/// are fixed notation of the German grading scale, not i18n text.</summary>
+/// <summary>One bucket of the grade distribution, in the programme's own scale. The labels ("1,0–1,5",
+/// "&gt; 4,0", "70–80", "≥ 70") are number notation, not i18n text. With classification bands the
+/// bucket is a band: <see cref="BandLabelKey"/>/<see cref="BandLabel"/> name it (a free-text band
+/// shows <see cref="BandLabel"/> as typed, a preset band its key's text), and <see cref="Label"/>
+/// is its threshold.</summary>
 public class StatsGradeBucketDto
 {
     public string Label { get; set; } = "";
     public int Count { get; set; }
     public double Percent { get; set; }
+    /// <summary>The band's text key; null for a bucket that is not a band.</summary>
+    public string? BandLabelKey { get; set; }
+    /// <summary>The free-text name of a user band; null for a preset band and for a bucket that is not a band.</summary>
+    public string? BandLabel { get; set; }
 }
 
 /// <summary>One point of the per-semester grade history. The client turns
@@ -200,8 +211,9 @@ public class StatsSemesterGradeDto
     public double BarPercent { get; set; }
 }
 
-/// <summary>One individual grade in chronological order. CourseName comes from the goal row, not
-/// from the i18n table.</summary>
+/// <summary>One individual grade in chronological order, in the programme's own scale (a manual grade
+/// or one derived from complete assessments; an unfinished provisional grade is not plotted).
+/// CourseName comes from the goal row, not from the i18n table.</summary>
 public class StatsGradeTimelinePointDto
 {
     public DateTime Date { get; set; }

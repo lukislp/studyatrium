@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Termen în {0} zi|few=Termen în {0} zile|other=Termen în {0} de zile",
   "NoCourses": "Nu există încă sesiuni de studiu finalizate înregistrate.",
   "FooterNote": "Generat automat de StudyAtrium.",
-  "ReportButton": "📄 Exportă raportul de studiu"
+  "ReportButton": "📄 Exportă raportul de studiu",
+  "AverageGradeGermanLabel": "Media notelor (ca notă germană)"
 }

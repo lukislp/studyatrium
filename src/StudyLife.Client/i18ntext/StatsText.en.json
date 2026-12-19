@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Which weekday brings in the most study hours",
     "AriaCloseDetails":  "Close details",
   "GoalWeekMet": "goal met",
-  "GoalWeekMissed": "goal missed"
+  "GoalWeekMissed": "goal missed",
+  "GradeChartsProvisionalNote": "Courses with an unfinished result are not shown: {0}",
+  "AvgGradeGermanFormat": "German grade: {0}"
 }
