@@ -181,6 +181,57 @@ public class CourseAssessmentsModalTests : ConsentBunitTest
     }
 
     [Fact]
+    public void TickingAlreadyGraded_ShowsNoScoreErrorUntilTheFieldIsLeftOrSaved()
+    {
+        var cut = Open();
+
+        ListButton(cut, "AssessmentAddButton").Click();
+        var form = FormDialog(cut);
+        form.QuerySelector("input[type=checkbox]")!.Change(true);
+
+        Assert.Empty(cut.FindAll("dialog .as-form-modal [role=alert]"));
+        Assert.Equal(4, cut.FindAll("dialog .as-form-modal input.input").Count);
+
+        cut.FindAll("dialog .as-form-modal input.input")[2].Blur();
+        Assert.NotEmpty(cut.FindAll("dialog .as-form-modal [role=alert]"));
+    }
+
+    [Fact]
+    public void TickingAlreadyGraded_ThenSavingWithoutAScore_NamesTheScoreError()
+    {
+        var cut = Open();
+
+        ListButton(cut, "AssessmentAddButton").Click();
+        var form = FormDialog(cut);
+        form.QuerySelector("input.input")!.Input("Exam");
+        form.QuerySelectorAll("input.input")[1].Input("30");
+        form.QuerySelector("input[type=checkbox]")!.Change(true);
+        Assert.Empty(cut.FindAll("dialog .as-form-modal [role=alert]"));
+        FormButton(cut, "AssessmentSaveButton").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.FindAll("dialog .as-form-modal input.input")[2].GetAttribute("aria-invalid"));
+        }, ChainTimeout);
+        Assert.Equal(0, _server.Count("POST api/courses/7/assessments"));
+    }
+
+    [Fact]
+    public void TheModals_NeverOutgrowThePhoneScreen()
+    {
+        var css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "StudyLife.Client", "wwwroot", "css", "setup.css"));
+        Assert.Contains(".as-modal { max-width: min(40rem, 92vw); }", css);
+        Assert.Contains(".as-form-modal { max-width: min(28rem, 92vw); }", css);
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "StudyLife.sln"))) dir = dir.Parent;
+        return dir!.FullName;
+    }
+
+    [Fact]
     public void AServerRefusal_IsShownOnItsField_WithoutClosingTheForm()
     {
         var cut = Open();
