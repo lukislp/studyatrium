@@ -49,6 +49,7 @@ public partial class Report
     private Task<List<StudySessionDto>?>? _historyTask;
     private Task<List<StudyProgramSummaryDto>?>? _programsTask;
     private Task<IReadOnlyDictionary<string, int>>? _groupQuotasTask;
+    private Task<StudyLife.Shared.Grading.GradingContext?>? _gradingTask;
 
     private DateTime _now;
     private Task<ReportSummaryDto?>? _summaryTask;
@@ -115,6 +116,7 @@ public partial class Report
         _historyTask = State.GetHistoryAsync(ReportSummaryBuilder.HistoryDays);
         _programsTask = State.GetStudyProgramsAsync();
         _groupQuotasTask = State.GetActiveGroupQuotasAsync();
+        _gradingTask = State.GetActiveGradingContextAsync();
     }
 
     protected override async Task OnTextLoadedAsync() => await LoadDataAsync();
@@ -154,6 +156,7 @@ public partial class Report
                 History = await _historyTask! ?? new(),
                 StudyPrograms = await _programsTask! ?? new(),
                 GroupQuotas = await _groupQuotasTask!,
+                Grading = await _gradingTask!,
                 Now = now,
             });
         }

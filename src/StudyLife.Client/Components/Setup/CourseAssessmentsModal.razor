@@ -1,0 +1,414 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Models
+@using StudyLife.Shared
+@using StudyLife.Shared.Grading
+@inject HttpClient Http
+@inject AppStateService State
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The grade of one course built from its parts, opened by the 📝 button on the course card in Setup (where the
+   course's final grade and goal are entered already). One dialog with three blocks that compose the pieces:
+   the grade the assessments give (AssessmentResultPanel), the assessments with their groups and their editing
+   (AssessmentList, AssessmentForm, AssessmentGroupForm; add, edit, delete, reorder), and "what do I still need"
+   (AssessmentProjectionPanel).
+
+   This component only loads, calls and wires: the rows come from CourseAssessmentService, the scheme and the
+   course's own scale from the programme's grading context (the same one the server calculates with), the
+   numbers from CourseAssessmentBoard (Models; the Shared calculator), the words from AssessmentTexts and the
+   rules from AssessmentRules. After every write the course is read again, so what the dialog shows is the
+   server's state. A final grade entered on the course wins over the assessments (not changed here); the panel
+   offers to remove it, and the page does that through OnRemoveFinalGrade, then passes the new FinalGrade in.
+   On the demo instance (writes blocked) the same rows are shown without buttons and a note says why. *@
+
+<ModalDialog Open="true" Title="@string.Format(T.AssessmentModalTitle ?? "{0}", CourseName)" OnClose="() => OnClose.InvokeAsync()"
+             CloseOnBackdrop="true" Class="as-modal">
+    <div class="modal-body as-body">
+        @if (_loading)
+        {
+            <p class="ss-desc" role="status">…</p>
+        }
+        else if (_board is null)
+        {
+            <FormMessage Text="@T.AssessmentLoadError" />
+        }
+        else
+        {
+            @if (_readOnly)
+            {
+                <FormMessage Kind="FormMessageKind.Info" Text="@T.AssessmentReadOnlyNote" />
+            }
+            @if (_error != null)
+            {
+                <FormMessage Text="@_error" />
+            }
+            <AssessmentResultPanel View="_result!" FinalGradeText="@FinalGradeText" ReadOnly="_readOnly"
+                                   OnRemoveFinalGrade="() => _confirmRemoveFinal = true" />
+            <AssessmentList Board="_board" ReadOnly="_readOnly" AddButtonId="@_addId" Focus="_focus" MoveMessage="@_status"
+                            OnAdd="OpenAdd" OnAddGroup="OpenAddGroup" OnEdit="OpenEdit" OnEditGroup="OpenEditGroup"
+                            OnDelete="a => _deleteAssessment = a" OnDeleteGroup="OpenDeleteGroup" OnMove="MoveAsync" />
+            <AssessmentProjectionPanel Board="_board" @bind-Target="_target" />
+        }
+    </div>
+</ModalDialog>
+
+@if (_assessmentDraft != null && _board != null)
+{
+    <AssessmentForm Draft="_assessmentDraft" Scale="_board.Scale" Groups="_board.Groups" Errors="_formErrors" Failure="@_formFailure"
+                    Busy="_busy" ReturnFocusFallback="@_addId" OnSave="SaveAssessmentAsync" OnCancel="CloseForms" />
+}
+
+@if (_groupDraft != null)
+{
+    <AssessmentGroupForm Draft="_groupDraft" Errors="_formErrors" Failure="@_formFailure" Busy="_busy" ReturnFocusFallback="@_addId"
+                         OnSave="SaveGroupAsync" OnCancel="CloseForms" />
+}
+
+@if (_deleteAssessment != null)
+{
+    <ModalDialog Open="true" Title="@T.AssessmentDeleteTitle" OnClose="() => _deleteAssessment = null" CloseOnBackdrop="true" ReturnFocusFallback="@_addId">
+        <div class="modal-body">
+            <p>@string.Format(T.AssessmentDeleteBody ?? "{0}", _deleteAssessment.Name)</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" disabled="@_busy" @onclick="() => _deleteAssessment = null">@T.AssessmentCancelButton</button>
+            <button type="button" class="btn-danger" disabled="@_busy" @onclick="DeleteAssessmentAsync">@T.AssessmentDeleteConfirm</button>
+        </div>
+    </ModalDialog>
+}
+
+@if (_deleteGroup != null && _board != null)
+{
+    <ModalDialog Open="true" Title="@T.AssessmentGroupDeleteTitle" OnClose="() => _deleteGroup = null" CloseOnBackdrop="true" ReturnFocusFallback="@_addId">
+        <div class="modal-body">
+            <p>@string.Format(T.AssessmentGroupDeleteBody ?? "{0}", _deleteGroup.Name)</p>
+            @if (_board.MembersOf(_deleteGroup.Id).Count > 0)
+            {
+                @* Only a group that holds assessments has a choice to make. Keeping them is the default (nothing is lost). *@
+                <fieldset class="grading-group">
+                    <legend>@T.AssessmentGroupDeleteChoice</legend>
+                    <label class="grading-check">
+                        <input type="radio" name="@_choiceName" checked="@(!_deleteGroupAssessments)" @onchange="() => _deleteGroupAssessments = false" />
+                        <span>@T.AssessmentGroupKeep</span>
+                    </label>
+                    <label class="grading-check">
+                        <input type="radio" name="@_choiceName" checked="@_deleteGroupAssessments" @onchange="() => _deleteGroupAssessments = true" />
+                        <span>@T.AssessmentGroupDeleteAll</span>
+                    </label>
+                </fieldset>
+            }
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" disabled="@_busy" @onclick="() => _deleteGroup = null">@T.AssessmentCancelButton</button>
+            <button type="button" class="btn-danger" disabled="@_busy" @onclick="DeleteGroupAsync">@T.AssessmentDeleteConfirm</button>
+        </div>
+    </ModalDialog>
+}
+
+@if (_confirmRemoveFinal)
+{
+    <ModalDialog Open="true" Title="@T.AssessmentManualConfirmTitle" OnClose="() => _confirmRemoveFinal = false" CloseOnBackdrop="true">
+        <div class="modal-body">
+            <p>@string.Format(T.AssessmentManualConfirmBody ?? "{0}", FinalGradeText)</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" disabled="@_busy" @onclick="() => _confirmRemoveFinal = false">@T.AssessmentCancelButton</button>
+            <button type="button" class="btn-danger" disabled="@_busy" @onclick="RemoveFinalGradeAsync">@T.AssessmentManualRemoveButton</button>
+        </div>
+    </ModalDialog>
+}
+
+@code {
+    private static int _nextId;
+
+    private readonly string _addId = "as-add-" + Interlocked.Increment(ref _nextId);
+    private readonly string _choiceName = "as-group-delete-" + _nextId;
+    private I18nText.AssessmentText T = new();
+    private I18nText.GradingText G = new();
+    private CourseAssessmentService _service = default!;
+
+    private bool _loading = true;
+    private bool _readOnly;
+    private bool _busy;
+    private string? _error;
+    private string _status = "";
+    private string _target = "";
+    private int _moveSequence;
+    private MoveFocus? _focus;
+
+    // What the board is built from, kept so a change of the final grade rebuilds it without a request.
+    private GradingScheme _scheme = GradingPresets.Germany;
+    private CourseGradingData? _gradingData;
+    private CourseAssessmentsDto _rows = new();
+    private CourseAssessmentBoard? _board;
+    private AssessmentResultView? _result;
+
+    private AssessmentDraft? _assessmentDraft;
+    private AssessmentGroupDraft? _groupDraft;
+    private IReadOnlyList<AssessmentError>? _formErrors;
+    private string? _formFailure;
+    private AssessmentDto? _deleteAssessment;
+    private AssessmentGroupDto? _deleteGroup;
+    private bool _deleteGroupAssessments;
+    private bool _confirmRemoveFinal;
+
+    /// <summary>The public course id.</summary>
+    [Parameter, EditorRequired] public int CourseId { get; set; }
+
+    [Parameter] public string CourseName { get; set; } = "";
+
+    /// <summary>The programme the course belongs to (its scheme applies); null reads as the Germany preset.</summary>
+    [Parameter] public int? ProgramId { get; set; }
+
+    /// <summary>The final grade entered on the course (it wins over the assessments), or null.</summary>
+    [Parameter] public decimal? FinalGrade { get; set; }
+
+    /// <summary>The user confirmed removing the final grade: the page removes it, then passes the new <see cref="FinalGrade"/>.</summary>
+    [Parameter] public EventCallback OnRemoveFinalGrade { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string FinalGradeText => FinalGrade is { } grade && _board != null ? AssessmentFormat.Score(grade, _board.Scale) : "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.AssessmentText>(this);
+        G = await I18nText.GetTextTableAsync<I18nText.GradingText>(this);
+        _service = new CourseAssessmentService(Http);
+        _readOnly = await State.GetIsDemoAsync();
+        await LoadAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // The page removed the final grade (or it changed elsewhere): the same rows, calculated with the new grade.
+        if (_board != null && _board.FinalGrade != FinalGrade) Rebuild();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var context = ProgramId is int programId ? await State.GetGradingContextAsync(programId) : GradingContext.Germany;
+        var rows = await _service.LoadAsync(CourseId);
+        if (context is null || rows is null)
+        {
+            _board = null;
+        }
+        else
+        {
+            _scheme = context.Scheme;
+            _gradingData = context.Courses.TryGetValue(CourseId, out var data) ? data : null;
+            _rows = rows;
+            Rebuild();
+        }
+        _loading = false;
+    }
+
+    private void Rebuild()
+    {
+        _board = new CourseAssessmentBoard(CourseId, _scheme, _gradingData, _rows, FinalGrade);
+        _result = AssessmentResultView.Build(_board, T, G);
+    }
+
+    /// <summary>Reads the course again after a write; what is shown is then the server's state.</summary>
+    private async Task ReloadAsync()
+    {
+        var rows = await _service.LoadAsync(CourseId);
+        if (rows is null)
+        {
+            _error = T.AssessmentLoadError;
+            return;
+        }
+        _rows = rows;
+        Rebuild();
+    }
+
+    // ── Add / edit ───────────────────────────────────────────────────────────
+
+    private void OpenAdd()
+    {
+        _assessmentDraft = AssessmentDraft.New();
+        ResetFormState();
+    }
+
+    private void OpenAddGroup()
+    {
+        _groupDraft = AssessmentGroupDraft.New();
+        ResetFormState();
+    }
+
+    private void OpenEdit(AssessmentDto assessment)
+    {
+        _assessmentDraft = AssessmentDraft.From(assessment, _board!.Scale);
+        ResetFormState();
+    }
+
+    private void OpenEditGroup(AssessmentGroupDto group)
+    {
+        _groupDraft = AssessmentGroupDraft.From(group);
+        ResetFormState();
+    }
+
+    private void ResetFormState()
+    {
+        _formErrors = null;
+        _formFailure = null;
+        _error = null;
+    }
+
+    private void CloseForms()
+    {
+        _assessmentDraft = null;
+        _groupDraft = null;
+        ResetFormState();
+    }
+
+    private async Task SaveAssessmentAsync()
+    {
+        if (_assessmentDraft is not { } draft || _board is null || _busy) return;
+        var errors = draft.Validate(_board.Scale);
+        if (errors.Count > 0)
+        {
+            _formErrors = errors;
+            return;
+        }
+        var request = draft.ToRequest(_board.Scale);
+        await WriteAsync(() => draft.Id is int id ? _service.UpdateAsync(CourseId, id, request) : _service.CreateAsync(CourseId, request), closeForms: true);
+    }
+
+    private async Task SaveGroupAsync()
+    {
+        if (_groupDraft is not { } draft || _busy) return;
+        var errors = draft.Validate();
+        if (errors.Count > 0)
+        {
+            _formErrors = errors;
+            return;
+        }
+        var request = draft.ToRequest();
+        await WriteAsync(() => draft.Id is int id ? _service.UpdateGroupAsync(CourseId, id, request) : _service.CreateGroupAsync(CourseId, request), closeForms: true);
+    }
+
+    // ── Delete ───────────────────────────────────────────────────────────────
+
+    private async Task DeleteAssessmentAsync()
+    {
+        if (_deleteAssessment is not { } assessment || _busy) return;
+        if (await WriteAsync(() => _service.DeleteAsync(CourseId, assessment.Id), closeForms: false)) _deleteAssessment = null;
+    }
+
+    private void OpenDeleteGroup(AssessmentGroupDto group)
+    {
+        _deleteGroupAssessments = false;
+        _deleteGroup = group;
+    }
+
+    private async Task DeleteGroupAsync()
+    {
+        if (_deleteGroup is not { } group || _busy) return;
+        var deleteAssessments = _deleteGroupAssessments && _board!.MembersOf(group.Id).Count > 0;
+        if (await WriteAsync(() => _service.DeleteGroupAsync(CourseId, group.Id, deleteAssessments), closeForms: false)) _deleteGroup = null;
+    }
+
+    private async Task RemoveFinalGradeAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            await OnRemoveFinalGrade.InvokeAsync();
+            _confirmRemoveFinal = false;
+            _status = T.AssessmentManualRemoved ?? "";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // ── Reorder ──────────────────────────────────────────────────────────────
+
+    private async Task MoveAsync(RowMove move)
+    {
+        if (_board is null || _busy) return;
+        var changes = move.IsGroup ? _board.MoveGroup(move.Id, move.Direction) : _board.MoveAssessment(move.Id, move.Direction);
+        if (changes.Count == 0) return;
+
+        var ok = await WriteAsync(async () =>
+        {
+            // A PUT replaces the whole row, so each carries everything else unchanged; the rows are the board's.
+            foreach (var change in changes)
+            {
+                var result = move.IsGroup
+                    ? await _service.UpdateGroupAsync(CourseId, change.Id, AssessmentRequests.Moved(_rows.Groups.First(g => g.Id == change.Id), change.SortOrder))
+                    : await _service.UpdateAsync(CourseId, change.Id, AssessmentRequests.Moved(_rows.Assessments.First(a => a.Id == change.Id), change.SortOrder));
+                if (!result.Succeeded) return result;
+            }
+            return new AssessmentWriteResult(AssessmentWriteOutcome.Done);
+        }, closeForms: false);
+
+        if (ok && _board != null) AnnounceMove(move);
+    }
+
+    private void AnnounceMove(RowMove move)
+    {
+        var (name, position, count) = move.IsGroup
+            ? _board!.Groups.Select((g, i) => (g, i)).Where(x => x.g.Id == move.Id).Select(x => (x.g.Name, x.i + 1, _board.Groups.Count)).FirstOrDefault()
+            : _board!.Groups.SelectMany(g => _board.MembersOf(g.Id)).Concat(_board.TopLevel).Where(a => a.Id == move.Id)
+                .Select(a => (a.Name, _board.PositionOfAssessment(a).Position, _board.PositionOfAssessment(a).Count)).FirstOrDefault();
+        if (position == 0) return;
+        _status = string.Format(T.AssessmentMoved ?? "{0}{1}{2}", name, position, count);
+        _focus = new MoveFocus(move.IsGroup, move.Id, move.Direction, ++_moveSequence);
+    }
+
+    // ── One write: busy, outcome, reload ─────────────────────────────────────
+
+    /// <summary>Runs a write and reads the course again. True when it succeeded; otherwise the failure is shown
+    /// where the user is (the open form, or above the list).</summary>
+    private async Task<bool> WriteAsync(Func<Task<AssessmentWriteResult>> write, bool closeForms)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await write();
+            switch (result.Outcome)
+            {
+                case AssessmentWriteOutcome.Done:
+                    await ReloadAsync();
+                    if (closeForms) CloseForms();
+                    return true;
+                case AssessmentWriteOutcome.Rejected when result.Errors is { Count: > 0 } errors && (_assessmentDraft != null || _groupDraft != null):
+                    _formErrors = errors;
+                    return false;
+                case AssessmentWriteOutcome.Blocked:
+                    // Writes are blocked here (the demo): from now on the dialog only shows.
+                    _readOnly = true;
+                    CloseForms();
+                    _deleteAssessment = null;
+                    _deleteGroup = null;
+                    return false;
+                case AssessmentWriteOutcome.NotFound:
+                    // Changed elsewhere: show what is there now.
+                    await ReloadAsync();
+                    Fail(T.AssessmentSaveError);
+                    return false;
+                default:
+                    Fail(T.AssessmentSaveError);
+                    return false;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Fail(string? message)
+    {
+        if (_assessmentDraft != null || _groupDraft != null) _formFailure = message;
+        else _error = message;
+    }
+}

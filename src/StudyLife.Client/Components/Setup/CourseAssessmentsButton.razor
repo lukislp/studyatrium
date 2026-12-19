@@ -1,0 +1,28 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The small icon button on a course card that opens the course's assessments (CourseAssessmentsModal): next
+   to the resources button, the same size. Its name carries the course ("Assessments and projection: Analysis"),
+   so a screen reader and Voice Control can tell the buttons of a grid of courses apart. Self-contained like
+   the resources modal: it loads its own text table, so the card and the page need no extra label parameters. *@
+<button type="button" class="cc-resources-btn cc-assessments-btn" aria-label="@Label" title="@Label" @onclick="() => OnClick.InvokeAsync()">
+    <span aria-hidden="true">📝</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string CourseName { get; set; } = "";
+
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    private I18nText.AssessmentText T = new();
+
+    private string Label => string.Format(T.AssessmentCardButton ?? "{0}", CourseName);
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.AssessmentText>(this);
+    }
+}

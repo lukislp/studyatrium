@@ -86,6 +86,7 @@ public partial class Stats
     private Task<List<NoteDto>?>? _notesTask;
     private Task<List<StudySessionDto>?>? _historyAllTask;
     private Task<IReadOnlyDictionary<string, int>>? _groupQuotasTask;
+    private Task<StudyLife.Shared.Grading.GradingContext?>? _gradingTask;
     private Task<List<StudySessionDto>?>? _historyAllTimeTask;
     private Task<IReadOnlyList<StudyLife.Client.Services.CardioFitnessPoint>?>? _cardioFitnessTask;
 
@@ -167,6 +168,7 @@ public partial class Stats
         _notesTask = State.GetJsonCachedAsync<List<NoteDto>>("api/notes");
         _historyAllTask = State.GetHistoryAsync(StatsSummaryBuilder.HistoryDays);
         _groupQuotasTask = State.GetActiveGroupQuotasAsync();
+        _gradingTask = State.GetActiveGradingContextAsync();
         _historyAllTimeTask = State.GetHistoryAsync(StatsSummaryBuilder.AllTimeHistoryDays);
     }
 
@@ -261,6 +263,8 @@ public partial class Stats
         input.HeavyHistory = await _historyAllTimeTask! ?? new();
         // Programme-aware: quotas of the ACTIVE programme (built-in: static, otherwise via fetch).
         input.GroupQuotas = await _groupQuotasTask!;
+        // The grades follow the programme's scheme, overrides and assessments, as they do on the server.
+        input.Grading = await _gradingTask!;
 
         ApplyCore(StatsSummaryBuilder.BuildCore(input));
 

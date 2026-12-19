@@ -1,0 +1,201 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Models
+@using StudyLife.Shared
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The assessments of a course: its groups (one level) with their assessments, then the assessments without a
+   group. Each row says what it is in one sentence ("Exam, weight 60, 1.7, due 12.03."), which is also the name
+   of its edit button, so a screen reader reads the same thing in both places. Reordering is two real buttons per
+   row (up, down), never drag only; after a move, focus stays on the button that was pressed (or on its
+   opposite when the row reached the end of its list) and a polite message says where the row is now.
+   Nothing here changes data: every action is a callback to CourseAssessmentsModal. Read-only (the demo
+   instance) shows the same rows without any button. *@
+
+<section class="as-list" aria-labelledby="@_headingId">
+    <div class="as-list-head">
+        <h4 id="@_headingId" class="as-heading">@T.AssessmentListHeading</h4>
+        @if (!ReadOnly)
+        {
+            <div class="as-actions">
+                <button type="button" id="@AddButtonId" class="btn-secondary" disabled="@(!Board.CanAddAssessment)"
+                        @onclick="() => OnAdd.InvokeAsync()">+ @T.AssessmentAddButton</button>
+                <button type="button" class="btn-secondary" disabled="@(!Board.CanAddGroup)"
+                        @onclick="() => OnAddGroup.InvokeAsync()">+ @T.AssessmentAddGroupButton</button>
+            </div>
+        }
+    </div>
+
+    @if (Board.Groups.Count == 0 && Board.TopLevel.Count == 0)
+    {
+        <p class="ss-desc">@T.AssessmentEmpty</p>
+    }
+
+    @if (Board.Groups.Count > 0)
+    {
+        <ul class="as-groups">
+            @foreach (var group in Board.Groups)
+            {
+                var g = group;
+                var (position, count) = Board.PositionOfGroup(g);
+                var summary = AssessmentTexts.GroupSummary(T, g);
+                <li class="as-group" @key="@("g" + g.Id)">
+                    <div class="as-row as-group-row">
+                        <div class="as-row-main">
+                            <span class="as-name">@g.Name</span>
+                            <span class="as-meta">@string.Format(T.AssessmentWeightValue ?? "{0}", AssessmentFormat.Weight(g.Weight))</span>
+                        </div>
+                        @if (!ReadOnly)
+                        {
+                            <div class="as-row-actions">
+                                <button type="button" class="as-icon-btn" @ref="_refs[Key(true, g.Id, -1)]" disabled="@(position <= 1)"
+                                        aria-label="@string.Format(T.AssessmentMoveUp ?? "{0}", g.Name)"
+                                        title="@string.Format(T.AssessmentMoveUp ?? "{0}", g.Name)"
+                                        @onclick="() => OnMove.InvokeAsync(new RowMove(true, g.Id, -1))"><span aria-hidden="true">↑</span></button>
+                                <button type="button" class="as-icon-btn" @ref="_refs[Key(true, g.Id, 1)]" disabled="@(position >= count)"
+                                        aria-label="@string.Format(T.AssessmentMoveDown ?? "{0}", g.Name)"
+                                        title="@string.Format(T.AssessmentMoveDown ?? "{0}", g.Name)"
+                                        @onclick="() => OnMove.InvokeAsync(new RowMove(true, g.Id, 1))"><span aria-hidden="true">↓</span></button>
+                                <button type="button" class="as-icon-btn" aria-label="@string.Format(T.AssessmentEditButton ?? "{0}", summary)"
+                                        title="@string.Format(T.AssessmentEditButton ?? "{0}", g.Name)"
+                                        @onclick="() => OnEditGroup.InvokeAsync(g)"><span aria-hidden="true">✎</span></button>
+                                <button type="button" class="as-icon-btn" aria-label="@string.Format(T.AssessmentDeleteButton ?? "{0}", g.Name)"
+                                        title="@string.Format(T.AssessmentDeleteButton ?? "{0}", g.Name)"
+                                        @onclick="() => OnDeleteGroup.InvokeAsync(g)"><span aria-hidden="true">🗑</span></button>
+                            </div>
+                        }
+                    </div>
+                    @if (Board.MembersOf(g.Id) is { Count: > 0 } members)
+                    {
+                        <ul class="as-items">
+                            @foreach (var assessment in members)
+                            {
+                                @Row(assessment)
+                            }
+                        </ul>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Board.TopLevel.Count > 0)
+    {
+        @if (Board.Groups.Count > 0)
+        {
+            <h5 class="as-subheading">@T.AssessmentUngroupedHeading</h5>
+        }
+        <ul class="as-items">
+            @foreach (var assessment in Board.TopLevel)
+            {
+                @Row(assessment)
+            }
+        </ul>
+    }
+
+    @* A move is announced here, not through focus: where the row is now is the news. *@
+    <div class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">@MoveMessage</div>
+</section>
+
+@code {
+    private static int _nextId;
+
+    private readonly string _headingId = "as-list-" + Interlocked.Increment(ref _nextId);
+    private readonly Dictionary<string, ElementReference> _refs = new();
+    private MoveFocus? _focused;
+    private I18nText.AssessmentText T = new();
+
+    [Parameter, EditorRequired] public CourseAssessmentBoard Board { get; set; } = default!;
+
+    /// <summary>The id of the "add assessment" button; the parent points the focus of its dialogs back at it.</summary>
+    [Parameter] public string AddButtonId { get; set; } = "";
+
+    /// <summary>No buttons: the demo instance blocks writes.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>Where focus goes after the last move; a new value (a new sequence) moves it once.</summary>
+    [Parameter] public MoveFocus? Focus { get; set; }
+
+    /// <summary>What to say after a move ("Exam is now at position 2 of 3."), empty otherwise.</summary>
+    [Parameter] public string MoveMessage { get; set; } = "";
+
+    [Parameter] public EventCallback OnAdd { get; set; }
+    [Parameter] public EventCallback OnAddGroup { get; set; }
+    [Parameter] public EventCallback<AssessmentDto> OnEdit { get; set; }
+    [Parameter] public EventCallback<AssessmentGroupDto> OnEditGroup { get; set; }
+    [Parameter] public EventCallback<AssessmentDto> OnDelete { get; set; }
+    [Parameter] public EventCallback<AssessmentGroupDto> OnDeleteGroup { get; set; }
+    [Parameter] public EventCallback<RowMove> OnMove { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.AssessmentText>(this);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Focus is not { } focus || ReferenceEquals(focus, _focused)) return;
+        _focused = focus;
+        // A row at the end of its list has no button in the pressed direction (it is disabled): the opposite one takes the focus.
+        var (position, count) = focus.IsGroup
+            ? (Board.Groups.ToList().FindIndex(g => g.Id == focus.Id) + 1, Board.Groups.Count)
+            : PositionOfAssessment(focus.Id);
+        if (position == 0) return;
+        var direction = focus.Direction < 0 && position <= 1 ? 1 : focus.Direction > 0 && position >= count ? -1 : focus.Direction;
+        if (_refs.TryGetValue(Key(focus.IsGroup, focus.Id, direction), out var element))
+        {
+            try { await element.FocusAsync(); }
+            catch (InvalidOperationException) { /* not rendered (any more): nothing to focus */ }
+        }
+    }
+
+    private (int Position, int Count) PositionOfAssessment(int id) =>
+        Board.Groups.SelectMany(g => Board.MembersOf(g.Id)).Concat(Board.TopLevel).FirstOrDefault(a => a.Id == id) is { } found
+            ? Board.PositionOfAssessment(found)
+            : (0, 0);
+
+    private static string Key(bool isGroup, int id, int direction) => $"{(isGroup ? "g" : "a")}:{id}:{(direction < 0 ? "up" : "down")}";
+
+    private RenderFragment Row(AssessmentDto assessment) => __builder =>
+    {
+        var a = assessment;
+        var (position, count) = Board.PositionOfAssessment(a);
+        var summary = AssessmentTexts.RowSummary(T, a, Board.Scale);
+        var meta = new List<string>
+        {
+            string.Format(T.AssessmentWeightValue ?? "{0}", AssessmentFormat.Weight(a.Weight)),
+            AssessmentTexts.ScoreText(T, a.Score, Board.Scale),
+        };
+        if (a.DueDate is { } due) meta.Add(string.Format(T.AssessmentDueValue ?? "{0}", StudyLife.Client.Services.LocalDate.Short(due)));
+
+        <li class="@(a.Score.HasValue ? "as-item" : "as-item as-outstanding")" @key="@("a" + a.Id)">
+            <div class="as-row">
+                <div class="as-row-main">
+                    <span class="as-name">@a.Name</span>
+                    <span class="as-meta">@string.Join(", ", meta)</span>
+                </div>
+                @if (!ReadOnly)
+                {
+                    <div class="as-row-actions">
+                        <button type="button" class="as-icon-btn" @ref="_refs[Key(false, a.Id, -1)]" disabled="@(position <= 1)"
+                                aria-label="@string.Format(T.AssessmentMoveUp ?? "{0}", a.Name)"
+                                title="@string.Format(T.AssessmentMoveUp ?? "{0}", a.Name)"
+                                @onclick="() => OnMove.InvokeAsync(new RowMove(false, a.Id, -1))"><span aria-hidden="true">↑</span></button>
+                        <button type="button" class="as-icon-btn" @ref="_refs[Key(false, a.Id, 1)]" disabled="@(position >= count)"
+                                aria-label="@string.Format(T.AssessmentMoveDown ?? "{0}", a.Name)"
+                                title="@string.Format(T.AssessmentMoveDown ?? "{0}", a.Name)"
+                                @onclick="() => OnMove.InvokeAsync(new RowMove(false, a.Id, 1))"><span aria-hidden="true">↓</span></button>
+                        <button type="button" class="as-icon-btn" aria-label="@string.Format(T.AssessmentEditButton ?? "{0}", summary)"
+                                title="@string.Format(T.AssessmentEditButton ?? "{0}", a.Name)"
+                                @onclick="() => OnEdit.InvokeAsync(a)"><span aria-hidden="true">✎</span></button>
+                        <button type="button" class="as-icon-btn" aria-label="@string.Format(T.AssessmentDeleteButton ?? "{0}", a.Name)"
+                                title="@string.Format(T.AssessmentDeleteButton ?? "{0}", a.Name)"
+                                @onclick="() => OnDelete.InvokeAsync(a)"><span aria-hidden="true">🗑</span></button>
+                    </div>
+                }
+            </div>
+        </li>
+    };
+}

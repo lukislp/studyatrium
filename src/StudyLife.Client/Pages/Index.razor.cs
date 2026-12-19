@@ -342,6 +342,9 @@ public partial class Index
             $"api/system/capabilities?nocache={DateTime.UtcNow.Ticks}", StudyLifeJson.Options);
         var goalsTask = State.GetJsonCachedAsync<List<CourseGoalDto>>("api/coursegoals");
         var groupQuotasTask = State.GetActiveGroupQuotasAsync();
+        // The programme's scheme, overrides and assessments: the fallback calculates the grades with the
+        // same context as the server, not as if every programme were German without assessments.
+        var gradingTask = State.GetActiveGradingContextAsync();
         var studyProgramsTask = State.GetStudyProgramsAsync();
         var dueForHeavyRefresh = _lastHeavyFetchAt == DateTime.MinValue || DateTime.UtcNow - _lastHeavyFetchAt >= HeavyFetchThrottle;
         var heavyHistoryTask = refreshHeavyHistory && dueForHeavyRefresh
@@ -385,6 +388,7 @@ public partial class Index
         // group (phase 5) but belongs conceptually with the other goals/programs/quotas data.
         input.Goals = await goalsTask ?? new();
         input.GroupQuotas = await groupQuotasTask;
+        input.Grading = await gradingTask;
         input.StudyPrograms = await studyProgramsTask ?? new();
 
         var goalsSummary = DashboardSummaryBuilder.BuildGoals(input);

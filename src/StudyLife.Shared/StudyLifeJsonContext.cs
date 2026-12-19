@@ -60,6 +60,10 @@ namespace StudyLife.Shared;
 [JsonSerializable(typeof(StudyLife.Shared.Grading.GradingScheme))]
 // The per-course override, persisted as JSON on the custom course.
 [JsonSerializable(typeof(StudyLife.Shared.Grading.CourseGradingOverride))]
+// GET api/studyprograms/{id}/grading-context: the scheme, per-course overrides and assessments the
+// client's own summaries (offline, older server) and the assessment editor calculate with.
+[JsonSerializable(typeof(StudyLife.Shared.Grading.GradingContext))]
+[JsonSerializable(typeof(CourseAssessmentsDto))]
 public partial class StudyLifeJsonContext : JsonSerializerContext
 {
 }

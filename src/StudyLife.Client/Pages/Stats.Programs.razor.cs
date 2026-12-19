@@ -35,6 +35,8 @@ public partial class Stats
             // programme's version as cache busters).
             var coursesTask = State.GetJsonCachedAsync<List<CourseDto>>($"api/courses?program={program.Id}&v={program.Version}");
             var detailTask = Http.GetFromJsonAsync<StudyProgramDetailDto>($"api/studyprograms/{program.Id}");
+            // Each programme's average is in its own scheme, with its own assessments.
+            var gradingTask = State.GetGradingContextAsync(program.Id);
 
             var courses = await coursesTask ?? new();
             StudyProgramDetailDto? detail = null;
@@ -47,6 +49,7 @@ public partial class Stats
                 ProgramId = program.Id,
                 Courses = courses,
                 GroupQuotas = detail?.GroupEctsQuotas ?? new Dictionary<string, int>(),
+                Grading = await gradingTask,
             };
         }));
 

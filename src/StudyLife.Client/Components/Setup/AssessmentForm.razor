@@ -1,0 +1,180 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using Microsoft.AspNetCore.Components.Web
+@using StudyLife.Client.Models
+@using StudyLife.Shared
+@using StudyLife.Shared.Grading
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* Adding or editing ONE assessment, in a dialog on top of the assessments dialog: name, weight, an optional
+   group, whether a result exists yet (outstanding = no score) and the result in the course's scale (a
+   passed/failed switch on a pass/fail scale), and a due date. It edits the AssessmentDraft it is given in
+   place (Models/AssessmentDraft.cs turns the typed text into numbers and AssessmentRules, the server's own,
+   decides what is valid; nothing is decided here). The messages are the findings of the last save attempt;
+   once the user changes something they follow the values live. Each message stands next to its field
+   (FormField: aria-invalid, aria-describedby, role=alert); what no field shows (a limit, a refusal) is
+   listed above the fields. The dialog (ModalDialog) puts focus on the first field and returns it on close;
+   after a failed save focus goes to the first field with a message. *@
+
+<ModalDialog Open="true" Title="@(Draft.Id is null ? T.AssessmentFormAddTitle : T.AssessmentFormEditTitle)"
+             OnClose="() => OnCancel.InvokeAsync()" ReturnFocusFallback="@ReturnFocusFallback" Class="as-form-modal">
+    <div class="modal-body as-form">
+        @if (!string.IsNullOrEmpty(Failure))
+        {
+            <FormMessage Class="apm-error" Text="@Failure" />
+        }
+        @if (UnplacedMessage is { } unplaced)
+        {
+            <FormMessage Class="apm-error" Text="@unplaced" />
+        }
+        <div class="field">
+            <FormField Label="@T.AssessmentNameLabel" LabelClass="" Error="@Message("name")" Context="field">
+                <input class="input" maxlength="@AssessmentRules.MaxNameLength" autocomplete="off" @attributes="field.Attributes" @ref="_name"
+                       value="@Draft.Name" @oninput="e => Edit(() => Draft.Name = e.Value?.ToString() ?? string.Empty)" @onkeydown="OnKey" />
+            </FormField>
+        </div>
+        <div class="field">
+            <FormField Label="@T.AssessmentWeightLabel" LabelClass="" Hint="@T.AssessmentWeightHint" Error="@Message("weight")" Context="field">
+                <input class="input" type="text" inputmode="decimal" autocomplete="off" @attributes="field.Attributes" @ref="_weight"
+                       value="@Draft.WeightText" @oninput="e => Edit(() => Draft.WeightText = e.Value?.ToString() ?? string.Empty)" @onkeydown="OnKey" />
+            </FormField>
+        </div>
+        @if (Groups.Count > 0)
+        {
+            <div class="field">
+                <FormField Label="@T.AssessmentGroupLabel" LabelClass="" Error="@Message("groupId")" Context="field">
+                    <select class="select" @attributes="field.Attributes" value="@(Draft.GroupId?.ToString() ?? "")" @onchange="OnGroupChange">
+                        <option value="">@T.AssessmentNoGroupOption</option>
+                        @foreach (var group in Groups)
+                        {
+                            <option value="@group.Id">@group.Name</option>
+                        }
+                    </select>
+                </FormField>
+            </div>
+        }
+        <fieldset class="grading-group as-result-fields">
+            <legend>@T.AssessmentScoreLabel</legend>
+            <label class="grading-check">
+                <input type="checkbox" checked="@Draft.Graded" @onchange="e => Edit(() => Draft.Graded = e.Value is true)" />
+                <span>@T.AssessmentGradedLabel</span>
+            </label>
+            @if (Draft.Graded)
+            {
+                @if (Scale.Kind == GradeScaleKind.PassFail)
+                {
+                    <label class="grading-check">
+                        <input type="checkbox" checked="@Draft.Passed" @onchange="e => Edit(() => Draft.Passed = e.Value is true)" />
+                        <span>@T.AssessmentPassedLabel</span>
+                    </label>
+                }
+                else
+                {
+                    <div class="field">
+                        <FormField Label="@T.AssessmentScoreLabel" LabelClass="" Hint="@ScoreHint" Error="@Message("score")" Context="field">
+                            <input class="input" type="text" inputmode="decimal" autocomplete="off" @attributes="field.Attributes" @ref="_score"
+                                   value="@Draft.ScoreText" @oninput="e => Edit(() => Draft.ScoreText = e.Value?.ToString() ?? string.Empty)" @onkeydown="OnKey" />
+                        </FormField>
+                    </div>
+                }
+            }
+        </fieldset>
+        <div class="field">
+            <FormField Label="@T.AssessmentDueLabel" LabelClass="" Context="field">
+                <input class="input" type="date" @attributes="field.Attributes" value="@Draft.DueDate"
+                       @onchange="e => Edit(() => Draft.DueDate = e.Value?.ToString() ?? string.Empty)" />
+            </FormField>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn-secondary" disabled="@Busy" @onclick="() => OnCancel.InvokeAsync()">@T.AssessmentCancelButton</button>
+        <button type="button" class="btn-primary" disabled="@Busy" @onclick="() => OnSave.InvokeAsync()">@T.AssessmentSaveButton</button>
+    </div>
+</ModalDialog>
+
+@code {
+    private static readonly string[] PlacedFields = ["name", "weight", "score", "groupId"];
+
+    private I18nText.AssessmentText T = new();
+    private bool _live;
+    private IReadOnlyList<AssessmentError>? _shownFor;
+    private bool _focusFirstError;
+    private ElementReference _name;
+    private ElementReference _weight;
+    private ElementReference _score;
+
+    /// <summary>The assessment being added or edited, changed in place.</summary>
+    [Parameter, EditorRequired] public AssessmentDraft Draft { get; set; } = default!;
+
+    /// <summary>The scale of the course the score is in.</summary>
+    [Parameter, EditorRequired] public GradeScale Scale { get; set; } = default!;
+
+    [Parameter] public IReadOnlyList<AssessmentGroupDto> Groups { get; set; } = [];
+
+    /// <summary>What the last save attempt found wrong (the form's own check or the server's answer); null/empty = nothing.</summary>
+    [Parameter] public IReadOnlyList<AssessmentError>? Errors { get; set; }
+
+    /// <summary>A save is under way: the buttons are off.</summary>
+    /// <summary>A failure that belongs to no field (the write did not work); shown above the fields.</summary>
+    [Parameter] public string? Failure { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The element that takes focus when the opener is gone after a save.</summary>
+    [Parameter] public string? ReturnFocusFallback { get; set; }
+
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private IReadOnlyList<AssessmentError> Active => _live ? Draft.Validate(Scale) : Errors ?? [];
+
+    private string? Message(string field) => AssessmentTexts.MessageFor(T, Active, Scale, field);
+
+    private string? UnplacedMessage => AssessmentTexts.UnplacedMessage(T, Active, Scale, PlacedFields);
+
+    private string ScoreHint => string.Format(T.AssessmentScoreHint ?? "{0}{1}",
+        AssessmentFormat.Score(Scale.Min, Scale), AssessmentFormat.Score(Scale.Max, Scale));
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.AssessmentText>(this);
+    }
+
+    protected override void OnParametersSet()
+    {
+        // A new set of findings (a save attempt) replaces the live ones and sends focus to the first field they name.
+        if (!ReferenceEquals(Errors, _shownFor))
+        {
+            _shownFor = Errors;
+            _live = false;
+            _focusFirstError = Errors is { Count: > 0 };
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusFirstError) return;
+        _focusFirstError = false;
+        var fields = Active.Select(e => e.Field).ToHashSet();
+        var target = fields.Contains("name") ? _name : fields.Contains("weight") ? _weight : fields.Contains("score") ? _score : (ElementReference?)null;
+        if (target is not { } element) return;
+        try { await element.FocusAsync(); }
+        catch (InvalidOperationException) { /* not rendered (any more): nothing to focus */ }
+    }
+
+    private void Edit(Action change)
+    {
+        change();
+        _live = true;
+    }
+
+    private void OnGroupChange(ChangeEventArgs e)
+    {
+        Draft.GroupId = int.TryParse(e.Value?.ToString(), out var id) ? id : null;
+        _live = true;
+    }
+
+    private Task OnKey(KeyboardEventArgs e) => e.Key == "Enter" && !Busy ? OnSave.InvokeAsync() : Task.CompletedTask;
+}

@@ -1,0 +1,59 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Models
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* The course grade the assessments give: the number, whether it is provisional and how much of it is graded,
+   whether it passes and the band it reaches. The sentence under the number is a polite live region, so a change
+   (an assessment saved, a final grade removed) is spoken without moving focus; the big number repeats its
+   first words only for the eye. When a final grade is entered on the course it wins (the precedence rule is
+   the calculator's, not changed here): the panel says so and offers to remove it so the assessments count;
+   removing is confirmed first by the parent, since it deletes the entered grade. All numbers and the sentence
+   come from AssessmentResultView (Models), none is decided here. *@
+
+<section class="as-result" aria-labelledby="@_headingId">
+    <h4 id="@_headingId" class="as-heading">@T.AssessmentResultHeading</h4>
+    <div class="as-result-body">
+        @if (View.GradeText is { } grade)
+        {
+            <span class="as-grade" aria-hidden="true">@grade</span>
+        }
+        <p class="as-summary" role="status" aria-live="polite" aria-atomic="true">@View.Announcement</p>
+    </div>
+    @if (View.FinalGradeWins)
+    {
+        <div class="as-final-grade">
+            <p class="as-note">@string.Format(T.AssessmentManualNotice ?? "{0}", FinalGradeText)</p>
+            @if (!ReadOnly)
+            {
+                <button type="button" class="btn-secondary" @onclick="() => OnRemoveFinalGrade.InvokeAsync()">@T.AssessmentManualRemoveButton</button>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private static int _nextId;
+
+    private readonly string _headingId = "as-result-" + Interlocked.Increment(ref _nextId);
+    private I18nText.AssessmentText T = new();
+
+    /// <summary>What to say about the grade (Models/AssessmentResultView).</summary>
+    [Parameter, EditorRequired] public AssessmentResultView View { get; set; } = default!;
+
+    /// <summary>The entered final grade as text, for the notice.</summary>
+    [Parameter] public string FinalGradeText { get; set; } = "";
+
+    /// <summary>Read-only (the demo instance): no way to remove the final grade.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>The user asked to remove the final grade (the parent confirms and does it).</summary>
+    [Parameter] public EventCallback OnRemoveFinalGrade { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.AssessmentText>(this);
+    }
+}

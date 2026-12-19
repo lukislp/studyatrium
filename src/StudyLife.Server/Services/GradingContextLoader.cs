@@ -79,28 +79,13 @@ public sealed class GradingContextLoader
     }
 
     /// <summary>
-    /// Maps one course's rows to the calculator's inputs. An assessment whose group is gone counts
-    /// as top level (the service keeps the reference sound; this only keeps a stray row from
-    /// vanishing silently). Groups without items stay in the result: the calculator ignores them.
+    /// Maps one course's rows to the calculator's inputs. The rule (which assessment counts where) is
+    /// <see cref="AssessmentInputs.Build"/>, shared with the client; this only turns the entities into
+    /// the API's rows first.
     /// </summary>
     internal static (IReadOnlyList<AssessmentInput> Top, IReadOnlyList<AssessmentGroupInput> Groups) Build(
-        IReadOnlyList<AssessmentEntity> assessments, IReadOnlyList<AssessmentGroupEntity> groups)
-    {
-        var groupIds = groups.Select(g => g.Id).ToHashSet();
-        var top = assessments
-            .Where(a => a.GroupId is not int gid || !groupIds.Contains(gid))
-            .OrderBy(a => a.SortOrder).ThenBy(a => a.Id)
-            .Select(a => new AssessmentInput(a.Weight, a.Score))
-            .ToList();
-        var grouped = groups
-            .OrderBy(g => g.SortOrder).ThenBy(g => g.Id)
-            .Select(g => new AssessmentGroupInput(
-                g.Weight,
-                assessments.Where(a => a.GroupId == g.Id)
-                    .OrderBy(a => a.SortOrder).ThenBy(a => a.Id)
-                    .Select(a => new AssessmentInput(a.Weight, a.Score))
-                    .ToList()))
-            .ToList();
-        return (top, grouped);
-    }
+        IReadOnlyList<AssessmentEntity> assessments, IReadOnlyList<AssessmentGroupEntity> groups) =>
+        AssessmentInputs.Build(
+            assessments.Select(AssessmentService.ToDto).ToList(),
+            groups.Select(AssessmentService.ToDto).ToList());
 }

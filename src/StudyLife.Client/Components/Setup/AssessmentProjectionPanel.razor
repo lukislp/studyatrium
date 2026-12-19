@@ -1,0 +1,66 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@using StudyLife.Client.Models
+@using StudyLife.Shared.Grading
+@inject Toolbelt.Blazor.I18nText.I18nText I18nText
+
+@* "What do I still need?": the user types the grade they are aiming for (in the course's scale) and gets the
+   average the outstanding assessments must reach, or that the target is already secure, no longer reachable, or
+   that nothing is outstanding. The calculation is the Shared calculator's on the loaded rows (the board), so it
+   is the server's math; the sentence comes from AssessmentProjectionView. The answer sits in a polite live
+   region that is always in the page, so typing a target is answered without moving focus; a target outside
+   the scale is an alert on the field instead (FormField). *@
+
+<section class="as-projection" aria-labelledby="@_headingId">
+    <h4 id="@_headingId" class="as-heading">@T.AssessmentProjectionHeading</h4>
+    @if (_view.State is not (ProjectionState.PassFail or ProjectionState.FinalGradeWins or ProjectionState.NoAssessments))
+    {
+        <div class="field as-target">
+            <FormField Label="@T.AssessmentProjectionTargetLabel" LabelClass="" Hint="@Hint" Error="@(_view.IsError ? _view.Message : null)" Context="field">
+                <input class="input" type="text" inputmode="decimal" autocomplete="off" @attributes="field.Attributes"
+                       value="@Target" @oninput="OnInput" />
+            </FormField>
+        </div>
+    }
+    <div class="as-projection-answer" role="status" aria-live="polite" aria-atomic="true">
+        @if (!_view.IsError && !string.IsNullOrEmpty(_view.Message))
+        {
+            <p class="as-answer as-answer-@_view.State.ToString().ToLowerInvariant()">@_view.Message</p>
+        }
+    </div>
+</section>
+
+@code {
+    private static int _nextId;
+
+    private readonly string _headingId = "as-projection-" + Interlocked.Increment(ref _nextId);
+    private I18nText.AssessmentText T = new();
+    private AssessmentProjectionView _view = new(ProjectionState.Idle, "");
+
+    /// <summary>The course (rows, scheme, final grade); the projection is calculated on it.</summary>
+    [Parameter, EditorRequired] public CourseAssessmentBoard Board { get; set; } = default!;
+
+    /// <summary>The target as typed; kept by the parent so it survives a reload of the rows.</summary>
+    [Parameter] public string Target { get; set; } = "";
+
+    [Parameter] public EventCallback<string> TargetChanged { get; set; }
+
+    private string Hint => string.Format(T.AssessmentProjectionHint ?? "{0}{1}",
+        AssessmentFormat.Score(Board.Scale.Min, Board.Scale), AssessmentFormat.Score(Board.Scale.Max, Board.Scale));
+
+    protected override async Task OnInitializedAsync()
+    {
+        T = await I18nText.GetTextTableAsync<I18nText.AssessmentText>(this);
+    }
+
+    protected override void OnParametersSet() => _view = AssessmentProjectionView.Build(Board, Target, T);
+
+    private Task OnInput(ChangeEventArgs e)
+    {
+        Target = e.Value?.ToString() ?? "";
+        _view = AssessmentProjectionView.Build(Board, Target, T);
+        return TargetChanged.InvokeAsync(Target);
+    }
+}
