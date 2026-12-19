@@ -40,6 +40,10 @@ public static class GradingTexts
     /// preset keys plugs in here (a user band is free text and never goes through this).</summary>
     public static string BandKeyName(GradingText t, string key) => new ClassificationBand(0m, key).DisplayName();
 
+    /// <summary>The name of a band as the charts show it: a user band's free text as typed, a preset band's key (until a text
+    /// table for preset keys exists, see <see cref="BandKeyName"/>).</summary>
+    public static string BandName(string key, string? label) => new ClassificationBand(0m, key, label).DisplayName();
+
     /// <summary>The message for a broken rule. Rules that only a hand-made request can break (an unknown value,
     /// rounding "none" with decimals) share the "not valid" text.</summary>
     public static string? ErrorText(GradingText t, GradingSchemeErrorCode code) => code switch

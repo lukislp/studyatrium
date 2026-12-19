@@ -417,7 +417,7 @@ public class AssessmentsControllerTests : IClassFixture<CustomWebApplicationFact
     // ── Credentials ──────────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task AnApiKey_IsNotEnough_SessionsOnly()
+    public async Task AnApiKeySlotWithoutTheScope_IsDenied_AndWritesAreSessionOnly()
     {
         var (_, course, _) = await CreateProgrammeAsync();
         var generated = await _client.PostAsync("/api/settings/ha-api-key/generate", null);
@@ -425,7 +425,9 @@ public class AssessmentsControllerTests : IClassFixture<CustomWebApplicationFact
         using var keyClient = ApiKeyTestHelpers.CreateClientWithKey(_factory, key);
 
         // SessionOnly answers 401 for every credential that is not a sign-in session.
-        Assert.Equal(HttpStatusCode.Unauthorized, (await keyClient.GetAsync(Url(course))).StatusCode);
+        // The read is open to a key that was granted Assessments.GetAll (AssessmentsReadScopeTests); a
+        // key slot without the scope is denied 403, and the writes stay 401 whatever the scope.
+        Assert.Equal(HttpStatusCode.Forbidden, (await keyClient.GetAsync(Url(course))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await keyClient.PostAsJsonAsync(Url(course), new AssessmentRequestDto { Name = "x" })).StatusCode);
         using var anonymous = ApiKeyTestHelpers.CreateClientWithKey(_factory, null);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(Url(course))).StatusCode);

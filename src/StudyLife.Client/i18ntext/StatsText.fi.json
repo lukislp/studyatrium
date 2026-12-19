@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Mikä viikonpäivä tuo eniten opiskelutunteja",
     "AriaCloseDetails":  "Sulje tiedot",
   "GoalWeekMet": "tavoite saavutettu",
-  "GoalWeekMissed": "tavoite ohitettu"
+  "GoalWeekMissed": "tavoite ohitettu",
+  "GradeChartsProvisionalNote": "Keskeneräisen tuloksen kursseja ei näytetä: {0}",
+  "AvgGradeGermanFormat": "Saksalainen arvosana: {0}"
 }

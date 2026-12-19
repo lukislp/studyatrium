@@ -1,0 +1,15 @@
+@*
+  SPDX-FileCopyrightText: 2026 Lukas Körber
+  SPDX-License-Identifier: AGPL-3.0-only
+*@
+@* One line under a grade chart: courses whose result is still provisional (graded only in part)
+   are not plotted, as they do not count in the average either. Nothing is shown for none. *@
+@if (Count > 0)
+{
+    <div class="chart-note" style="color:var(--text3);font-size:0.8125rem;margin-top:0.5rem">@Plural.Format(Format, Count)</div>
+}
+
+@code {
+    [Parameter] public int Count { get; set; }
+    [Parameter] public string Format { get; set; } = "";
+}

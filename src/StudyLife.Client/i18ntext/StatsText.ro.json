@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Care zi a săptămânii aduce cele mai multe ore de studiu",
     "AriaCloseDetails":  "Închide detaliile",
   "GoalWeekMet": "obiectiv atins",
-  "GoalWeekMissed": "obiectiv ratat"
+  "GoalWeekMissed": "obiectiv ratat",
+  "GradeChartsProvisionalNote": "Cursurile cu rezultat nefinalizat nu sunt afișate: {0}",
+  "AvgGradeGermanFormat": "Notă germană: {0}"
 }

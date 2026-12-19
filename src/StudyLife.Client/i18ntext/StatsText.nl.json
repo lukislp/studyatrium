@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Welke weekdag levert de meeste studie-uren op",
     "AriaCloseDetails":  "Details sluiten",
   "GoalWeekMet": "doel gehaald",
-  "GoalWeekMissed": "doel gemist"
+  "GoalWeekMissed": "doel gemist",
+  "GradeChartsProvisionalNote": "Vakken met een onvoltooid resultaat worden niet getoond: {0}",
+  "AvgGradeGermanFormat": "Duits cijfer: {0}"
 }

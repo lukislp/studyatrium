@@ -28,5 +28,6 @@
   "StatusDueFormat": "Määräaika {0} päivän kuluttua",
   "NoCourses": "Suoritettuja opiskelusessioita ei ole vielä tallennettu.",
   "FooterNote": "StudyAtriumin automaattisesti luoma.",
-  "ReportButton": "📄 Vie opintoraportti"
+  "ReportButton": "📄 Vie opintoraportti",
+  "AverageGradeGermanLabel": "Keskiarvo (saksalaisena arvosanana)"
 }

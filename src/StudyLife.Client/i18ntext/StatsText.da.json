@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Hvilken ugedag giver flest studietimer",
     "AriaCloseDetails":  "Luk detaljer",
   "GoalWeekMet": "mål nået",
-  "GoalWeekMissed": "mål ikke nået"
+  "GoalWeekMissed": "mål ikke nået",
+  "GradeChartsProvisionalNote": "Kurser med et uafsluttet resultat vises ikke: {0}",
+  "AvgGradeGermanFormat": "Tysk karakter: {0}"
 }

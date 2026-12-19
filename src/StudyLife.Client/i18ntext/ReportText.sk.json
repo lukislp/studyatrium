@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Termín o {0} deň|few=Termín o {0} dni|other=Termín o {0} dní",
   "NoCourses": "Zatiaľ nie sú zaznamenané žiadne dokončené študijné sedenia.",
   "FooterNote": "Automaticky vytvorené aplikáciou StudyAtrium.",
-  "ReportButton": "📄 Exportovať študijnú správu"
+  "ReportButton": "📄 Exportovať študijnú správu",
+  "AverageGradeGermanLabel": "Priemerná známka (ako nemecká známka)"
 }

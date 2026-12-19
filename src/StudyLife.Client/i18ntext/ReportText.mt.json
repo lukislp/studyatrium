@@ -28,5 +28,6 @@
   "StatusDueFormat": "few=Dovut fi {0} jiem|other=Dovut fi {0} jum",
   "NoCourses": "Għadhom ma ġewx irreġistrati sessjonijiet ta' studju mitmuma.",
   "FooterNote": "Iġġenerat awtomatikament minn StudyAtrium.",
-  "ReportButton": "📄 Esporta r-rapport tal-istudju"
+  "ReportButton": "📄 Esporta r-rapport tal-istudju",
+  "AverageGradeGermanLabel": "Grad medju (bħala grad Ġermaniż)"
 }

@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Який день тижня приносить найбільше годин навчання",
     "AriaCloseDetails":  "Закрити подробиці",
   "GoalWeekMet": "ціль досягнуто",
-  "GoalWeekMissed": "ціль не досягнуто"
+  "GoalWeekMissed": "ціль не досягнуто",
+  "GradeChartsProvisionalNote": "Курси з незавершеним результатом не показано: {0}",
+  "AvgGradeGermanFormat": "Німецька оцінка: {0}"
 }

@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Quale giorno della settimana porta più ore di studio",
     "AriaCloseDetails":  "Chiudi dettagli",
   "GoalWeekMet": "obiettivo raggiunto",
-  "GoalWeekMissed": "obiettivo mancato"
+  "GoalWeekMissed": "obiettivo mancato",
+  "GradeChartsProvisionalNote": "I corsi con un risultato non definitivo non sono mostrati: {0}",
+  "AvgGradeGermanFormat": "Voto tedesco: {0}"
 }

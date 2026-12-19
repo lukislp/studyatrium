@@ -3,6 +3,7 @@
   SPDX-License-Identifier: AGPL-3.0-only
 *@
 @using StudyLife.Shared
+@using StudyLife.Shared.Grading
 <div class="setup-section">
     <SectionHeading>@Label</SectionHeading>
     @if (Points.Count >= 2)
@@ -18,7 +19,7 @@
                         <div class="timeline-col" title="@($"{p.DateLabel} · {p.CourseName}: {string.Format(GradeFormat, p.GradeLabel)}")">
                             <div class="mini-bar-value">@p.GradeLabel</div>
                             <div class="timeline-track">
-                                @* Inverted scale like .grade-chart: 1.0 (best grade) fills the bar. *@
+                                @* The best grade fills the bar, in the programme's scale (1.0 on the German scale, 100 on a percentage). *@
                                 <div class="timeline-fill" style="height: @p.BarPercentLabel%; background: @p.Color"></div>
                             </div>
                             <div class="timeline-label chart-axis-label">@p.DateLabel</div>
@@ -32,13 +33,14 @@
     {
         <div style="color:var(--text3);font-size:0.875rem">@EmptyText</div>
     }
+    <StatsGradeProvisionalNote Count="@ProvisionalCount" Format="@ProvisionalNoteFormat" />
 </div>
 
 @code {
-    public record GradePoint(DateTime Date, string CourseName, string Color, decimal Grade, double BarPercent)
+    public record GradePoint(DateTime Date, string CourseName, string Color, decimal Grade, double BarPercent, GradeScale? Scale = null)
     {
         public string DateLabel => LocalDate.ShortYear(Date);
-        public string GradeLabel => LocalNumber.Grade(Grade, "0.0");
+        public string GradeLabel => ChartGradeFormat.Label(Grade, Scale);
         // Formatted invariantly so CSS percent values never get a decimal comma (cf. _donutGradient).
         public string BarPercentLabel => BarPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
     }
@@ -47,6 +49,9 @@
     [Parameter] public string GradeFormat { get; set; } = "";
     [Parameter] public string EmptyText { get; set; } = "";
     [Parameter] public List<GradePoint> Points { get; set; } = new();
+    /// <summary>Courses left out because their result is still provisional (0 = no note).</summary>
+    [Parameter] public int ProvisionalCount { get; set; }
+    [Parameter] public string ProvisionalNoteFormat { get; set; } = "";
 
     private IReadOnlyList<ChartPoint> ChartPoints =>
         Points.Select(p => new ChartPoint($"{p.DateLabel} · {p.CourseName}", p.GradeLabel, (double)p.Grade)).ToList();

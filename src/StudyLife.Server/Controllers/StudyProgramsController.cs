@@ -88,11 +88,12 @@ public class StudyProgramsController : ControllerBase
     /// one of them are listed). It is the very <see cref="GradingContext"/> the server calculates
     /// every grade with, so a client that calculates on it (the offline summaries, the assessment
     /// editor's projection) shows the same numbers. A fixed number of queries whatever the course
-    /// count. Read-only, scoped to the signed-in user, session-only. 404 for a programme the caller
-    /// does not have.
+    /// count. Read-only, scoped to the calling user. A session reaches it, and so does an API client
+    /// granted <c>Assessments.GetAll</c> (the scope covers this endpoint, see
+    /// <see cref="ApiKeyScopes.Covered"/>): the grading context is what makes the assessments of
+    /// a course readable (scale, pass mark, weighting). 404 for a programme the caller does not have.
     /// </summary>
     [HttpGet("{id:int}/grading-context")]
-    [Authorize(Policy = StudyLifeAuthorizationPolicies.SessionOnly)]
     public async Task<ActionResult<GradingContext>> GetGradingContext(int id)
     {
         var contexts = await _grading.LoadAsync(new[] { id });

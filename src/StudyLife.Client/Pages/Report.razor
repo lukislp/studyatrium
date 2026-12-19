@@ -74,7 +74,15 @@
                 <table class="report-table report-summary-table">
                     <tbody>
                         <tr><th>@T.TableEcts</th><td>@string.Format(T.EctsProgressFormat, _ectsEarned, _ectsTotal, _ectsPercent.ToString("0"))</td></tr>
-                        <tr><th>@T.AverageGradeLabel</th><td>@(LocalNumber.Localize(_averageGradeLabel) ?? T.AverageGradeEmpty)</td></tr>
+                        @if (_averageGradeNativeLabel != null)
+                        {
+                            <tr><th>@T.AverageGradeLabel</th><td>@_averageGradeNativeLabel</td></tr>
+                            <tr><th>@T.AverageGradeGermanLabel</th><td>@(LocalNumber.Localize(_averageGradeLabel) ?? T.AverageGradeEmpty)</td></tr>
+                        }
+                        else
+                        {
+                            <tr><th>@T.AverageGradeLabel</th><td>@(LocalNumber.Localize(_averageGradeLabel) ?? T.AverageGradeEmpty)</td></tr>
+                        }
                     </tbody>
                 </table>
             </div>

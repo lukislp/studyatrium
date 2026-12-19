@@ -22,8 +22,13 @@
             <div class="stat-key">@CoursesLabel</div>
         </div>
         <div class="stat-item">
-            <div class="stat-val">@LocalNumber.Localize(AverageGradeLabel)</div>
+            @* The average in the programme's own scale; the German grade is then the secondary line. *@
+            <div class="stat-val">@(AverageGradeNativeLabel ?? LocalNumber.Localize(AverageGradeLabel))</div>
             <div class="stat-key">@AvgGradeLabel</div>
+            @if (AverageGradeNativeLabel != null && !string.IsNullOrEmpty(GermanGradeFormat) && AverageGradeLabel != "–")
+            {
+                <div class="stat-key">@string.Format(GermanGradeFormat, LocalNumber.Localize(AverageGradeLabel))</div>
+            }
         </div>
     </div>
 </div>
@@ -41,4 +46,7 @@
     [Parameter] public string CoursesLabel { get; set; } = "";
     [Parameter] public string AverageGradeLabel { get; set; } = "";
     [Parameter] public string AvgGradeLabel { get; set; } = "";
+    /// <summary>The average in a non-German programme scale; null = show the German grade alone.</summary>
+    [Parameter] public string? AverageGradeNativeLabel { get; set; }
+    [Parameter] public string GermanGradeFormat { get; set; } = "";
 }

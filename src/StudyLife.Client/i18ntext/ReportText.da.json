@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Forfalder om {0} dag|other=Forfalder om {0} dage",
   "NoCourses": "Ingen afsluttede studiesessioner registreret endnu.",
   "FooterNote": "Genereret automatisk af StudyAtrium.",
-  "ReportButton": "📄 Eksportér studierapport"
+  "ReportButton": "📄 Eksportér studierapport",
+  "AverageGradeGermanLabel": "Gennemsnitskarakter (som tysk karakter)"
 }

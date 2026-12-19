@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Ktorý deň v týždni prináša najviac hodín štúdia",
     "AriaCloseDetails":  "Zavrieť podrobnosti",
   "GoalWeekMet": "cieľ splnený",
-  "GoalWeekMissed": "cieľ nesplnený"
+  "GoalWeekMissed": "cieľ nesplnený",
+  "GradeChartsProvisionalNote": "Kurzy s nedokončeným výsledkom sa nezobrazujú: {0}",
+  "AvgGradeGermanFormat": "Nemecká známka: {0}"
 }

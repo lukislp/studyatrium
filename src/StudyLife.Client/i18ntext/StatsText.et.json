@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Milline nädalapäev toob kõige rohkem õpitunde",
     "AriaCloseDetails":  "Sulge üksikasjad",
   "GoalWeekMet": "eesmärk saavutatud",
-  "GoalWeekMissed": "eesmärk täitmata"
+  "GoalWeekMissed": "eesmärk täitmata",
+  "GradeChartsProvisionalNote": "Lõpetamata tulemusega kursusi ei kuvata: {0}",
+  "AvgGradeGermanFormat": "Saksa hinne: {0}"
 }

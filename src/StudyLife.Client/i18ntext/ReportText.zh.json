@@ -28,5 +28,6 @@
   "StatusDueFormat": "other={0} 天后截止",
   "NoCourses": "还没有任何已完成的学习记录。",
   "FooterNote": "由 StudyAtrium 自动生成。",
-  "ReportButton": "📄 导出学习报告"
+  "ReportButton": "📄 导出学习报告",
+  "AverageGradeGermanLabel": "平均成绩（换算为德国成绩）"
 }

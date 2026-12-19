@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Scade tra {0} giorno|other=Scade tra {0} giorni",
   "NoCourses": "Nessuna sessione di studio completata ancora registrata.",
   "FooterNote": "Generato automaticamente da StudyAtrium.",
-  "ReportButton": "📄 Esporta rapporto di studio"
+  "ReportButton": "📄 Esporta rapporto di studio",
+  "AverageGradeGermanLabel": "Voto medio (come voto tedesco)"
 }

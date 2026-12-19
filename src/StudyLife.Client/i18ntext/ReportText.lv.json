@@ -28,5 +28,6 @@
   "StatusDueFormat": "one=Termiņš pēc {0} dienas|other=Termiņš pēc {0} dienām",
   "NoCourses": "Vēl nav reģistrēta neviena pabeigta mācību sesija.",
   "FooterNote": "Automātiski izveidojis StudyAtrium.",
-  "ReportButton": "📄 Eksportēt studiju atskaiti"
+  "ReportButton": "📄 Eksportēt studiju atskaiti",
+  "AverageGradeGermanLabel": "Vidējā atzīme (kā Vācijas atzīme)"
 }

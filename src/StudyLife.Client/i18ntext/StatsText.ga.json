@@ -107,5 +107,7 @@
     "WeekdayRankingSubtitle":  "Cén lá den tseachtain is mó a thugann uaireanta staidéir",
     "AriaCloseDetails":  "Dún na sonraí",
   "GoalWeekMet": "sprioc bainte amach",
-  "GoalWeekMissed": "sprioc ar iarraidh"
+  "GoalWeekMissed": "sprioc ar iarraidh",
+  "GradeChartsProvisionalNote": "Níl cúrsaí a bhfuil toradh neamhchríochnaithe acu le feiceáil: {0}",
+  "AvgGradeGermanFormat": "Grád Gearmánach: {0}"
 }

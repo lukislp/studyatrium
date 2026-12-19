@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 using StudyLife.Client.Components.Stats;
+using StudyLife.Client.Models;
 using StudyLife.Shared;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Client.Pages;
 
@@ -16,6 +18,10 @@ public partial class Stats
     private List<StatsHoursGradeScatterCard.ScatterPoint> _scatterPoints = new();
     private string _scatterMaxHoursLabel = "0h";
     private List<StatsGradeDistributionCard.GradeBucket> _gradeDistribution = new();
+    // The programme's own scale (the grade charts and the average tile are drawn in it) and how many
+    // courses have only a provisional grade (left out of the three grade charts).
+    private GradeScale _gradeScale = GradeScale.German;
+    private int _gradeChartsProvisionalCount;
     private List<StatsGradeTimelineCard.GradePoint> _gradeTimelinePoints = new();
     private List<StatsHoursEctsScatterCard.ScatterPoint> _hoursEctsPoints = new();
     private string _hoursEctsMaxHoursLabel = "0h";
@@ -27,8 +33,13 @@ public partial class Stats
     /// the scatter points carry catalog names, so both come ready-made from the builder.</summary>
     private void ApplyGrades(StatsCoreSummaryDto core)
     {
+        _gradeScale = core.GradeScale;
+        _gradeChartsProvisionalCount = core.GradeChartsProvisionalCount;
+        _averageGradeNativeLabel = core.AverageGradeNative is { } native && _gradeScale.Kind != GradeScaleKind.GermanGrade ? ChartGradeFormat.Average(native, _gradeScale) : null;
+
         _gradeDistribution = core.GradeDistribution
-            .Select(b => new StatsGradeDistributionCard.GradeBucket(b.Label, b.Count, b.Percent))
+            .Select(b => new StatsGradeDistributionCard.GradeBucket(b.Label, b.Count, b.Percent,
+                b.BandLabelKey is null && b.BandLabel is null ? null : GradingTexts.BandName(b.BandLabelKey ?? "", b.BandLabel)))
             .ToList();
 
         _gradePointSemesters = core.GradeHistory.Select(g => g.Semester).ToList();
@@ -38,13 +49,13 @@ public partial class Stats
             .ToList();
 
         _gradeTimelinePoints = core.GradeTimeline
-            .Select(p => new StatsGradeTimelineCard.GradePoint(p.Date, p.CourseName, p.Color, p.Grade, p.BarPercent))
+            .Select(p => new StatsGradeTimelineCard.GradePoint(p.Date, p.CourseName, p.Color, p.Grade, p.BarPercent, _gradeScale))
             .ToList();
 
         _scatterMaxHoursLabel = core.HoursGradeScatter.MaxHoursLabel;
         _scatterPoints = core.HoursGradeScatter.Points
             .Select(p => new StatsHoursGradeScatterCard.ScatterPoint(
-                p.Name, p.Icon, p.Color, p.Hours, p.Grade, p.XPercent, p.YPercent))
+                p.Name, p.Icon, p.Color, p.Hours, p.Grade, p.XPercent, p.YPercent, _gradeScale))
             .ToList();
 
         _hoursEctsMaxHoursLabel = core.HoursEctsScatter.MaxHoursLabel;
