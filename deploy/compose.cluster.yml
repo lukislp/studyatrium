@@ -80,32 +80,37 @@ services:
   # One-shot: creates the certificate that encrypts the Data Protection key ring, on first start
   # only, and gives the app user (1654) read access. The volume it lives in is part of the
   # installation: keep it as long as the Redis volume exists (see README, "Backup and restore").
+  # The official alpine image has no openssl, so the first run installs it with apk (needs the
+  # internet, hence the egress network; a later run finds the certificate and exits at once).
+  # Not read-only because apk writes to the root filesystem; nothing but this container runs here.
   dp-cert:
-    image: alpine/openssl
-    entrypoint: ["sh", "-c"]
+    image: alpine:3.24
     command:
+      - sh
+      - -c
       - |
         set -eu
-        if [ ! -s /dp/tls.key ] || [ ! -s /dp/tls.crt ]; then
-          umask 077
-          openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 36500 \
-            -subj "/CN=studyatrium-dataprotection" -keyout /dp/tls.key -out /dp/tls.crt
-          chmod 0400 /dp/tls.key
-          chmod 0444 /dp/tls.crt
-          chown 1654:1654 /dp/tls.key /dp/tls.crt
+        if [ -s /dp/tls.key ] && [ -s /dp/tls.crt ]; then
+          exit 0
         fi
+        apk add --no-cache openssl
+        umask 077
+        openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 36500 \
+          -subj "/CN=studyatrium-dataprotection" -keyout /dp/tls.key -out /dp/tls.crt
+        chmod 0400 /dp/tls.key
+        chmod 0444 /dp/tls.crt
+        chown 1654:1654 /dp/tls.key /dp/tls.crt
     restart: "no"
-    read_only: true
-    tmpfs:
-      - /tmp
     cap_drop: [ALL]
-    cap_add: [CHOWN]
+    # What apk and the chown need as root: owner changes, and permission overrides on files it
+    # does not own. Nothing else.
+    cap_add: [CHOWN, FOWNER, DAC_OVERRIDE, SETFCAP]
     security_opt:
       - no-new-privileges:true
     volumes:
       - dataprotection:/dp
-    network_mode: none
-
+    networks:
+      - bootstrap
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -402,3 +407,5 @@ networks:
   # PostgreSQL and Redis live here only: no route out, nothing published.
   backend:
     internal: true
+  # Only for the one-shot dp-cert, which downloads openssl once. Nothing else is attached.
+  bootstrap: {}

@@ -105,6 +105,16 @@ updates:
     reviewers:
       - "lukislp"
     open-pull-requests-limit: 5
+  # The self-hosting compose files (deploy/): the images of both variants.
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule:
+      interval: daily
+    commit-message:
+      prefix: "fix(docker)"
+    reviewers:
+      - "lukislp"
+    open-pull-requests-limit: 5
   # The push relay client library, a git submodule in external/push-relay pinned to a commit while
   # the relay contract is a draft (it becomes a NuGet package later). The ci prefix releases
   # nothing: the bump changes no run-time behaviour until the server uses the library.

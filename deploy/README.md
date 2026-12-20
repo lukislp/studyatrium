@@ -93,7 +93,7 @@ people sign in on; passkeys only work under it.
   port. Across hosts use the Kubernetes setup, which does Redis TLS.
 - **Data Protection certificate:** with Redis the server encrypts its Data Protection key ring with a
   certificate and refuses to start without one. The one-shot `dp-cert` service creates a
-  self-signed one in the `dataprotection` volume on the first start. It never leaves the host.
+  self-signed one in the `dataprotection` volume on the first start (it runs on the official `alpine` image and installs `openssl` with `apk` once, so the first start needs internet access; later starts find the certificate and exit). The certificate never leaves the host.
 - **Hardening:** read-only root filesystems with small tmpfs scratch directories, all capabilities
   dropped (only what an image's binary needs added back), `no-new-privileges`, restart
   `unless-stopped`, log rotation, memory ceilings. PostgreSQL and Redis sit on a network with no
