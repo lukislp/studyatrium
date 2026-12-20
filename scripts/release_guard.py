@@ -20,14 +20,15 @@ Two checks, both of which exist because v3.24.0 went out unsigned (2026-11-04):
 ``assets``
     Run after the release. Every one of the latest releases (OpenSSF Scorecard looks at the
     last five) must carry server.zip together with its Sigstore bundle and its build
-    provenance, so a missing signature turns the run red instead of only showing up as a lower
+    provenance, and, from the release that introduced it, the self-hosting bundle
+    studyatrium-deploy.tar.gz with the same two files, so a missing signature turns the run red instead of only showing up as a lower
     Scorecard weeks later.
 
 Usage::
 
     python3 scripts/release_guard.py drift --built <sha> [--head HEAD]
     gh api 'repos/<owner>/<repo>/releases?per_page=5' > releases.json
-    python3 scripts/release_guard.py assets --releases-json releases.json [--window 5]
+    python3 scripts/release_guard.py assets --releases-json releases.json [--window 5] [--current-tag vX.Y.Z]
 """
 
 from __future__ import annotations
@@ -42,8 +43,20 @@ from collections.abc import Iterable, Sequence
 DRIFT_ALLOWED_PREFIXES = ("k8s/", ".github/badges/")
 SKIP_CI_MARKER = "[skip ci]"
 
+
+def _with_signatures(asset: str) -> tuple[str, str, str]:
+    return (asset, f"{asset}.sigstore.json", f"{asset}.intoto.jsonl")
+
+
 ASSET = "server.zip"
-REQUIRED_ASSETS = (ASSET, f"{ASSET}.sigstore.json", f"{ASSET}.intoto.jsonl")
+REQUIRED_ASSETS = _with_signatures(ASSET)
+
+# The self-hosting bundle (deploy/package.sh) joined the releases later, so older releases never
+# had it and can never get it. It is required from the oldest release that carries it onwards (and
+# always for the release a run has just cut, see --current-tag), so a release that loses it turns
+# the run red while the releases before the switch do not.
+BUNDLE_ASSET = "studyatrium-deploy.tar.gz"
+BUNDLE_ASSETS = _with_signatures(BUNDLE_ASSET)
 
 # Releases published without the signature files, with the reason. They are reported, not
 # failed: assets of a published release are never replaced, so they can only age out of the
@@ -75,19 +88,36 @@ def drift_problems(built: str, head: str, commits: Sequence[tuple[str, str]], fi
     return problems
 
 
-def asset_problems(releases: Sequence[dict], window: int, known_unsigned: dict[str, str] | None = None) -> tuple[list[str], list[str]]:
-    """Check the newest ``window`` published releases for the three release files.
+def _asset_names(release: dict) -> set[str]:
+    return {a.get("name") for a in release.get("assets") or []}
 
-    Returns (problems, notices): problems fail the check, notices are known exceptions.
+
+def asset_problems(
+    releases: Sequence[dict],
+    window: int,
+    known_unsigned: dict[str, str] | None = None,
+    current_tag: str | None = None,
+) -> tuple[list[str], list[str]]:
+    """Check the newest ``window`` published releases for the release files.
+
+    Every release needs server.zip with its signature files; releases from the first one that
+    carries the self-hosting bundle onwards, and ``current_tag``, need the bundle with its
+    signature files as well. Returns (problems, notices): problems fail the check, notices are
+    known exceptions.
     """
     known = KNOWN_UNSIGNED if known_unsigned is None else known_unsigned
     published = [r for r in releases if not r.get("draft")]
     published.sort(key=lambda r: r.get("created_at") or "", reverse=True)
+    bundle_dates = [r.get("created_at") or "" for r in published if BUNDLE_ASSET in _asset_names(r)]
+    bundle_since = min(bundle_dates) if bundle_dates else None
     problems, notices = [], []
     for release in published[:window]:
         tag = release.get("tag_name", "?")
-        names = {a.get("name") for a in release.get("assets") or []}
-        missing = [name for name in REQUIRED_ASSETS if name not in names]
+        names = _asset_names(release)
+        required = list(REQUIRED_ASSETS)
+        if tag == current_tag or (bundle_since is not None and (release.get("created_at") or "") >= bundle_since):
+            required += BUNDLE_ASSETS
+        missing = [name for name in required if name not in names]
         if not missing:
             continue
         message = f"{tag} is missing {', '.join(missing)}"
@@ -132,14 +162,14 @@ def _drift(args: argparse.Namespace) -> int:
 def _assets(args: argparse.Namespace) -> int:
     with open(args.releases_json, encoding="utf-8") as handle:
         releases = json.load(handle)
-    problems, notices = asset_problems(releases, args.window)
+    problems, notices = asset_problems(releases, args.window, current_tag=args.current_tag)
     for notice in notices:
         print(f"::notice::{notice}")
     for problem in problems:
         print(f"::error::{problem}")
     if problems:
         return 1
-    print(f"the latest {args.window} releases carry {', '.join(REQUIRED_ASSETS)}" + (" (known exceptions above)" if notices else ""))
+    print(f"the latest {args.window} releases carry {', '.join(REQUIRED_ASSETS)} (and the bundle files from the release that introduced them)" + (" (known exceptions above)" if notices else ""))
     return 0
 
 
@@ -153,6 +183,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     assets = sub.add_parser("assets", help="check the latest releases for the signature files")
     assets.add_argument("--releases-json", required=True, help="output of GET /repos/{owner}/{repo}/releases")
     assets.add_argument("--window", type=int, default=5, help="how many of the newest releases to check")
+    assets.add_argument("--current-tag", help="the release this run just cut; it must carry the self-hosting bundle")
     assets.set_defaults(func=_assets)
     args = parser.parse_args(argv)
     return args.func(args)
