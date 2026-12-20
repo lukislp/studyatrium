@@ -17,9 +17,66 @@ Start with the single container unless you know you need the other one. The clus
 production-grade sibling of `docker-compose.scale.yml`, which stays a disposable learning stack.
 A Kubernetes setup is in [`k8s/`](../k8s) and [docs/SCALING.md](../docs/SCALING.md).
 
-An install script that creates `deploy/.env` for you will follow; the steps below are what it
-will run.
+The [install script](#install-script) does the steps below for you (and checks Docker first).
 
+## Install script
+
+`deploy/install.sh` installs either variant on a Debian, Ubuntu or Raspberry Pi OS host (amd64 or
+arm64; other distributions work when Docker is already installed). It checks the system, Docker
+Engine and Compose v2, asks the few questions it needs, writes `.env` with freshly generated
+passwords, starts the stack, waits for a real `200` from `/healthz/ready`, and prints the address
+and the one-time setup code.
+
+It only installs what lies next to it: `compose.single.yml`, `compose.cluster.yml`, `Caddyfile`,
+`Caddyfile.lb` and `.env.example`. Use a git checkout (they are all in `deploy/`), or download the
+script together with those five files from one release. Signed release assets for this will follow
+in a later release; until then the checkout is the source of truth, and nothing is fetched from a
+branch at run time.
+
+```bash
+git clone https://github.com/lukislp/studyatrium.git
+cd studyatrium/deploy
+sudo ./install.sh                  # interactive
+```
+
+Without questions, for scripts:
+
+```bash
+sudo ./install.sh --yes --variant single --domain studyatrium.example.com
+sudo ./install.sh --yes --variant cluster --replicas 3 --backup-dir /srv/studyatrium-backups \
+  --proxy-ip 192.168.1.10 --public-host studyatrium.example.com
+```
+
+What it asks (every question has a flag, `--help` lists all of them):
+
+- **Variant:** `single` (default) or `cluster`.
+- **Install directory:** `/opt/studyatrium` by default. The script copies the compose files there
+  and writes `.env` (mode `0600`) and a small `.studyatrium-install` marker.
+- **Domain:** with `--domain` Caddy gets a Let's Encrypt certificate (`--profile caddy`); ports 80 and
+  443 must be free and reachable, the script warns when they are taken. Without a domain the app is
+  published on `--bind`:`--port` for your own proxy; a proxy on another machine is entered with
+  `--proxy-ip` or `--proxy-network` (they go into the `ForwardedHeaders__*` settings) and
+  `--public-host` pins the passkey domain.
+- **Cluster:** number of web replicas, backup directory, UTC hour and retention of the nightly dump.
+
+Passwords are generated on the host from `/dev/urandom` and are never printed. The release is the
+one the script belongs to (`STUDYATRIUM_RELEASE_VERSION` at the top of the script, stamped by a
+release); a checkout without it looks up the latest release through the GitHub API, or you pass
+`--version X.Y.Z`. The cluster is started with one web replica first and scaled afterwards, as in
+the quick start. Docker itself is only installed from Docker's official apt repository, after a
+question (or with `--install-docker`), never through a downloaded shell script.
+
+Running it again on an existing installation never touches `.env`: it only makes sure the stack is
+running. Update and removal:
+
+```bash
+sudo ./install.sh --update --dir /opt/studyatrium --version 5.10.1   # newer compose files + pinned version, then pull and restart
+sudo ./install.sh --uninstall --dir /opt/studyatrium                # stops the containers, keeps the data
+sudo ./install.sh --uninstall --purge --dir /opt/studyatrium        # also deletes the volumes; asks you to type DELETE
+```
+
+Run `--update` from the checkout or the release files of the version you move to. Take a backup
+first, see [Updates](#updates).
 ## Quick start
 
 ```bash

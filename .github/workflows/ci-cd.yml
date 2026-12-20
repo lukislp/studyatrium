@@ -720,6 +720,13 @@ jobs:
       # k8s/flux/06-kustomization-mdns.yaml): what Flux would apply, with the URL patch.
       - run: kubectl kustomize --load-restrictor LoadRestrictionsNone k8s/flux/mdns | docker run --rm -i ghcr.io/yannh/kubeconform:latest-alpine -summary -ignore-missing-schemas -
 
+  # docker-compose.scale.yml (the disposable learning stack): validated, then really started with
+  # three server replicas behind the nginx load balancer, and /healthz/ready must answer 200 through it.
+  # Pulls the released image named in deploy/.env.example instead of building one (the job tests the
+  # compose file and nginx.conf, not the code of the commit). The one-shot dp-cert installs openssl
+  # with apk, hence dl-cdn.alpinelinux.org below. (Until this job booted the stack it only ran
+  # config, which could not notice that the servers refused to start without a Data Protection
+  # certificate.)
   test-compose-scale:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -736,6 +743,8 @@ jobs:
             builds.dotnet.microsoft.com:443
             check.trivy.dev:443
             crl3.digicert.com:80
+            cdn.alpinelinux.org:443
+            dl-cdn.alpinelinux.org:443
             dc.services.visualstudio.com:443
             fulcio.sigstore.dev:443
             ghcr.io:443
@@ -762,7 +771,33 @@ jobs:
       # Pure syntax/interpolation check (no startup) - catches broken YAML or wrong
       # variable references before someone tests "docker compose up" by hand.
       - run: docker compose -f docker-compose.scale.yml config > /dev/null
-
+      - name: Boot the stack with three server replicas
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^STUDYATRIUM_VERSION=//p' deploy/.env.example)
+          image="ghcr.io/lukislp/studylife-server:${version}"
+          # Same stack, released image instead of the locally built studylife-server:scale-local.
+          printf 'services:\n  server:\n    image: %s\n  worker:\n    image: %s\n' "${image}" "${image}" > "${RUNNER_TEMP}/scale-override.yml"
+          echo "SCALE_OVERRIDE=${RUNNER_TEMP}/scale-override.yml" >> "${GITHUB_ENV}"
+          echo "SCALE_PORT=18090" >> "${GITHUB_ENV}"; export SCALE_PORT=18090
+          # First start with ONE server replica (the schema is created then; see the file header).
+          docker compose -f docker-compose.scale.yml -f "${RUNNER_TEMP}/scale-override.yml" up -d --wait --wait-timeout 300 --scale server=1
+          docker compose -f docker-compose.scale.yml -f "${RUNNER_TEMP}/scale-override.yml" up -d --wait --wait-timeout 300 --scale server=3
+      - name: Require a real 200 from /healthz/ready through the load balancer
+        run: |
+          set -euo pipefail
+          # Plain HTTP without X-Forwarded-Proto is redirected to HTTPS (307) before the endpoint
+          # runs; nginx passes the header on, so only a plain 200 counts here.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' "http://127.0.0.1:${SCALE_PORT}/healthz/ready")
+          echo "GET /healthz/ready -> ${code}"
+          test "${code}" = 200
+          docker compose -f docker-compose.scale.yml -f "${SCALE_OVERRIDE}" logs server | grep -i -A2 "setup code"
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.scale.yml -f "${SCALE_OVERRIDE}" logs --no-color --tail 200 || true
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f docker-compose.scale.yml -f "${SCALE_OVERRIDE}" down -v || true
   # The self-hosting compose files (deploy/, README "Deployment"): validated with the example env
   # (with and without the caddy profile), then both variants are really started and must answer
   # /healthz/ready on their published port - the single container, and the cluster with TWO web
@@ -787,6 +822,7 @@ jobs:
             builds.dotnet.microsoft.com:443
             check.trivy.dev:443
             crl3.digicert.com:80
+            cdn.alpinelinux.org:443
             dl-cdn.alpinelinux.org:443
             cdn.alpinelinux.org:443
             dc.services.visualstudio.com:443
@@ -874,13 +910,112 @@ jobs:
         if: always()
         run: docker compose -f deploy/compose.cluster.yml down -v || true
 
+  # deploy/install.sh: shellcheck, then really run it as root on the runner for both variants (single
+  # without a domain, cluster with two replicas), non-interactively. Docker is preinstalled here, so
+  # the script's Docker installation path is not exercised. It must report a healthy stack, print the
+  # setup code, keep .env at mode 0600 without leaking secrets, leave an existing .env alone on a
+  # second run, and uninstall with --purge. Pulls the released image named in deploy/.env.example.
+  test-install-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            aka.ms:443
+            api.github.com:443
+            api.nuget.org:443
+            auth.docker.io:443
+            builds.dotnet.microsoft.com:443
+            check.trivy.dev:443
+            crl3.digicert.com:80
+            cdn.alpinelinux.org:443
+            dl-cdn.alpinelinux.org:443
+            dc.services.visualstudio.com:443
+            fulcio.sigstore.dev:443
+            ghcr.io:443
+            github.com:22
+            github.com:443
+            *.githubapp.com:443
+            mcr.microsoft.com:443
+            pkg-containers.githubusercontent.com:443
+            production.cloudfront.docker.com:443
+            docker-images-prod.s3.dualstack.us-east-1.amazonaws.com:443
+            *.blob.core.windows.net:443
+            raw.githubusercontent.com:443
+            registry-1.docker.io:443
+            rekor.sigstore.dev:443
+            release-assets.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            run-actions-*.actions.githubusercontent.com:443
+            timestamp.sigstore.dev:443
+            token.actions.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            uploads.github.com:443
+            *.data.mcr.microsoft.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: shellcheck deploy/*.sh
+        run: shellcheck --external-sources deploy/*.sh
+      - name: Install the single container
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^STUDYATRIUM_VERSION=//p' deploy/.env.example)
+          dir="${RUNNER_TEMP}/sa-single"
+          sudo ./deploy/install.sh --yes --variant single --dir "${dir}" --port 18080 --version "${version}" | tee "${RUNNER_TEMP}/single.out"
+          grep -q 'One-time setup code.*[A-Z0-9]\{4\}-[A-Z0-9]\{4\}' "${RUNNER_TEMP}/single.out"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:18080/healthz/ready)
+          echo "GET /healthz/ready -> ${code}"
+          test "${code}" = 200
+          test "$(sudo stat -c %a "${dir}/.env")" = 600
+          grep -q "STUDYATRIUM_VERSION=${version}" <(sudo cat "${dir}/.env")
+          # A second run keeps .env as it is.
+          before=$(sudo sha256sum "${dir}/.env")
+          sudo ./deploy/install.sh --yes --dir "${dir}" > "${RUNNER_TEMP}/again.out"
+          grep -q 'Existing installation found' "${RUNNER_TEMP}/again.out"
+          test "${before}" = "$(sudo sha256sum "${dir}/.env")"
+          sudo ./deploy/install.sh --yes --uninstall --purge --dir "${dir}"
+          test -z "$(docker ps -q)"
+      - name: Install the cluster with two web replicas
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^STUDYATRIUM_VERSION=//p' deploy/.env.example)
+          dir="${RUNNER_TEMP}/sa-cluster"
+          sudo ./deploy/install.sh --yes --variant cluster --replicas 2 --dir "${dir}" --port 18081 --version "${version}" | tee "${RUNNER_TEMP}/cluster.out"
+          grep -q 'One-time setup code.*[A-Z0-9]\{4\}-[A-Z0-9]\{4\}' "${RUNNER_TEMP}/cluster.out"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:18081/healthz/ready)
+          echo "GET /healthz/ready -> ${code}"
+          test "${code}" = 200
+          test "$(sudo stat -c %a "${dir}/.env")" = 600
+          # The generated passwords are long, differ, and never appear in the output.
+          pg=$(sudo sed -n 's/^STUDYATRIUM_POSTGRES_PASSWORD=//p' "${dir}/.env")
+          redis=$(sudo sed -n 's/^STUDYATRIUM_REDIS_PASSWORD=//p' "${dir}/.env")
+          test "${#pg}" -ge 32
+          test "${#redis}" -ge 32
+          test "${pg}" != "${redis}"
+          ! grep -qF -e "${pg}" -e "${redis}" "${RUNNER_TEMP}/cluster.out"
+          test "$(docker ps -q --filter label=com.docker.compose.service=web | wc -l)" = 2
+          sudo ./deploy/install.sh --yes --update --dir "${dir}" --version "${version}"
+      - name: Show logs on failure
+        if: failure()
+        run: |
+          for d in sa-single sa-cluster; do
+            [ -f "${RUNNER_TEMP}/${d}/.env" ] && sudo docker compose --project-directory "${RUNNER_TEMP}/${d}" --env-file "${RUNNER_TEMP}/${d}/.env" -f "${RUNNER_TEMP}/${d}"/compose.*.yml logs --no-color --tail 100 || true
+          done
+      - name: Uninstall
+        if: always()
+        run: |
+          for d in sa-single sa-cluster; do
+            if [ -f "${RUNNER_TEMP}/${d}/.studyatrium-install" ]; then sudo ./deploy/install.sh --yes --uninstall --purge --dir "${RUNNER_TEMP}/${d}" || true; fi
+          done
   build:
     # GitLab's stage model implicitly waits for the entire preceding "test" stage to succeed
     # before the "build" stage starts; needs: makes that explicit under GitHub's DAG model.
     # test-openapi-contract and test-ef-migrations were missing here (2026-09-11 audit): both
     # are described as gates but weren't in the release DAG, so a stale docs/api/openapi.json or
     # a missing Postgres twin migration still built, released and shipped to the cluster.
-    needs: [test-unit, test-i18n, test-lint, test-a11y, test-security, test-openapi-contract, test-ef-migrations, test-postgres, test-k8s-manifests, test-compose-scale, test-compose-selfhost]
+    needs: [test-unit, test-i18n, test-lint, test-a11y, test-security, test-openapi-contract, test-ef-migrations, test-postgres, test-k8s-manifests, test-compose-scale, test-compose-selfhost, test-install-script]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
