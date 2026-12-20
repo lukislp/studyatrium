@@ -84,7 +84,7 @@ services:
   # internet, hence the egress network; a later run finds the certificate and exits at once).
   # Not read-only because apk writes to the root filesystem; nothing but this container runs here.
   dp-cert:
-    image: alpine:3.24
+    image: alpine:3.25
     command:
       - sh
       - -c
