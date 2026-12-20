@@ -12,7 +12,7 @@
      this is a preview of a specific plan, not a general calendar. Reuses CalendarDayColumn (real
      sessions, "now" line, today/past styling) via its GhostContent slot for the proposed
      sessions, so the visual language matches the real calendar exactly. -->
-<div class="cal-outer" id="@ContainerId">
+<div class="cal-outer" id="@ContainerId" role="region" tabindex="0" aria-labelledby="@LabelledBy">
     <div class="cal-inner">
         <div class="cal-header-row">
             <div class="cal-hours-spacer"></div>
@@ -55,6 +55,9 @@
 
 @code {
     [Parameter, EditorRequired] public string ContainerId { get; set; } = "planner-cal-outer";
+    /// <summary>The id of the visible heading that names the grid: the grid scrolls, so it is a focusable
+    /// region and needs an accessible name (WCAG 2.1.1, 4.1.2).</summary>
+    [Parameter, EditorRequired] public string LabelledBy { get; set; } = "";
     [Parameter] public List<PlanProposal> Proposals { get; set; } = new();
     [Parameter] public List<StudySession> ExistingSessions { get; set; } = new();
     [Parameter] public EventCallback<PlanProposal> OnConfirmOne { get; set; }

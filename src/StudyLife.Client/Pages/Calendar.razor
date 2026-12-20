@@ -57,8 +57,11 @@
     <!-- Outer: horizontal scroll only. Keeps its id/element identity across the
          skeleton<->grid swap below, so the JS interop attached to it (initCalendarSwipe,
          scrollElementToMinute - see Calendar.razor.cs) never has to re-attach.
-         .fab-scroll-end: on phones the grid's last hours scroll above the action button. -->
-    <div class="cal-outer fab-scroll-end" id="cal-outer" tabindex="-1">
+         .fab-scroll-end: on phones the grid's last hours scroll above the action button.
+         It is a scroll container without focusable children while the grid is empty, so it is itself a
+         named, focusable region: keyboard users can scroll it with the arrow keys (WCAG 2.1.1). It is also
+         the focus-return fallback of the dialogs and the home of the swipe handling. -->
+    <div class="cal-outer fab-scroll-end" id="cal-outer" role="region" tabindex="0" aria-labelledby="cal-week-label">
         @if (_gridLoading)
         {
             <SkeletonRegion><div class="sl-skeleton sl-skeleton-xl" aria-hidden="true"></div></SkeletonRegion>

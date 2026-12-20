@@ -87,7 +87,7 @@ public class DateFormatFamilyTests : IDisposable
         using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
 
-        var cut = ctx.Render<PlannerCalendarPreview>(p => p.Add(c => c.ContainerId, "preview"));
+        var cut = ctx.Render<PlannerCalendarPreview>(p => p.Add(c => c.ContainerId, "preview").Add(c => c.LabelledBy, "h"));
 
         var labels = cut.FindAll(".hour-label").Select(l => l.TextContent.Trim()).ToList();
         Assert.Equal("12 AM", labels[0]);
@@ -103,7 +103,7 @@ public class DateFormatFamilyTests : IDisposable
         using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
 
-        var cut = ctx.Render<PlannerCalendarPreview>(p => p.Add(c => c.ContainerId, "preview"));
+        var cut = ctx.Render<PlannerCalendarPreview>(p => p.Add(c => c.ContainerId, "preview").Add(c => c.LabelledBy, "h"));
 
         var labels = cut.FindAll(".hour-label").Select(l => l.TextContent.Trim()).ToList();
         Assert.Equal("07:00", labels[7]);
