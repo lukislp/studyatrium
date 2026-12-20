@@ -357,7 +357,7 @@ On the very first start (no user registered yet), the server prints a one-time s
 
 **What the server logs.** Operational logs carry ids, counts and outcomes only: user, session, subscription and note ids, notification keys, HTTP statuses, error types. They never carry content: no course names, session topics, note titles, push titles or bodies, Web Push endpoint URLs, push tokens, device names or user agents, and no client IP addresses (the only exception is a startup-style warning that names a reverse proxy address to trust, which is the operator's own infrastructure). Anything that would help debugging but contains such content stays at Debug level, which is off by default and should stay off in production.
 
-A single-container deployment (`docker run ghcr.io/lukislp/studylife-server`, or plain `dotnet run` for local dev) works too and needs no Kubernetes at all - `Worker:Enabled` defaults to `true`, so one process/container handles both web traffic and the background tick, SQLite lives under `app_data/`, and the in-memory cache replaces Redis.
+A single-container deployment (`docker run ghcr.io/lukislp/studylife-server`, or plain `dotnet run` for local dev) works too and needs no Kubernetes at all - `Worker:Enabled` defaults to `true`, so one process/container handles both web traffic and the background tick, SQLite lives under `app_data/`, and the in-memory cache replaces Redis. Ready-made Docker Compose files for a single host - one container with SQLite, or PostgreSQL + Redis + several web replicas + a load balancer + a nightly database backup, each with optional automatic HTTPS through Caddy - are in [deploy/](deploy/README.md).
 
 **Behind a reverse proxy.** The server takes the client IP and scheme (`X-Forwarded-For`, `X-Forwarded-Proto`) only from upstreams it trusts. By default that is loopback and the container's own gateway, which covers a proxy on the same host that reaches a published Docker port. A proxy on another machine (Nginx Proxy Manager, Traefik, a Kubernetes gateway) must be listed, otherwise every request looks like plain HTTP and the HTTPS redirect loops. The server logs a warning that names the address to add:
 
@@ -616,6 +616,7 @@ Runs as GitHub Actions (`.github/workflows/ci-cd.yml`) on every push to `main`, 
 | test | `test-ef-migrations` | Fails if the SQLite or the PostgreSQL model has changes without a migration |
 | test | `test-k8s-manifests` | `kubeconform` schema validation of `k8s/` and of the kustomize output Flux actually applies |
 | test | `test-compose-scale` | Syntax/interpolation check of `docker-compose.scale.yml` |
+| test | `test-compose-selfhost` | Validates the `deploy/` compose files and boots both (single container; cluster with two web replicas behind the load balancer) |
 | build | `build` | Restore (`--locked-mode` against the committed `packages.lock.json` files, like every restore in CI) and build all projects (needs all test jobs to pass) |
 | version | `get-version` | Dry run of the lktec-bot release module against Conventional Commits; the rest of the chain skips itself when no release is due. Push events only |
 | publish | `publish-server` | `dotnet publish` (linux-x64 + linux-arm64) + ZIP artifact |

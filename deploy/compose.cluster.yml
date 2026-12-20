@@ -1,0 +1,411 @@
+# SPDX-FileCopyrightText: 2026 Lukas Körber
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# StudyAtrium on ONE host, built like the Kubernetes setup: PostgreSQL instead of SQLite, Redis
+# (with a password) instead of the in-memory cache, several web replicas plus exactly one worker,
+# and a load balancer in front. For people who want to scale beyond one container or want a real
+# database; the production-grade sibling of ../docker-compose.scale.yml (which stays the
+# disposable learning stack). Everything is driven by deploy/.env (copy deploy/.env.example).
+#
+#   cp deploy/.env.example deploy/.env      # then edit it, at least the two passwords
+#   docker compose -f deploy/compose.cluster.yml up -d
+#
+# Optional automatic HTTPS (Caddy + Let's Encrypt, needs a public domain and ports 80/443):
+#   docker compose -f deploy/compose.cluster.yml --profile caddy up -d
+#
+# More or fewer web replicas: STUDYATRIUM_WEB_REPLICAS in deploy/.env. Never more than ONE worker
+# (it sends the reminders; there is no distributed lock, a second one would send them twice).
+# The first start prints a one-time setup code that the first passkey registration asks for:
+#   docker compose -f deploy/compose.cluster.yml logs web | grep -i -A2 "setup code"
+#
+# Details: deploy/README.md.
+
+name: studyatrium
+
+x-app-env: &app-env
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_URLS: http://+:8080
+  TZ: ${STUDYATRIUM_TZ:-Europe/Berlin}
+  Database__Provider: Postgres
+  # Npgsql opens up to 100 connections per process by default; the cap keeps the replicas well
+  # inside the server's max_connections (200) however many are started.
+  Database__ConnectionString: "Host=postgres;Port=5432;Database=studyatrium;Username=studyatrium;Password=${STUDYATRIUM_POSTGRES_PASSWORD:?set STUDYATRIUM_POSTGRES_PASSWORD in deploy/.env};Maximum Pool Size=20"
+  Cache__Provider: Redis
+  Cache__ConnectionString: redis:6379
+  # Redis AUTH. No TLS on this connection: Redis is reachable only on the internal "backend"
+  # network of this one host (no route out, no published port), so nothing crosses a network
+  # that TLS would protect. On several hosts, use the Kubernetes setup (k8s/03-redis.yaml).
+  Cache__Password: ${STUDYATRIUM_REDIS_PASSWORD:?set STUDYATRIUM_REDIS_PASSWORD in deploy/.env}
+  # With Redis the server keeps its Data Protection key ring in Redis and encrypts it with this
+  # certificate (written once by the dp-cert service below); it refuses to start without it.
+  DataProtection__CertPath: /etc/studyatrium-dataprotection/tls.crt
+  DataProtection__KeyPath: /etc/studyatrium-dataprotection/tls.key
+  # Who may report the client IP and scheme (X-Forwarded-For/-Proto): the compose network (the
+  # load balancer) and loopback (the health check). Setting any entry REPLACES the server's
+  # default, see README "Behind a reverse proxy". Proxies in front of the load balancer are
+  # trusted by the load balancer itself (see lb below), not here.
+  ForwardedHeaders__KnownNetworks__0: ${STUDYATRIUM_SUBNET:-172.29.88.0/24}
+  ForwardedHeaders__KnownNetworks__1: 127.0.0.0/8
+  # Optional, passed through from deploy/.env only when set there (a variable without a value
+  # is left out of the container; an empty value would be an error for the server).
+  Fido2__ServerDomain:
+  Fido2__Origins__0:
+
+x-app: &app
+  image: ghcr.io/lukislp/studylife-server:${STUDYATRIUM_VERSION:?set STUDYATRIUM_VERSION in deploy/.env}
+  restart: unless-stopped
+  # Same hardening as k8s/04-web.yaml: no root filesystem writes (state is in PostgreSQL and
+  # Redis), no capabilities. /tmp and $HOME (the ONNX runtime cache of the text-to-speech feature)
+  # are scratch space; app_data only receives the SQLite-era folders the server always creates.
+  read_only: true
+  tmpfs:
+    - /tmp:size=512m
+    - /home/app:size=64m,uid=1654,gid=1654,mode=0700
+    - /app/app_data:size=64m,uid=1654,gid=1654,mode=0700
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  volumes:
+    - dataprotection:/etc/studyatrium-dataprotection:ro
+  networks:
+    - frontend
+    - backend
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  # One-shot: creates the certificate that encrypts the Data Protection key ring, on first start
+  # only, and gives the app user (1654) read access. The volume it lives in is part of the
+  # installation: keep it as long as the Redis volume exists (see README, "Backup and restore").
+  # The official alpine image has no openssl, so the first run installs it with apk (needs the
+  # internet, hence the egress network; a later run finds the certificate and exits at once).
+  # Not read-only because apk writes to the root filesystem; nothing but this container runs here.
+  dp-cert:
+    image: alpine:3.24
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        if [ -s /dp/tls.key ] && [ -s /dp/tls.crt ]; then
+          exit 0
+        fi
+        apk add --no-cache openssl
+        umask 077
+        openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 36500 \
+          -subj "/CN=studyatrium-dataprotection" -keyout /dp/tls.key -out /dp/tls.crt
+        chmod 0400 /dp/tls.key
+        chmod 0444 /dp/tls.crt
+        chown 1654:1654 /dp/tls.key /dp/tls.crt
+    restart: "no"
+    cap_drop: [ALL]
+    # What apk and the chown need as root: owner changes, and permission overrides on files it
+    # does not own. Nothing else.
+    cap_add: [CHOWN, FOWNER, DAC_OVERRIDE, SETFCAP]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - dataprotection:/dp
+    networks:
+      - bootstrap
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    # Started as the image's own postgres user (uid 70) so no capabilities are needed at all.
+    user: "70:70"
+    environment:
+      POSTGRES_DB: studyatrium
+      POSTGRES_USER: studyatrium
+      POSTGRES_PASSWORD: ${STUDYATRIUM_POSTGRES_PASSWORD:?set STUDYATRIUM_POSTGRES_PASSWORD in deploy/.env}
+    command: ["postgres", "-c", "max_connections=200"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studyatrium -d studyatrium"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    user: redis
+    environment:
+      REDIS_PASSWORD: ${STUDYATRIUM_REDIS_PASSWORD:?set STUDYATRIUM_REDIS_PASSWORD in deploy/.env}
+    # The password comes from the environment, not the compose file's command line. Append-only
+    # persistence keeps the Data Protection key ring and the version counters over a restart.
+    command:
+      - sh
+      - -c
+      - exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --save 300 10
+    volumes:
+      - redis-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Stateless web replicas. No container_name and no published port: the load balancer is the
+  # only way in. Worker__Enabled=false, so the 30-second reminder/report tick runs only in the
+  # worker below.
+  web:
+    <<: *app
+    environment:
+      <<: *app-env
+      Worker__Enabled: "false"
+    depends_on:
+      dp-cert:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      replicas: ${STUDYATRIUM_WEB_REPLICAS:-2}
+    mem_limit: ${STUDYATRIUM_MEMORY_LIMIT:-1200m}
+    # /healthz/ready runs a real SELECT 1. Plain HTTP without X-Forwarded-Proto is redirected to
+    # HTTPS (307) before the endpoint runs, and curl -f accepts a 307, so the header is sent
+    # (loopback is trusted above) and only a plain 200 counts as healthy.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - '[ "$$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" http://127.0.0.1:8080/healthz/ready)" = 200 ]'
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Exactly one: it runs the background tick (reminders, reports, maintenance). It starts once a
+  # web replica is healthy, so the database schema is already migrated.
+  worker:
+    <<: *app
+    environment:
+      <<: *app-env
+      Worker__Enabled: "true"
+      # The text-to-speech and dictation models are only loaded where requests are served.
+      Speech__Enabled: "false"
+    depends_on:
+      dp-cert:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    mem_limit: 256m
+    # /healthz/live needs no database: the worker has no routing role, so a database outage must
+    # not make it look dead (see docs/SCALING.md, "DB-Aware Health Endpoints").
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - '[ "$$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" http://127.0.0.1:8080/healthz/live)" = 200 ]'
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # The one entry point: spreads requests over the web replicas (Caddy re-resolves the service
+  # name every few seconds, so replicas added or removed with STUDYATRIUM_WEB_REPLICAS are picked
+  # up without a restart) and drops a replica from rotation while /healthz/ready fails. Plain HTTP
+  # on the published port, for your own reverse proxy (or the caddy service below).
+  lb:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      STUDYATRIUM_SUBNET: ${STUDYATRIUM_SUBNET:-172.29.88.0/24}
+      # Optional, see .env.example: a reverse proxy on another machine.
+      ForwardedHeaders__KnownProxies__0:
+      ForwardedHeaders__KnownNetworks__2:
+    ports:
+      - "${STUDYATRIUM_BIND_ADDRESS:-127.0.0.1}:${STUDYATRIUM_PORT:-8080}:8080"
+    volumes:
+      - ./Caddyfile.lb:/etc/caddy/Caddyfile:ro
+    read_only: true
+    tmpfs:
+      - /data:uid=1000,gid=1000
+      - /config:uid=1000,gid=1000
+    cap_drop: [ALL]
+    # The caddy binary carries a file capability (binding low ports), which a container without it
+    # in its bounding set cannot even execute; the server below listens on 8080 and never uses it.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    depends_on:
+      web:
+        condition: service_healthy
+    # Healthy once the load balancer reaches a ready web replica (the loopback address is trusted
+    # in Caddyfile.lb, so the header is believed).
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header='X-Forwarded-Proto: https' http://127.0.0.1:8080/healthz/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - frontend
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Optional HTTPS in front of the load balancer (docker compose --profile caddy up -d): Caddy
+  # obtains and renews a Let's Encrypt certificate for STUDYATRIUM_DOMAIN on its own. Needs DNS
+  # for that name pointing at this host and ports 80 and 443 reachable from the internet.
+  caddy:
+    image: caddy:2-alpine
+    profiles: [caddy]
+    restart: unless-stopped
+    depends_on:
+      lb:
+        condition: service_healthy
+    environment:
+      STUDYATRIUM_DOMAIN: ${STUDYATRIUM_DOMAIN:-}
+      STUDYATRIUM_UPSTREAM: lb:8080
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    networks:
+      - frontend
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Nightly PostgreSQL backup: one custom-format dump per day in STUDYATRIUM_BACKUP_DIR, dumps older
+  # than STUDYATRIUM_BACKUP_KEEP_DAYS are deleted. (The server's own weekly backup covers SQLite
+  # only.) The first dump is taken right after the first start, then once a day from
+  # STUDYATRIUM_BACKUP_HOUR (UTC) on. The container is "unhealthy" in `docker compose ps` when
+  # the newest dump is older than 26 hours. Restore: deploy/README.md.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    # Root without capabilities (DAC_OVERRIDE only, to write into whatever directory you mount),
+    # so the dumps belong to root on the host and are not readable by other users (umask 077).
+    user: "0:0"
+    entrypoint: ["sh", "-c"]
+    environment:
+      PGHOST: postgres
+      PGUSER: studyatrium
+      PGDATABASE: studyatrium
+      PGPASSWORD: ${STUDYATRIUM_POSTGRES_PASSWORD:?set STUDYATRIUM_POSTGRES_PASSWORD in deploy/.env}
+      KEEP_DAYS: ${STUDYATRIUM_BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${STUDYATRIUM_BACKUP_HOUR:-3}
+    command:
+      - |
+        set -u
+        umask 077
+        while true; do
+          day=$$(date -u +%F)
+          hour=$$(date -u +%H)
+          hour=$${hour#0}
+          newest=$$(ls /backups/studyatrium-*.dump 2>/dev/null | head -n 1)
+          if [ ! -e "/backups/studyatrium-$$day.dump" ] && { [ "$$hour" -ge "$$BACKUP_HOUR" ] || [ -z "$$newest" ]; }; then
+            if pg_dump --format=custom --file="/backups/.partial.dump"; then
+              mv "/backups/.partial.dump" "/backups/studyatrium-$$day.dump"
+              echo "backup written: studyatrium-$$day.dump"
+              find /backups -name 'studyatrium-*.dump' -mtime +"$$KEEP_DAYS" -delete
+            else
+              rm -f "/backups/.partial.dump"
+              echo "backup FAILED" >&2
+            fi
+          fi
+          sleep 600
+        done
+    volumes:
+      - ${STUDYATRIUM_BACKUP_DIR:-./backups}:/backups
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name 'studyatrium-*.dump' -mmin -1560 | grep -q ."]
+      interval: 1h
+      timeout: 10s
+      retries: 1
+      start_period: 10m
+    networks:
+      - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  postgres-data:
+  redis-data:
+  dataprotection:
+  caddy-data:
+  caddy-config:
+
+networks:
+  # Reaches the internet (push relay, Web Push) and carries the published ports. Fixed subnet so
+  # the web replicas can trust the load balancer and Caddy by network (see app-env above).
+  frontend:
+    ipam:
+      config:
+        - subnet: ${STUDYATRIUM_SUBNET:-172.29.88.0/24}
+  # PostgreSQL and Redis live here only: no route out, nothing published.
+  backend:
+    internal: true
+  # Only for the one-shot dp-cert, which downloads openssl once. Nothing else is attached.
+  bootstrap: {}
