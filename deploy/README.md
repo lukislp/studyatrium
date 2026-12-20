@@ -138,15 +138,14 @@ docker compose -f deploy/compose.single.yml start
 `studyatrium-YYYY-MM-DD.dump` (PostgreSQL custom format) to `STUDYATRIUM_BACKUP_DIR` (default
 `deploy/backups`): the first one right after the first start, then one a day from
 `STUDYATRIUM_BACKUP_HOUR` (UTC), the last `STUDYATRIUM_BACKUP_KEEP_DAYS` days kept. `docker compose ps`
-shows the service as unhealthy when the newest dump is older than 26 hours. The dumps hold all user
+shows the service as unhealthy when the newest dump is older than 26 hours. The dumps are owned by root (mode 0600, hence `sudo` in the restore) and hold all user
 data: restrict the directory and copy it off the machine. Restore:
 
 ```bash
 docker compose -f deploy/compose.cluster.yml stop web worker lb
-docker compose -f deploy/compose.cluster.yml exec -T postgres \
-  pg_restore -U studyatrium -d studyatrium --clean --if-exists --no-owner \
-  < deploy/backups/studyatrium-2026-01-31.dump
-docker compose -f deploy/compose.cluster.yml up -d
+sudo cat deploy/backups/studyatrium-2026-01-31.dump | \
+  docker compose -f deploy/compose.cluster.yml exec -T postgres \
+  pg_restore -U studyatrium -d studyatrium --clean --if-exists --no-owner
 ```
 
 Redis holds only caches, counters and the encrypted key ring, nothing to back up. If you ever

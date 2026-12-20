@@ -862,7 +862,8 @@ jobs:
           test "${code}" = 200
           # The nightly backup ran at start and is a readable dump.
           dump=$(ls deploy/backups/studyatrium-*.dump | head -n 1)
-          docker compose -f deploy/compose.cluster.yml exec -T postgres pg_restore --list < "${dump}" > /dev/null
+          # (dumps are root-owned with mode 0600, so read them with sudo)
+          sudo cat "${dump}" | docker compose -f deploy/compose.cluster.yml exec -T postgres pg_restore --list > /dev/null
           docker compose -f deploy/compose.cluster.yml ps
       - name: Show cluster logs on failure
         if: failure()
