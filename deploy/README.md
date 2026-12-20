@@ -37,8 +37,10 @@ Every release carries `studyatrium-deploy.tar.gz`: `install.sh` and the five fil
 that release, so the script installs exactly the release it came with. Next to it are
 `studyatrium-deploy.tar.gz.sigstore.json` (Sigstore signature) and
 `studyatrium-deploy.tar.gz.intoto.jsonl` (build provenance). Check it before you run anything from
-it (needs [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) v2 or later; set
-`VERSION` to the release you want, without the `v`):
+it. This needs [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) v2 or later,
+which Debian 13, Ubuntu 24.04 and newer package: `sudo apt install cosign` (older systems: see the
+cosign installation page, or use `gh attestation verify` below). Set `VERSION` to the release you
+want, without the `v`:
 
 ```bash
 VERSION=X.Y.Z   # a release that carries the bundle, see the releases page
@@ -78,17 +80,46 @@ sudo ./install.sh --yes --variant cluster --replicas 3 --backup-dir /srv/studyat
   --proxy-ip 192.168.1.10 --public-host studyatrium.example.com
 ```
 
-What it asks (every question has a flag, `--help` lists all of them):
+What it asks, in this order (every question has a flag, `--help` lists all of them; a flag that
+answers a question skips it, and `--yes` takes the default everywhere):
 
-- **Variant:** `single` (default) or `cluster`.
-- **Install directory:** `/opt/studyatrium` by default. The script copies the compose files there
-  and writes `.env` (mode `0600`) and a small `.studyatrium-install` marker.
-- **Domain:** with `--domain` Caddy gets a Let's Encrypt certificate (`--profile caddy`); ports 80 and
-  443 must be free and reachable, the script warns when they are taken. Without a domain the app is
-  published on `--bind`:`--port` for your own proxy; a proxy on another machine is entered with
-  `--proxy-ip` or `--proxy-network` (they go into the `ForwardedHeaders__*` settings) and
-  `--public-host` pins the passkey domain.
-- **Cluster:** number of web replicas, backup directory, UTC hour and retention of the nightly dump.
+1. **Docker**, only when it is missing: the script offers to install Docker Engine and the Compose
+   plugin from Docker's official apt repository (default answer: yes). With `--yes` it never
+   installs software on its own: it stops and says how to install Docker, unless you pass
+   `--install-docker`.
+2. **Variant** (`--variant`): `1` single, one container with SQLite, for one person, a family or a
+   small group (default); `2` cluster, PostgreSQL, Redis, several replicas and nightly backups, for
+   many users. The words `single` and `cluster` work as well.
+3. **Install directory** (`--dir`): `/opt/studyatrium` by default. The script copies the compose
+   files there and writes `.env` (mode `0600`) and a small `.studyatrium-install` marker.
+4. **How will people reach StudyAtrium?**
+   1. *Own domain with automatic HTTPS (recommended)* (`--domain`): asks for the domain and turns on
+      Caddy with a Let's Encrypt certificate. Ports 80 and 443 must be free and reachable. Before
+      starting, the script warns (it does not stop) when they are taken, when the domain does not
+      resolve, or when it resolves to an address that is not this host's. It only uses the system
+      resolver and the host's own addresses, never an external "what is my IP" service; behind a
+      router it cannot know the public address and tells you to check the port forwarding.
+   2. *Behind a reverse proxy I already run* (nginx, Traefik, Nginx Proxy Manager, ...): asks whether
+      the proxy runs on this machine. If yes, the app listens on `127.0.0.1` and only the port is
+      asked (`--port`). If not, it listens on `0.0.0.0` (use a firewall; the script warns) and asks
+      for the proxy's IP address **or** network in one question; an IP goes into
+      `ForwardedHeaders__KnownProxies__0` (`--proxy-ip`), a CIDR network into
+      `ForwardedHeaders__KnownNetworks__2` (`--proxy-network`). Last, it asks for the public name
+      people sign in on, for example `studyatrium.example.com`, the address in the browser
+      (`--public-host`): it pins the passkey domain.
+   3. *Only try it on this machine for now*: listens on `127.0.0.1` (`--bind`, `--port` change it),
+      no HTTPS. Sign-in from other devices needs HTTPS; the last lines of the run say how to switch
+      later (see [HTTPS: Caddy or your own proxy](#https-caddy-or-your-own-proxy)).
+5. **Cluster only:** number of web replicas, backup directory, UTC hour and retention of the
+   nightly dump.
+
+Any of the flags `--domain`, `--proxy-ip`, `--proxy-network` or `--public-host` answers question 4
+(the first one wins: a domain means Caddy); without flags and with `--yes` the app is published on
+`127.0.0.1:8080`, exactly as before.
+
+The images are pulled quietly (one "Pulling images" step, no progress bars), so unattended runs and
+logs stay short. At the end the script prints the setup code and the exact `docker compose ... logs`
+command that shows it again: the server prints it at every start until the first account exists.
 
 Passwords are generated on the host from `/dev/urandom` and are never printed. The release is the
 one the script belongs to (`STUDYATRIUM_RELEASE_VERSION` at the top of the script, stamped by a
@@ -106,8 +137,9 @@ sudo ./install.sh --uninstall --dir /opt/studyatrium                # stops the 
 sudo ./install.sh --uninstall --purge --dir /opt/studyatrium        # also deletes the volumes; asks you to type DELETE
 ```
 
-Run `--update` from the checkout or the release files of the version you move to. Take a backup
-first, see [Updates](#updates).
+Run `--update` from the checkout or the release files of the version you move to: download and
+verify the newer [signed bundle](#signed-release-bundle), unpack it and start `sudo ./install.sh
+--update --dir /opt/studyatrium` from the new folder. Take a backup first, see [Updates](#updates).
 ## Quick start
 
 ```bash
