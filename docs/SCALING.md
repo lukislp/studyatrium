@@ -92,7 +92,11 @@ dotnet publish src/StudyLife.Server/StudyLife.Server.csproj -c Release --runtime
   --no-self-contained -o publish/amd64
 docker build -f src/StudyLife.Server/Dockerfile -t studylife-server:scale-local .
 
-# 2. Start it, scale to 5 server replicas
+# 2. Start it with one server replica first (the first start creates the database schema; replicas
+#    migrating at the same moment can collide once), then scale to 5. A one-shot `dp-cert` service
+#    creates the Data Protection certificate that the server requires with Redis (it installs
+#    openssl with apk once, so the first start needs internet access).
+docker compose -f docker-compose.scale.yml up -d --scale server=1
 docker compose -f docker-compose.scale.yml up -d --scale server=5
 
 # 3. Read the setup code from the logs of any server OR worker container (all show
@@ -834,13 +838,18 @@ deployment:
   `kubectl apply --dry-run=client`: despite `--validate=false`, this still needs API discovery
   against a real server and fails in CI with no cluster connection at all - tested and confirmed
   locally before this decision was made.
-- **`test-compose-scale`**: `docker compose -f docker-compose.scale.yml config` (a pure
-  syntax/interpolation check, no actual startup).
+- **`test-compose-scale`**: `docker compose -f docker-compose.scale.yml config`, then a real start with
+  three server replicas (the released image from `deploy/.env.example` instead of a local build) behind
+  the nginx load balancer; `/healthz/ready` must answer a plain 200 through it (nginx passes on an
+  incoming `X-Forwarded-Proto`; without it the server answers 307).
 - **`test-compose-selfhost`**: the production compose files for self-hosters (`deploy/`, see
   `deploy/README.md`): `docker compose config` with the example env (with and without the `caddy`
   profile), then a real start of both - `compose.single.yml` must answer `/healthz/ready`, and
   `compose.cluster.yml` with two web replicas must answer it through the load balancer and leave a
   readable `pg_dump` file. It uses the released image named in `deploy/.env.example`.
+- **`test-install-script`**: `shellcheck` on `deploy/*.sh`, then `deploy/install.sh --yes` run as root
+  for the single variant and for the cluster with two replicas (healthy, setup code printed, `.env` mode
+  0600, a second run leaves `.env` alone, `--update` and `--uninstall --purge` work).
 
 No new image-build job needed: `docker-server` (uses `src/StudyLife.Server/Dockerfile`, see
 above) already builds the single image that works equally for SQLite/Postgres, Memory/Redis,
