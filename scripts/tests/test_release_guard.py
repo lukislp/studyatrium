@@ -18,6 +18,7 @@ guard = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(guard)
 
 ALL_ASSETS = [{"name": n} for n in ("server.zip", "server.zip.sigstore.json", "server.zip.intoto.jsonl")]
+BUNDLE_ASSETS = [{"name": n} for n in ("studyatrium-deploy.tar.gz", "studyatrium-deploy.tar.gz.sigstore.json", "studyatrium-deploy.tar.gz.intoto.jsonl")]
 
 
 class DriftProblemTests(unittest.TestCase):
@@ -142,6 +143,29 @@ class AssetProblemTests(unittest.TestCase):
         newer = [self._release(f"v1.0.{i}", f"2026-11-0{i}T00:00:00Z", ALL_ASSETS) for i in range(1, 6)]
         draft = self._release("untagged-1", "2026-12-01T00:00:00Z", [], draft=True)
         self.assertEqual(guard.asset_problems([old_unsigned, *newer, draft], 5, {}), ([], []))
+
+    def test_bundle_is_not_required_before_the_first_release_that_has_it(self):
+        releases = [
+            self._release("v1.0.1", "2026-11-01T00:00:00Z", ALL_ASSETS),
+            self._release("v1.0.2", "2026-11-02T00:00:00Z", ALL_ASSETS + BUNDLE_ASSETS),
+            self._release("v1.0.3", "2026-11-03T00:00:00Z", ALL_ASSETS + BUNDLE_ASSETS),
+        ]
+        self.assertEqual(guard.asset_problems(releases, 5, {}), ([], []))
+
+    def test_bundle_is_required_after_the_first_release_that_has_it(self):
+        releases = [
+            self._release("v1.0.2", "2026-11-02T00:00:00Z", ALL_ASSETS + BUNDLE_ASSETS),
+            self._release("v1.0.3", "2026-11-03T00:00:00Z", ALL_ASSETS + BUNDLE_ASSETS[:1]),
+        ]
+        problems, _ = guard.asset_problems(releases, 5, {})
+        self.assertEqual(problems, ["v1.0.3 is missing studyatrium-deploy.tar.gz.sigstore.json, studyatrium-deploy.tar.gz.intoto.jsonl"])
+
+    def test_current_release_must_carry_the_bundle_even_as_the_first(self):
+        releases = [self._release("v1.0.1", "2026-11-01T00:00:00Z", ALL_ASSETS)]
+        self.assertEqual(guard.asset_problems(releases, 5, {}), ([], []))
+        problems, _ = guard.asset_problems(releases, 5, {}, current_tag="v1.0.1")
+        self.assertEqual(len(problems), 1)
+        self.assertIn("studyatrium-deploy.tar.gz", problems[0])
 
     def test_cli_reads_the_api_json(self):
         releases = [self._release("v9.9.9", "2026-11-04T00:00:00Z", [{"name": "server.zip"}])]
