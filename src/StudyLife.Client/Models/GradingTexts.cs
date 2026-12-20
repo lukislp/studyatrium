@@ -34,7 +34,12 @@ public static class GradingTexts
 
     /// <summary>A preset's name; a preset without a text of its own (a newly added country) shows its id.</summary>
     public static string PresetName(GradingText t, string id) =>
-        id == GradingPresets.GermanyId ? t.GradingPresetDe ?? id : id.ToUpperInvariant();
+        id switch
+        {
+            GradingPresets.GermanyId => t.GradingPresetDe ?? id,
+            GradingPresets.SwitzerlandId => t.GradingPresetCh ?? id,
+            _ => id.ToUpperInvariant(),
+        };
 
     /// <summary>The text of a preset band's key. No band texts exist yet, so it is the key itself; a text table for
     /// preset keys plugs in here (a user band is free text and never goes through this).</summary>

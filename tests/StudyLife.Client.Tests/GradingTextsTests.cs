@@ -221,6 +221,7 @@ public class GradingTextsTests : IDisposable
     {
         var t = Texts("en");
         Assert.Equal("Germany", GradingTexts.PresetName(t, GradingPresets.GermanyId));
+        Assert.Equal("Switzerland", GradingTexts.PresetName(t, GradingPresets.SwitzerlandId));
         Assert.Equal("UK", GradingTexts.PresetName(t, "uk"));
     }
 
