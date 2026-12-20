@@ -590,16 +590,16 @@
       },
       "Whisper.net.Runtime": {
         "type": "Transitive",
-        "resolved": "1.9.1",
-        "contentHash": "TipPJkry69VwJ3XL38U082QK5Trqte6NgSOoosuyj/C1eRHabmBbLQ3ujjcDryg5pkXT7wXwAKU5+PxGIJyxkQ==",
+        "resolved": "1.9.6",
+        "contentHash": "YmRfBHmpNnt8WD8PKYCXE56eTxMADIEU6wvPWlvQZSAA/pfu2wMo4qxmToRYD6saxbSEj30iMhfWE2PfiKzgbQ==",
         "dependencies": {
-          "Whisper.net.Runtime.Metal": "1.9.1"
+          "Whisper.net.Runtime.Metal": "1.9.6"
         }
       },
       "Whisper.net.Runtime.Metal": {
         "type": "Transitive",
-        "resolved": "1.9.1",
-        "contentHash": "Ut5tZyCUwXMVdThoLvdvQ7GyLwjRMreR/p3LuMJvRiXidQ2AXxx2Tv8UOGtMxvL395AC3+IkHdN/kMfd+EPSEw=="
+        "resolved": "1.9.6",
+        "contentHash": "G/iYzXgAcUxzr93IYvGFi+oLAbUnZzdNn1u7wmRz96dGeIQX/jGyJQGQ9isVH6YYofhDJK/gxfBAWst5uOJVDQ=="
       },
       "pushrelay.client": {
         "type": "Project",
@@ -625,7 +625,7 @@
         "type": "Project",
         "dependencies": {
           "Whisper.net": "[1.9.1, )",
-          "Whisper.net.Runtime": "[1.9.1, )"
+          "Whisper.net.Runtime": "[1.9.6, )"
         }
       },
       "studylife.tts": {
