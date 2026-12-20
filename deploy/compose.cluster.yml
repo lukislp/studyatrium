@@ -112,7 +112,7 @@ services:
     networks:
       - bootstrap
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     # Started as the image's own postgres user (uid 70) so no capabilities are needed at all.
     user: "70:70"
@@ -329,7 +329,7 @@ services:
   # STUDYATRIUM_BACKUP_HOUR (UTC) on. The container is "unhealthy" in `docker compose ps` when
   # the newest dump is older than 26 hours. Restore: deploy/README.md.
   backup:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     # Root without capabilities (DAC_OVERRIDE only, to write into whatever directory you mount),
     # so the dumps belong to root on the host and are not readable by other users (umask 077).
