@@ -101,6 +101,28 @@ GitHub CLI can check it too:
 gh attestation verify server.zip --repo lukislp/studyatrium
 ```
 
+**Self-hosting bundle** `studyatrium-deploy.tar.gz` (the install script and the compose files of a
+release, see [deploy/README.md](deploy/README.md#signed-release-bundle)): signed and attested like
+`server.zip`. Download it and its signature from the release, for example version `X.Y.Z`:
+
+```sh
+BASE=https://github.com/lukislp/studyatrium/releases/download/vX.Y.Z
+curl -fsSLO "$BASE/studyatrium-deploy.tar.gz"
+curl -fsSLO "$BASE/studyatrium-deploy.tar.gz.sigstore.json"
+
+cosign verify-blob studyatrium-deploy.tar.gz \
+  --bundle studyatrium-deploy.tar.gz.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/lukislp/studyatrium/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+# or: gh attestation verify studyatrium-deploy.tar.gz -R lukislp/studyatrium
+
+tar -xzf studyatrium-deploy.tar.gz && cd studyatrium-deploy-X.Y.Z && sudo ./install.sh
+```
+
+An update is the same with the newer release: verify and unpack its bundle, then run
+`sudo ./install.sh --update --dir /opt/studyatrium`. Releases made before this bundle existed
+do not carry it.
+
 The repository was renamed from `lukislp/studylife` to `lukislp/studyatrium` on 2026-12-08.
 Releases up to and including **v4.21.0** were signed under the old name, so their certificate
 identity starts with `https://github.com/lukislp/studylife/`. To verify one of them, use
@@ -114,7 +136,7 @@ Recent releases carry both files, with one exception: **v3.24.0** has only
 mismatch. The file was left as published (release assets are never replaced) and was not signed
 afterwards, because a signature would vouch for a file that the tag does not reproduce. Use
 v3.25.0 or later. The release job refuses to release a tree that differs from the build,
-and CI checks that the latest releases carry both files (`scripts/release_guard.py`).
+and CI checks that the latest releases carry both files, and the same two for the self-hosting bundle from the release that introduced it (`scripts/release_guard.py`).
 
 **Version tags** (`vX.Y.Z`): from the release that follows the switch to the lktec-bot release
 module on, the tag is created by the lktec-bot GitHub App through the GitHub API together with the
