@@ -17,10 +17,43 @@
 #
 # (linux-arm64/publish/arm64 instead of amd64 on Apple Silicon/ARM hosts.)
 #
-# Start up and scale to 5 server replicas:
+# Start up and scale to 5 server replicas. The first start creates the database schema, so begin with
+# ONE server replica (replicas migrating at the same moment can collide once), then scale:
+#   docker compose -f docker-compose.scale.yml up -d --scale server=1
 #   docker compose -f docker-compose.scale.yml up -d --scale server=5
 
 services:
+  # One-shot: creates the certificate that encrypts the Data Protection key ring, on first start
+  # only (same service as in deploy/compose.cluster.yml), and gives the app user (1654) read
+  # access. The official alpine image has no openssl, so the first run installs it with apk (needs
+  # the internet, hence the egress-only bootstrap network; a later run finds the certificate and
+  # exits at once). `down -v` removes the volume, the next `up` creates a fresh certificate.
+  dp-cert:
+    image: alpine:3.25
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        if [ -s /dp/tls.key ] && [ -s /dp/tls.crt ]; then
+          exit 0
+        fi
+        apk add --no-cache openssl
+        umask 077
+        openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 36500 \
+          -subj "/CN=studyatrium-dataprotection" -keyout /dp/tls.key -out /dp/tls.crt
+        chmod 0400 /dp/tls.key
+        chmod 0444 /dp/tls.crt
+        chown 1654:1654 /dp/tls.key /dp/tls.crt
+    restart: "no"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER, DAC_OVERRIDE, SETFCAP]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - dataprotection:/dp
+    networks:
+      - bootstrap
   postgres:
     image: postgres:17-alpine
     environment:
@@ -58,11 +91,17 @@ services:
       Database__ConnectionString: Host=postgres;Port=5432;Database=studylife;Username=studylife;Password=${POSTGRES_PASSWORD:-studylife-scale-dev}
       Cache__Provider: Redis
       Cache__ConnectionString: redis:6379
+      # With Redis the server keeps its Data Protection key ring in Redis, encrypted with this
+      # certificate (created once by dp-cert below); it refuses to start without it.
+      DataProtection__CertPath: /etc/studyatrium-dataprotection/tls.crt
+      DataProtection__KeyPath: /etc/studyatrium-dataprotection/tls.key
       Worker__Enabled: "false"
       # The lb (nginx) sits on this compose network; only it may report the client IP and scheme
       # (ForwardedHeadersConfig - the default trusts loopback and the container gateway only).
       ForwardedHeaders__KnownNetworks__0: 172.28.0.0/16
     depends_on:
+      dp-cert:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -79,6 +118,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+    volumes:
+      - dataprotection:/etc/studyatrium-dataprotection:ro
     networks:
       - studylife-scale-net
 
@@ -94,11 +135,21 @@ services:
       Database__ConnectionString: Host=postgres;Port=5432;Database=studylife;Username=studylife;Password=${POSTGRES_PASSWORD:-studylife-scale-dev}
       Cache__Provider: Redis
       Cache__ConnectionString: redis:6379
+      # With Redis the server keeps its Data Protection key ring in Redis, encrypted with this
+      # certificate (created once by dp-cert below); it refuses to start without it.
+      DataProtection__CertPath: /etc/studyatrium-dataprotection/tls.crt
+      DataProtection__KeyPath: /etc/studyatrium-dataprotection/tls.key
       Worker__Enabled: "true"
     depends_on:
+      dp-cert:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      # Starts once a server replica is healthy, so the schema is already migrated (two processes
+      # creating it at the same moment can collide, as in deploy/compose.cluster.yml).
+      server:
         condition: service_healthy
     # Audit finding O6: /healthz/live (HealthController), not /healthz/ready - deliberately, for
     # consistency with k8s/05-worker.yaml's probes (see the comment there): the worker has no
@@ -113,6 +164,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+    volumes:
+      - dataprotection:/etc/studyatrium-dataprotection:ro
     networks:
       - studylife-scale-net
 
@@ -143,9 +196,14 @@ services:
       - studylife-scale-net
 
 networks:
+  # Only for the one-shot dp-cert, which downloads openssl once. Nothing else is attached.
+  bootstrap: {}
   studylife-scale-net:
     driver: bridge
     # Fixed so the servers can trust the lb by network (ForwardedHeaders__KnownNetworks__0 above).
     ipam:
       config:
         - subnet: 172.28.0.0/16
+
+volumes:
+  dataprotection:
