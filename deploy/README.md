@@ -28,10 +28,41 @@ passwords, starts the stack, waits for a real `200` from `/healthz/ready`, and p
 and the one-time setup code.
 
 It only installs what lies next to it: `compose.single.yml`, `compose.cluster.yml`, `Caddyfile`,
-`Caddyfile.lb` and `.env.example`. Use a git checkout (they are all in `deploy/`), or download the
-script together with those five files from one release. Signed release assets for this will follow
-in a later release; until then the checkout is the source of truth, and nothing is fetched from a
-branch at run time.
+`Caddyfile.lb` and `.env.example`. Use the signed bundle of a release (below) or a git checkout
+(they are all in `deploy/`); nothing is fetched from a branch at run time.
+
+### Signed release bundle
+
+Every release carries `studyatrium-deploy.tar.gz`: `install.sh` and the five files, stamped with
+that release, so the script installs exactly the release it came with. Next to it are
+`studyatrium-deploy.tar.gz.sigstore.json` (Sigstore signature) and
+`studyatrium-deploy.tar.gz.intoto.jsonl` (build provenance). Check it before you run anything from
+it (needs [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) v2 or later; set
+`VERSION` to the release you want, without the `v`):
+
+```bash
+VERSION=X.Y.Z   # a release that carries the bundle, see the releases page
+BASE="https://github.com/lukislp/studyatrium/releases/download/v${VERSION}"
+curl -fsSLO "${BASE}/studyatrium-deploy.tar.gz"
+curl -fsSLO "${BASE}/studyatrium-deploy.tar.gz.sigstore.json"
+
+cosign verify-blob studyatrium-deploy.tar.gz \
+  --bundle studyatrium-deploy.tar.gz.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/lukislp/studyatrium/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+# or, with the GitHub CLI:
+gh attestation verify studyatrium-deploy.tar.gz -R lukislp/studyatrium
+
+tar -xzf studyatrium-deploy.tar.gz
+cd "studyatrium-deploy-${VERSION}"
+sudo ./install.sh
+```
+
+To update later, download and verify the newer bundle the same way, unpack it and run
+`sudo ./install.sh --update --dir /opt/studyatrium` from the new folder; it moves the installation
+to the release of that bundle. More on verifying releases: [SECURITY.md](../SECURITY.md#verifying-releases).
+
+From a git checkout instead:
 
 ```bash
 git clone https://github.com/lukislp/studyatrium.git
