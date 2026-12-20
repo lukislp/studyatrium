@@ -115,6 +115,13 @@ updates:
     reviewers:
       - "lukislp"
     open-pull-requests-limit: 5
+    ignore:
+      # A Postgres major version cannot read an existing data directory without a dump and
+      # restore (and 18+ images also move PGDATA), so a bump would leave self-hosted clusters
+      # unable to start. Majors are raised by hand together with an upgrade path; postgres stays
+      # on the same major as the k8s setup and CI.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
   # The push relay client library, a git submodule in external/push-relay pinned to a commit while
   # the relay contract is a draft (it becomes a NuGet package later). The ci prefix releases
   # nothing: the bump changes no run-time behaviour until the server uses the library.
