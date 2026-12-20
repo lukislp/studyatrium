@@ -769,6 +769,7 @@ jobs:
   # replicas behind the load balancer. Pulls the released image named in deploy/.env.example, so
   # it needs no build and tests the files, not the code of the commit. Caddy itself is not
   # started: it needs a public name for Let's Encrypt.
+  # The cluster's one-shot dp-cert installs openssl with apk, hence dl-cdn.alpinelinux.org below.
   test-compose-selfhost:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -785,6 +786,7 @@ jobs:
             builds.dotnet.microsoft.com:443
             check.trivy.dev:443
             crl3.digicert.com:80
+            dl-cdn.alpinelinux.org:443
             dc.services.visualstudio.com:443
             fulcio.sigstore.dev:443
             ghcr.io:443
