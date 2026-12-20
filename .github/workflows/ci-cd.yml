@@ -720,6 +720,13 @@ jobs:
       # k8s/flux/06-kustomization-mdns.yaml): what Flux would apply, with the URL patch.
       - run: kubectl kustomize --load-restrictor LoadRestrictionsNone k8s/flux/mdns | docker run --rm -i ghcr.io/yannh/kubeconform:latest-alpine -summary -ignore-missing-schemas -
 
+  # docker-compose.scale.yml (the disposable learning stack): validated, then really started with
+  # three server replicas behind the nginx load balancer, and /healthz/ready must answer 200 through it.
+  # Pulls the released image named in deploy/.env.example instead of building one (the job tests the
+  # compose file and nginx.conf, not the code of the commit). The one-shot dp-cert installs openssl
+  # with apk, hence dl-cdn.alpinelinux.org below. (Until this job booted the stack it only ran
+  # config, which could not notice that the servers refused to start without a Data Protection
+  # certificate.)
   test-compose-scale:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -736,6 +743,7 @@ jobs:
             builds.dotnet.microsoft.com:443
             check.trivy.dev:443
             crl3.digicert.com:80
+            dl-cdn.alpinelinux.org:443
             dc.services.visualstudio.com:443
             fulcio.sigstore.dev:443
             ghcr.io:443
@@ -762,7 +770,33 @@ jobs:
       # Pure syntax/interpolation check (no startup) - catches broken YAML or wrong
       # variable references before someone tests "docker compose up" by hand.
       - run: docker compose -f docker-compose.scale.yml config > /dev/null
-
+      - name: Boot the stack with three server replicas
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^STUDYATRIUM_VERSION=//p' deploy/.env.example)
+          image="ghcr.io/lukislp/studylife-server:${version}"
+          # Same stack, released image instead of the locally built studylife-server:scale-local.
+          printf 'services:\n  server:\n    image: %s\n  worker:\n    image: %s\n' "${image}" "${image}" > "${RUNNER_TEMP}/scale-override.yml"
+          echo "SCALE_OVERRIDE=${RUNNER_TEMP}/scale-override.yml" >> "${GITHUB_ENV}"
+          echo "SCALE_PORT=18090" >> "${GITHUB_ENV}"; export SCALE_PORT=18090
+          # First start with ONE server replica (the schema is created then; see the file header).
+          docker compose -f docker-compose.scale.yml -f "${RUNNER_TEMP}/scale-override.yml" up -d --wait --wait-timeout 300 --scale server=1
+          docker compose -f docker-compose.scale.yml -f "${RUNNER_TEMP}/scale-override.yml" up -d --wait --wait-timeout 300 --scale server=3
+      - name: Require a real 200 from /healthz/ready through the load balancer
+        run: |
+          set -euo pipefail
+          # Plain HTTP without X-Forwarded-Proto is redirected to HTTPS (307) before the endpoint
+          # runs; nginx passes the header on, so only a plain 200 counts here.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' "http://127.0.0.1:${SCALE_PORT}/healthz/ready")
+          echo "GET /healthz/ready -> ${code}"
+          test "${code}" = 200
+          docker compose -f docker-compose.scale.yml -f "${SCALE_OVERRIDE}" logs server | grep -i -A2 "setup code"
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.scale.yml -f "${SCALE_OVERRIDE}" logs --no-color --tail 200 || true
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f docker-compose.scale.yml -f "${SCALE_OVERRIDE}" down -v || true
   # The self-hosting compose files (deploy/, README "Deployment"): validated with the example env
   # (with and without the caddy profile), then both variants are really started and must answer
   # /healthz/ready on their published port - the single container, and the cluster with TWO web
