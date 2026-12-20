@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Lukas Körber
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Automatic HTTPS in front of StudyAtrium (Compose profile "caddy"). Caddy fetches and renews a
+# Let's Encrypt certificate for STUDYATRIUM_DOMAIN. The compose files set STUDYATRIUM_UPSTREAM
+# (host:port of the server, or of the load balancer in the cluster variant).
+#
+# Caddy sends X-Forwarded-For and X-Forwarded-Proto itself; the server believes them because
+# Caddy sits on the compose network it trusts (ForwardedHeaders__KnownNetworks__0). The server
+# compresses its own responses, so there is no "encode" here.
+
+{$STUDYATRIUM_DOMAIN} {
+	reverse_proxy {$STUDYATRIUM_UPSTREAM} {
+		# Server-sent events (live updates) must reach the browser without buffering.
+		flush_interval -1
+	}
+}

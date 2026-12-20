@@ -48,3 +48,6 @@ Thumbs.db
 # Local environment
 .env
 
+
+## Self-hosting compose: nightly PostgreSQL dumps hold all user data
+deploy/backups/

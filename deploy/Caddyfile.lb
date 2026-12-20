@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Lukas Körber
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Load balancer of deploy/compose.cluster.yml: plain HTTP on 8080, in front of the web replicas.
+# TLS, if any, is done by the Caddy of the "caddy" profile or by your own reverse proxy.
+#
+# X-Forwarded-For / X-Forwarded-Proto are believed only from the proxies listed here: the compose
+# network (the "caddy" profile, and a proxy on this host, which reaches the published port through
+# the bridge gateway), loopback (the health check) and the optional proxy named in deploy/.env
+# (ForwardedHeaders__KnownProxies__0, ForwardedHeaders__KnownNetworks__2). Anyone else gets their
+# own address as the client address and plain HTTP as the scheme, so they cannot forge either.
+# The client address is passed on as a single X-Forwarded-For entry, which is what the web
+# replicas (ForwardLimit 1, the default) read.
+
+{
+	auto_https off
+	admin off
+	servers {
+		trusted_proxies static {$STUDYATRIUM_SUBNET} 127.0.0.0/8 {$ForwardedHeaders__KnownProxies__0:} {$ForwardedHeaders__KnownNetworks__2:}
+	}
+}
+
+:8080 {
+	reverse_proxy {
+		# Docker's DNS returns every replica of "web"; look it up again every few seconds.
+		dynamic a {
+			name web
+			port 8080
+			refresh 5s
+			versions ipv4
+		}
+		lb_policy least_conn
+
+		# A replica whose database connection is down is taken out of rotation.
+		health_uri /healthz/ready
+		health_interval 5s
+		health_timeout 3s
+		health_headers {
+			X-Forwarded-Proto https
+		}
+
+		header_up X-Forwarded-For {client_ip}
+
+		# Server-sent events (live updates) must reach the browser without buffering.
+		flush_interval -1
+	}
+}

@@ -836,6 +836,11 @@ deployment:
   locally before this decision was made.
 - **`test-compose-scale`**: `docker compose -f docker-compose.scale.yml config` (a pure
   syntax/interpolation check, no actual startup).
+- **`test-compose-selfhost`**: the production compose files for self-hosters (`deploy/`, see
+  `deploy/README.md`): `docker compose config` with the example env (with and without the `caddy`
+  profile), then a real start of both - `compose.single.yml` must answer `/healthz/ready`, and
+  `compose.cluster.yml` with two web replicas must answer it through the load balancer and leave a
+  readable `pg_dump` file. It uses the released image named in `deploy/.env.example`.
 
 No new image-build job needed: `docker-server` (uses `src/StudyLife.Server/Dockerfile`, see
 above) already builds the single image that works equally for SQLite/Postgres, Memory/Redis,
