@@ -4,7 +4,7 @@
 *@
 <div class="cal-header" @ontouchstart="OnHeaderTouchStart" @ontouchend="OnHeaderTouchEnd">
     <button class="btn-nav" aria-label="@PrevWeekLabel" title="@PrevHint" @onclick="OnPrevWeek">‹</button>
-    <h2 aria-live="polite" aria-atomic="true">@WeekLabel</h2>
+    <h2 id="cal-week-label" aria-live="polite" aria-atomic="true">@WeekLabel</h2>
     <button class="btn-nav" aria-label="@NextWeekLabel" title="@NextHint" @onclick="OnNextWeek">›</button>
     <SegmentedControl TValue="string" Class="cal-view-switch" ButtonClass="cal-view-opt" AriaLabel="@ViewSwitchLabel"
                       Options="ViewOptions" Value="@ViewMode" ValueChanged="OnViewModeChanged" />
