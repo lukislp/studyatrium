@@ -32,10 +32,28 @@ public static class GradingPresets
         GradeAggregation.CreditWeighted,
         Array.AsReadOnly(Array.Empty<ClassificationBand>()));
 
+    /// <summary>Stable id of the Switzerland preset.</summary>
+    public const string SwitzerlandId = "ch";
+
+    /// <summary>
+    /// Switzerland: points 1-6 (higher is better, 6 best, 1 worst), pass mark 4, the average rounded
+    /// half up to two decimals (Swiss averages are kept to two decimals; lecturers enter course grades
+    /// in quarter or half steps, so no step rounding is needed), only the average has to pass, plain
+    /// credit weighting, no classification bands. Covers the 1-6 scales of ETH and EPFL.
+    /// </summary>
+    public static GradingScheme Switzerland { get; } = new(
+        GradeScale.Points(1m, 6m, true),
+        4m,
+        GradeRounding.HalfUp(2),
+        PassRule.AverageOnly,
+        GradeAggregation.CreditWeighted,
+        Array.AsReadOnly(Array.Empty<ClassificationBand>()));
+
     /// <summary>All presets in display order.</summary>
     public static IReadOnlyList<GradingPreset> All { get; } = Array.AsReadOnly(new[]
     {
         new GradingPreset(GermanyId, Germany),
+        new GradingPreset(SwitzerlandId, Switzerland),
     });
 
     /// <summary>Looks a preset up by its id (ordinal, case-sensitive); false for an unknown id.</summary>

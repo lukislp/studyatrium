@@ -5,6 +5,7 @@
   "GradingPresetLabel": "Preset",
   "GradingPresetCustom": "Custom",
   "GradingPresetDe": "Germany",
+  "GradingPresetCh": "Switzerland",
   "GradingScaleLegend": "Grade scale",
   "GradingScaleKindLabel": "Type",
   "GradingScaleGerman": "German grade (1 to 5)",

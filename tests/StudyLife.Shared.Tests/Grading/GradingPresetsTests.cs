@@ -66,6 +66,55 @@ public class GradingPresetsTests
     }
 
     [Fact]
+    public void Switzerland_is_valid_and_registered_after_Germany()
+    {
+        Assert.Empty(GradingSchemeRules.Validate(GradingPresets.Switzerland));
+        Assert.Equal(["de", "ch"], GradingPresets.All.Select(p => p.Id).ToArray());
+        Assert.True(GradingPresets.TryGet(GradingPresets.SwitzerlandId, out var scheme));
+        Assert.Same(GradingPresets.Switzerland, scheme);
+    }
+
+    [Fact]
+    public void Switzerland_is_the_one_to_six_points_scale()
+    {
+        var ch = GradingPresets.Switzerland;
+        Assert.Equal(GradeScale.Points(1m, 6m, true), ch.Scale);
+        Assert.Equal(6m, ch.Scale.Best);
+        Assert.Equal(1m, ch.Scale.Worst);
+        Assert.Equal(4m, ch.PassMark);
+        Assert.Equal(GradeRounding.HalfUp(2), ch.Rounding);
+        Assert.Equal(PassRule.AverageOnly, ch.PassRule);
+        Assert.Equal(AggregationKind.CreditWeighted, ch.Aggregation.Kind);
+        Assert.Empty(ch.Aggregation.PeriodWeights);
+        Assert.Empty(ch.Bands);
+    }
+
+    [Fact]
+    public void Switzerland_credit_weighted_average_is_rounded_and_passes()
+    {
+        var ch = GradingPresets.Switzerland;
+        var result = ProgrammeGradeCalculator.Calculate(
+            [
+                GradingTestData.Course(overrideGrade: 5.0m, id: 1, ects: 6),
+                GradingTestData.Course(overrideGrade: 4.5m, id: 2, ects: 3),
+            ],
+            ch);
+        Assert.Equal(4.83m, result.Grade);
+        Assert.True(ch.IsPassing(result.Grade!.Value));
+    }
+
+    [Fact]
+    public void Switzerland_pass_mark_and_german_conversion()
+    {
+        var ch = GradingPresets.Switzerland;
+        Assert.True(ch.IsPassing(4.0m));
+        Assert.False(ch.IsPassing(3.75m));
+        Assert.Equal(2.5m, ch.ToGermanGrade(5.0m));
+        Assert.Equal(1.0m, ch.ToGermanGrade(6.0m));
+        Assert.Equal(4.0m, ch.ToGermanGrade(4.0m));
+    }
+
+    [Fact]
     public void Preset_lists_are_read_only()
     {
         var weights = (IList<SemesterWeight>)GradingPresets.Germany.Aggregation.PeriodWeights;
