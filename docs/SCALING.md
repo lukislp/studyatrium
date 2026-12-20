@@ -847,6 +847,9 @@ deployment:
   profile), then a real start of both - `compose.single.yml` must answer `/healthz/ready`, and
   `compose.cluster.yml` with two web replicas must answer it through the load balancer and leave a
   readable `pg_dump` file. It uses the released image named in `deploy/.env.example`.
+- **`test-install-script`**: `shellcheck` on `deploy/*.sh`, then `deploy/install.sh --yes` run as root
+  for the single variant and for the cluster with two replicas (healthy, setup code printed, `.env` mode
+  0600, a second run leaves `.env` alone, `--update` and `--uninstall --purge` work).
 
 No new image-build job needed: `docker-server` (uses `src/StudyLife.Server/Dockerfile`, see
 above) already builds the single image that works equally for SQLite/Postgres, Memory/Redis,
