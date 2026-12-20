@@ -743,6 +743,7 @@ jobs:
             builds.dotnet.microsoft.com:443
             check.trivy.dev:443
             crl3.digicert.com:80
+            cdn.alpinelinux.org:443
             dl-cdn.alpinelinux.org:443
             dc.services.visualstudio.com:443
             fulcio.sigstore.dev:443
@@ -820,6 +821,7 @@ jobs:
             builds.dotnet.microsoft.com:443
             check.trivy.dev:443
             crl3.digicert.com:80
+            cdn.alpinelinux.org:443
             dl-cdn.alpinelinux.org:443
             dc.services.visualstudio.com:443
             fulcio.sigstore.dev:443
@@ -927,6 +929,7 @@ jobs:
             builds.dotnet.microsoft.com:443
             check.trivy.dev:443
             crl3.digicert.com:80
+            cdn.alpinelinux.org:443
             dl-cdn.alpinelinux.org:443
             dc.services.visualstudio.com:443
             fulcio.sigstore.dev:443
