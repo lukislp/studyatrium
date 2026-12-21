@@ -1065,6 +1065,11 @@ jobs:
           grep -q 'Caddy with Let' "${RUNNER_TEMP}/menu-domain.out"
           grep -q 'Cancelled' "${RUNNER_TEMP}/menu-domain.out"
           test ! -e "${dir}/.env"
+          # A relative install directory typed as an answer is asked again.
+          printf 'single\nrelative/dir\n%s\n3\nn\n' "${dir}" | sudo ./deploy/install.sh --port 18086 --version "${version}" > "${RUNNER_TEMP}/menu-dir.out" 2>&1 || true
+          grep -q 'must be an absolute path' "${RUNNER_TEMP}/menu-dir.out"
+          grep -q "Directory:    ${dir}" "${RUNNER_TEMP}/menu-dir.out"
+          test ! -e "${dir}/.env"
       - name: Install the cluster with two web replicas
         run: |
           set -euo pipefail
