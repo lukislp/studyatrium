@@ -9,6 +9,7 @@
   "ServerUnreachable": "Ma jista' jintlaħaq is-server. Mess mill-ġdid biex tuża l-URL xorta waħda.",
   "Intro": "StudyAtrium huwa self-hosted: m'hemm l-ebda servizz ċentrali. Biex tuża l-app għandek bżonn l-indirizz tas-server StudyAtrium tiegħek, jew ta' dak li jmexxi l-iskola, l-università jew l-organizzazzjoni tiegħek.",
   "SetupGuideLink": "Kif tqiegħed server tiegħek",
+  "SupportPageLink": "Għad m'għandekx server? Kif twaqqaf wieħed",
   "EmptyUrl": "Daħħal l-ewwel l-indirizz tas-server StudyAtrium tiegħek.",
   "NotStudyLifeServer": "Xi ħaġa twieġeb f'dan l-indirizz, imma ma tidhirx bħal server StudyAtrium. Iċċekkja l-indirizz jew tektek mill-ġdid biex tużah xorta waħda.",
   "UntrustedCertificate": "Iċ-ċertifikat ta' dan is-server mhuwiex fdat (pereżempju ġej mill-awtorità taċ-ċertifikazzjoni tiegħek stess). Installa l-profil tal-awtorità taċ-ċertifikazzjoni fuq dan l-apparat jew uża l-indirizz pubbliku tas-server.",

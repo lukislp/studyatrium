@@ -9,6 +9,7 @@
   "ServerUnreachable": "Serverul nu poate fi contactat. Atinge din nou pentru a folosi oricum acest URL.",
   "Intro": "StudyAtrium se găzduiește singur: nu există un serviciu central. Pentru aplicație ai nevoie de adresa propriului tău server StudyAtrium sau a celui pe care îl administrează școala, universitatea sau organizația ta.",
   "SetupGuideLink": "Cum îți configurezi propriul server",
+  "SupportPageLink": "Nu ai încă un server? Cum să configurezi unul",
   "EmptyUrl": "Introdu mai întâi adresa serverului tău StudyAtrium.",
   "NotStudyLifeServer": "La această adresă răspunde ceva, dar nu pare un server StudyAtrium. Verific-o sau atinge din nou pentru a o folosi oricum.",
   "UntrustedCertificate": "Certificatul acestui server nu este de încredere (de exemplu, provine de la propria ta autoritate de certificare). Instalează profilul autorității de certificare pe acest dispozitiv sau folosește adresa publică a serverului.",

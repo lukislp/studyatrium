@@ -9,6 +9,7 @@
   "ServerUnreachable": "Serveris nepasiekiamas. Palieskite dar kartą, kad vis tiek naudotumėte šį URL.",
   "Intro": "„StudyAtrium“ veikia tavo paties talpinamas: centrinės paslaugos nėra. Programėlei reikia tavo paties „StudyAtrium“ serverio adreso arba serverio, kurį prižiūri tavo mokykla, universitetas ar organizacija.",
   "SetupGuideLink": "Kaip įsidiegti savo serverį",
+  "SupportPageLink": "Dar neturite serverio? Kaip jį įdiegti",
   "EmptyUrl": "Pirmiausia įvesk savo „StudyAtrium“ serverio adresą.",
   "NotStudyLifeServer": "Šiuo adresu kažkas atsako, bet tai neatrodo kaip „StudyAtrium“ serveris. Patikrink adresą arba bakstelėk dar kartą, kad vis tiek jį naudotum.",
   "UntrustedCertificate": "Šio serverio sertifikatu nepasitikima (pavyzdžiui, jį išdavė tavo paties sertifikavimo įstaiga). Įdiek sertifikavimo įstaigos profilį šiame įrenginyje arba naudok viešąjį serverio adresą.",

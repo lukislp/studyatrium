@@ -9,6 +9,7 @@
   "ServerUnreachable": "A szerver nem érhető el. Koppints újra, hogy mégis ezt az URL-t használd.",
   "Intro": "A StudyAtrium saját üzemeltetésű: nincs központi szolgáltatás. Az apphoz a saját StudyAtrium-szervered címére van szükséged, vagy arra a szerverre, amelyet az iskolád, egyetemed vagy szervezeted üzemeltet.",
   "SetupGuideLink": "Így állíthatsz be saját szervert",
+  "SupportPageLink": "Még nincs szervere? Így állíthat be egyet",
   "EmptyUrl": "Először add meg a StudyAtrium-szervered címét.",
   "NotStudyLifeServer": "Ezen a címen válaszol valami, de nem tűnik StudyAtrium-szervernek. Ellenőrizd, vagy koppints újra, hogy mégis használd.",
   "UntrustedCertificate": "A szerver tanúsítványa nem megbízható (például a saját hitelesítésszolgáltatódtól származik). Telepítsd a hitelesítésszolgáltató profilját erre az eszközre, vagy használd a szerver nyilvános címét.",

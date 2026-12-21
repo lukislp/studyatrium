@@ -9,6 +9,7 @@
   "ServerUnreachable": "Poslužitelj nije dostupan. Dodirnite ponovno da biste ipak koristili ovaj URL.",
   "Intro": "StudyAtrium se hostira sam: ne postoji središnja usluga. Za aplikaciju trebaš adresu vlastitog StudyAtrium poslužitelja ili poslužitelja koji vodi tvoja škola, fakultet ili organizacija.",
   "SetupGuideLink": "Kako postaviti vlastiti poslužitelj",
+  "SupportPageLink": "Još nemate poslužitelj? Kako ga postaviti",
   "EmptyUrl": "Prvo upiši adresu svojeg StudyAtrium poslužitelja.",
   "NotStudyLifeServer": "Na toj adresi nešto odgovara, ali ne izgleda kao StudyAtrium poslužitelj. Provjeri je ili dodirni ponovno da je ipak upotrijebiš.",
   "UntrustedCertificate": "Certifikat ovog poslužitelja nije pouzdan (dolazi, primjerice, od tvog vlastitog izdavatelja certifikata). Instaliraj profil izdavatelja certifikata na ovaj uređaj ili upotrijebi javnu adresu poslužitelja.",

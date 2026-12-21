@@ -9,6 +9,7 @@
   "ServerUnreachable": "Serveris nav pieejams. Pieskarieties vēlreiz, lai tomēr izmantotu šo URL.",
   "Intro": "StudyAtrium tiek mitināts pašrocīgi: centrāla pakalpojuma nav. Lietotnei vajadzīga tava paša StudyAtrium servera adrese vai tā servera adrese, ko uztur tava skola, universitāte vai organizācija.",
   "SetupGuideLink": "Kā iestatīt savu serveri",
+  "SupportPageLink": "Vēl nav servera? Kā to iestatīt",
   "EmptyUrl": "Vispirms ievadi sava StudyAtrium servera adresi.",
   "NotStudyLifeServer": "Šajā adresē kaut kas atbild, bet tas neizskatās pēc StudyAtrium servera. Pārbaudi adresi vai pieskaries vēlreiz, lai to tomēr izmantotu.",
   "UntrustedCertificate": "Šī servera sertifikāts nav uzticams (piemēram, to izdevusi tava paša sertifikācijas iestāde). Instalē sertifikācijas iestādes profilu šajā ierīcē vai izmanto servera publisko adresi.",

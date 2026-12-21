@@ -9,6 +9,7 @@
   "ServerUnreachable": "Server unreachable. Tap again to use the URL anyway.",
   "Intro": "StudyAtrium is self-hosted: there is no central service. To use the app you need the address of your own StudyAtrium server, or of the one your school, university or organisation runs.",
   "SetupGuideLink": "How to set up your own server",
+  "SupportPageLink": "No server yet? How to set one up",
   "EmptyUrl": "Enter the address of your StudyAtrium server first.",
   "NotStudyLifeServer": "That address answers, but it does not look like a StudyAtrium server. Check it, or tap again to use it anyway.",
   "UntrustedCertificate": "This server's certificate is not trusted (for example, it comes from your own certificate authority). Install the certificate authority's profile on this device, or use the server's public address.",

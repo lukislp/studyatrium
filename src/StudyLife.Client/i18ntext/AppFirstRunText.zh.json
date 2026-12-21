@@ -9,6 +9,7 @@
   "ServerUnreachable": "无法连接服务器。要仍然使用这个 URL，请再点一次。",
   "Intro": "StudyAtrium 是自托管的：没有中心服务。要使用这个应用，你需要自己的 StudyAtrium 服务器地址，或者你的学校、大学或所在机构所运行的服务器地址。",
   "SetupGuideLink": "如何搭建自己的服务器",
+  "SupportPageLink": "还没有服务器？了解如何搭建",
   "EmptyUrl": "请先输入你的 StudyAtrium 服务器地址。",
   "NotStudyLifeServer": "该地址有响应，但看起来不像 StudyAtrium 服务器。请检查地址，或再点一次，仍然使用。",
   "UntrustedCertificate": "这台服务器的证书不受信任（例如来自你自己的证书颁发机构）。请在此设备上安装该证书颁发机构的描述文件，或使用服务器的公网地址。",

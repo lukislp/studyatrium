@@ -9,6 +9,7 @@
   "ServerUnreachable": "Serwer jest niedostępny. Dotknij ponownie, aby mimo to użyć tego adresu URL.",
   "Intro": "StudyAtrium hostujesz sam: nie ma usługi centralnej. Do aplikacji potrzebujesz adresu własnego serwera StudyAtrium albo serwera prowadzonego przez twoją szkołę, uczelnię lub organizację.",
   "SetupGuideLink": "Jak skonfigurować własny serwer",
+  "SupportPageLink": "Nie masz jeszcze serwera? Jak go skonfigurować",
   "EmptyUrl": "Najpierw wpisz adres swojego serwera StudyAtrium.",
   "NotStudyLifeServer": "Pod tym adresem coś odpowiada, ale nie wygląda to na serwer StudyAtrium. Sprawdź adres lub stuknij ponownie, aby mimo to go użyć.",
   "UntrustedCertificate": "Certyfikat tego serwera nie jest zaufany (pochodzi na przykład z twojego własnego urzędu certyfikacji). Zainstaluj profil urzędu certyfikacji na tym urządzeniu lub użyj publicznego adresu serwera.",

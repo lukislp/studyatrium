@@ -9,6 +9,7 @@
   "ServerUnreachable": "Server non raggiungibile. Tocca di nuovo per usare comunque questo URL.",
   "Intro": "StudyAtrium si ospita da sé: non esiste un servizio centrale. Per usare l'app ti serve l'indirizzo del tuo server StudyAtrium oppure di quello gestito dalla tua scuola, università o organizzazione.",
   "SetupGuideLink": "Come configurare un server tuo",
+  "SupportPageLink": "Non hai ancora un server? Come configurarne uno",
   "EmptyUrl": "Inserisci prima l'indirizzo del tuo server StudyAtrium.",
   "NotStudyLifeServer": "A questo indirizzo risponde qualcosa, ma non sembra un server StudyAtrium. Controllalo oppure tocca di nuovo per usarlo comunque.",
   "UntrustedCertificate": "Il certificato di questo server non è attendibile (ad esempio proviene da una tua autorità di certificazione). Installa il profilo dell'autorità di certificazione su questo dispositivo oppure usa l'indirizzo pubblico del server.",

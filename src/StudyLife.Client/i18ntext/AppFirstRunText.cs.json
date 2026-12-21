@@ -9,6 +9,7 @@
   "ServerUnreachable": "Server je nedostupný. Klepněte znovu pro použití této adresy URL i tak.",
   "Intro": "StudyAtrium si provozuješ sám: neexistuje žádná centrální služba. Pro aplikaci potřebuješ adresu vlastního serveru StudyAtrium nebo serveru, který provozuje tvá škola, univerzita či organizace.",
   "SetupGuideLink": "Jak nastavit vlastní server",
+  "SupportPageLink": "Ještě nemáte server? Jak si ho zřídit",
   "EmptyUrl": "Nejdřív zadej adresu svého serveru StudyAtrium.",
   "NotStudyLifeServer": "Na této adrese něco odpovídá, ale nevypadá to jako server StudyAtrium. Zkontroluj ji, nebo klepni znovu a použij ji přesto.",
   "UntrustedCertificate": "Certifikát tohoto serveru není důvěryhodný (pochází například z tvé vlastní certifikační autority). Nainstaluj do tohoto zařízení profil certifikační autority, nebo použij veřejnou adresu serveru.",

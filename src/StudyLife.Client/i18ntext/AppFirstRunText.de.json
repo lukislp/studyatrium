@@ -9,6 +9,7 @@
   "ServerUnreachable": "Server nicht erreichbar. Nochmal tippen, um die Serveradresse trotzdem zu übernehmen.",
   "Intro": "StudyAtrium wird selbst betrieben: Es gibt keinen zentralen Dienst. Für die App brauchst du die Adresse deines eigenen StudyAtrium‑Servers oder des Servers, den deine Schule, Hochschule oder Organisation betreibt.",
   "SetupGuideLink": "So richtest du einen eigenen Server ein",
+  "SupportPageLink": "Noch keinen Server? So richtest du einen ein",
   "EmptyUrl": "Gib zuerst die Adresse deines StudyAtrium‑Servers ein.",
   "NotStudyLifeServer": "Unter dieser Adresse antwortet etwas, aber es sieht nicht nach einem StudyAtrium‑Server aus. Prüfe die Adresse oder tippe nochmal, um sie trotzdem zu verwenden.",
   "UntrustedCertificate": "Das Zertifikat dieses Servers ist nicht vertrauenswürdig (z. B. eine eigene Zertifizierungsstelle). Installiere das Profil der Zertifizierungsstelle auf diesem Gerät oder verwende die öffentliche Adresse des Servers.",

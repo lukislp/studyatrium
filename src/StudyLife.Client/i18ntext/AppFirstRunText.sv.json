@@ -9,6 +9,7 @@
   "ServerUnreachable": "Servern går inte att nå. Tryck igen för att använda URL:en ändå.",
   "Intro": "StudyAtrium driver du själv: det finns ingen central tjänst. För appen behöver du adressen till din egen StudyAtrium-server, eller till den som din skola, ditt universitet eller din organisation driver.",
   "SetupGuideLink": "Så sätter du upp en egen server",
+  "SupportPageLink": "Har du ingen server än? Så här sätter du upp en",
   "EmptyUrl": "Ange först adressen till din StudyAtrium-server.",
   "NotStudyLifeServer": "Något svarar på adressen, men det ser inte ut som en StudyAtrium-server. Kontrollera adressen eller tryck igen för att använda den ändå.",
   "UntrustedCertificate": "Serverns certifikat är inte betrott (det kommer till exempel från din egen certifikatutfärdare). Installera certifikatutfärdarens profil på den här enheten eller använd serverns offentliga adress.",

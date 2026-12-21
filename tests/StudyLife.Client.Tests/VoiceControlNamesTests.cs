@@ -26,6 +26,7 @@ public class VoiceControlNamesTests
         { "AppFirstRunText", "Connect" },
         { "AppFirstRunText", "UseAnyway" },
         { "AppFirstRunText", "SetupGuideLink" },
+        { "AppFirstRunText", "SupportPageLink" },
         { "AppFirstRunText", "UsePasskeyAddress" },
         { "NativeAppSettingsText", "ChangeServerButton" },
         { "NativeAppSettingsText", "ChangeServerConfirmButton" },

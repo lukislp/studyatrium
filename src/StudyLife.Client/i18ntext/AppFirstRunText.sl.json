@@ -9,6 +9,7 @@
   "ServerUnreachable": "Strežnik ni dosegljiv. Dotaknite se znova, da vseeno uporabite ta URL.",
   "Intro": "StudyAtrium gostiš sam: osrednje storitve ni. Za aplikacijo potrebuješ naslov svojega strežnika StudyAtrium ali strežnika, ki ga upravlja tvoja šola, univerza ali organizacija.",
   "SetupGuideLink": "Kako nastaviti lasten strežnik",
+  "SupportPageLink": "Še nimate strežnika? Kako ga nastavite",
   "EmptyUrl": "Najprej vnesi naslov svojega strežnika StudyAtrium.",
   "NotStudyLifeServer": "Na tem naslovu nekaj odgovarja, vendar ne izgleda kot strežnik StudyAtrium. Preveri naslov ali se znova dotakni, da ga vseeno uporabiš.",
   "UntrustedCertificate": "Potrdilo tega strežnika ni zaupanja vredno (izhaja na primer iz tvojega lastnega overitelja). Na to napravo namesti profil overitelja ali uporabi javni naslov strežnika.",

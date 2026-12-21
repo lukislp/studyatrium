@@ -9,6 +9,7 @@
   "ServerUnreachable": "Palvelin ei ole tavoitettavissa. Napauta uudelleen käyttääksesi osoitetta silti.",
   "Intro": "StudyAtrium on itse ylläpidettävä: keskitettyä palvelua ei ole. Sovellus tarvitsee oman StudyAtrium-palvelimesi osoitteen tai sen palvelimen osoitteen, jota koulusi, yliopistosi tai organisaatiosi ylläpitää.",
   "SetupGuideLink": "Näin otat käyttöön oman palvelimen",
+  "SupportPageLink": "Ei vielä palvelinta? Näin otat sen käyttöön",
   "EmptyUrl": "Kirjoita ensin StudyAtrium-palvelimesi osoite.",
   "NotStudyLifeServer": "Osoitteessa vastaa jokin, mutta se ei näytä StudyAtrium-palvelimelta. Tarkista osoite tai napauta uudelleen käyttääksesi sitä silti.",
   "UntrustedCertificate": "Tämän palvelimen varmenteeseen ei luoteta (se on esimerkiksi oman varmentajasi myöntämä). Asenna varmentajan profiili tähän laitteeseen tai käytä palvelimen julkista osoitetta.",
