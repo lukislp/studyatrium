@@ -1017,6 +1017,59 @@ jobs:
           test "${code}" = 200
           grep -q "STUDYATRIUM_VERSION=${version}" <(sudo cat "${dir}/.env")
           sudo ./deploy/install.sh --yes --uninstall --purge --dir "${dir}"
+      # The interactive questions without a terminal: the answers come from stdin (read does not
+      # need a TTY; the prompts just are not printed). Menu answers are a number or the word.
+      - name: Interactive menus (answers on stdin)
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^STUDYATRIUM_VERSION=//p' deploy/.env.example)
+          env_of() { sudo cat "$1/.env"; }
+
+          # "Only try it on this machine": binds 127.0.0.1, says that sign-in needs HTTPS.
+          dir="${RUNNER_TEMP}/sa-menu-local"
+          printf '1\n3\n\n' | sudo ./deploy/install.sh --dir "${dir}" --port 18083 --version "${version}" | tee "${RUNNER_TEMP}/menu-local.out"
+          grep -q 'How will people reach StudyAtrium' "${RUNNER_TEMP}/menu-local.out"
+          grep -q 'needs HTTPS' "${RUNNER_TEMP}/menu-local.out"
+          grep -q 'logs studyatrium | grep -i -A2' "${RUNNER_TEMP}/menu-local.out"
+          grep -q 'sudo ./install.sh --update --dir' "${RUNNER_TEMP}/menu-local.out"
+          env_of "${dir}" | grep -qx 'STUDYATRIUM_BIND_ADDRESS=127.0.0.1'
+          env_of "${dir}" | grep -qx 'STUDYATRIUM_PORT=18083'
+          grep -qx 'access=local' "${dir}/.studyatrium-install"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:18083/healthz/ready)" = 200
+          sudo ./deploy/install.sh --yes --uninstall --purge --dir "${dir}"
+
+          # Own proxy on another machine, a wrong address first: the question is asked again, a CIDR
+          # network goes to the networks setting, the bind address is 0.0.0.0.
+          dir="${RUNNER_TEMP}/sa-menu-proxy"
+          printf 'single\nproxy\nn\n999.1.1.1\n192.168.1.0/24\nstudyatrium.example.com\n\n' \
+            | sudo ./deploy/install.sh --dir "${dir}" --port 18084 --version "${version}" | tee "${RUNNER_TEMP}/menu-proxy.out"
+          env_of "${dir}" | grep -qx 'STUDYATRIUM_BIND_ADDRESS=0.0.0.0'
+          env_of "${dir}" | grep -qx 'ForwardedHeaders__KnownNetworks__2=192.168.1.0/24'
+          ! env_of "${dir}" | grep -q '^ForwardedHeaders__KnownProxies__0=.\+'
+          env_of "${dir}" | grep -qx 'Fido2__ServerDomain=studyatrium.example.com'
+          env_of "${dir}" | grep -qx 'Fido2__Origins__0=https://studyatrium.example.com'
+          grep -qx 'access=proxy' "${dir}/.studyatrium-install"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:18084/healthz/ready)" = 200
+          sudo ./deploy/install.sh --yes --uninstall --purge --dir "${dir}"
+
+          # Cancelled at "Continue?": nothing is started. A single IP goes to the proxies setting;
+          # the same-machine answer binds 127.0.0.1; a domain that does not resolve only warns.
+          dir="${RUNNER_TEMP}/sa-menu-cancel"
+          printf '1\n2\nn\n10.0.0.5\n\nn\n' | sudo ./deploy/install.sh --dir "${dir}" --port 18085 --version "${version}" > "${RUNNER_TEMP}/menu-ip.out" 2>&1 || true
+          grep -q 'Proxy:        10.0.0.5' "${RUNNER_TEMP}/menu-ip.out"
+          grep -q 'Cancelled' "${RUNNER_TEMP}/menu-ip.out"
+          printf '1\n2\ny\n\nn\n' | sudo ./deploy/install.sh --dir "${dir}" --port 18085 --version "${version}" > "${RUNNER_TEMP}/menu-same.out" 2>&1 || true
+          grep -q 'Published on: 127.0.0.1:18085' "${RUNNER_TEMP}/menu-same.out"
+          printf 'single\n1\nstudyatrium.invalid\nn\n' | sudo ./deploy/install.sh --dir "${dir}" --version "${version}" > "${RUNNER_TEMP}/menu-domain.out" 2>&1 || true
+          grep -q 'studyatrium.invalid does not resolve' "${RUNNER_TEMP}/menu-domain.out"
+          grep -q 'Caddy with Let' "${RUNNER_TEMP}/menu-domain.out"
+          grep -q 'Cancelled' "${RUNNER_TEMP}/menu-domain.out"
+          test ! -e "${dir}/.env"
+          # A relative install directory typed as an answer is asked again.
+          printf 'single\nrelative/dir\n%s\n3\nn\n' "${dir}" | sudo ./deploy/install.sh --port 18086 --version "${version}" > "${RUNNER_TEMP}/menu-dir.out" 2>&1 || true
+          grep -q 'must be an absolute path' "${RUNNER_TEMP}/menu-dir.out"
+          grep -q "Directory:    ${dir}" "${RUNNER_TEMP}/menu-dir.out"
+          test ! -e "${dir}/.env"
       - name: Install the cluster with two web replicas
         run: |
           set -euo pipefail
@@ -1040,13 +1093,13 @@ jobs:
       - name: Show logs on failure
         if: failure()
         run: |
-          for d in sa-single sa-bundle sa-cluster; do
+          for d in sa-single sa-bundle sa-menu-local sa-menu-proxy sa-cluster; do
             [ -f "${RUNNER_TEMP}/${d}/.env" ] && sudo docker compose --project-directory "${RUNNER_TEMP}/${d}" --env-file "${RUNNER_TEMP}/${d}/.env" -f "${RUNNER_TEMP}/${d}"/compose.*.yml logs --no-color --tail 100 || true
           done
       - name: Uninstall
         if: always()
         run: |
-          for d in sa-single sa-bundle sa-cluster; do
+          for d in sa-single sa-bundle sa-menu-local sa-menu-proxy sa-cluster; do
             if [ -f "${RUNNER_TEMP}/${d}/.studyatrium-install" ]; then sudo ./deploy/install.sh --yes --uninstall --purge --dir "${RUNNER_TEMP}/${d}" || true; fi
           done
   build:

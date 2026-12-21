@@ -65,8 +65,9 @@ Mode (default: install):
 
 Install options (every question has a flag; --yes answers the rest with the default):
   --yes                 Never ask, use flags and defaults. Without it the script asks.
-  --variant NAME        single (one container, SQLite; default) or cluster (PostgreSQL, Redis,
-                        several web replicas, load balancer, nightly backup)
+  --variant NAME        single (one container, SQLite; default; for one person, a family or a
+                        small group) or cluster (PostgreSQL, Redis, several web replicas, load
+                        balancer, nightly backup; for many users)
   --dir PATH            Install directory (default: /opt/studyatrium)
   --domain NAME         Public name: turns on Caddy with automatic Let's Encrypt HTTPS (DNS must
                         point at this host, ports 80 and 443 must be free and reachable).
@@ -86,8 +87,14 @@ Install options (every question has a flag; --yes answers the rest with the defa
                         checkout does not carry one, the latest release is looked up through the
                         GitHub API (api.github.com), a fallback that needs internet access.
   --install-docker      Install Docker from Docker's apt repository when it is missing
-                        (Debian/Ubuntu). Interactive runs ask instead.
+                        (Debian/Ubuntu). Interactive runs ask instead (default answer: yes).
+                        With --yes and without this flag the script never installs software: it
+                        stops and tells you how to install Docker.
   -h, --help            This text
+
+Without --domain, --proxy-ip, --proxy-network or --public-host, an interactive run first asks how
+people will reach StudyAtrium (own domain with Caddy, behind your own reverse proxy, or only on
+this machine); a flag that answers a question skips it.
 
 The compose files must lie next to this script (a git checkout, or the release assets downloaded
 together with it). The configuration is written to <dir>/.env (mode 0600) with generated
@@ -165,6 +172,47 @@ ask() {
   printf -v "${var}" '%s' "${reply:-${default}}"
 }
 
+# ask_valid VAR "Question" "default" VALIDATOR "what is wrong": like ask, but checks the answer.
+# A wrong flag value or a wrong answer without questions stops the script; a wrong typed answer is
+# asked again.
+ask_valid() {
+  local var=$1 question=$2 default=$3 validator=$4 message=$5
+  if [ -n "${!var}" ] || ! interactive; then
+    ask "${var}" "${question}" "${default}"
+    "${validator}" "${!var}" || die "${message}: ${!var}"
+    return 0
+  fi
+  while true; do
+    ask "${var}" "${question}" "${default}"
+    "${validator}" "${!var}" && return 0
+    warn "${message}: ${!var}"
+    printf -v "${var}" '%s' ""
+  done
+}
+
+# ask_choice VAR DEFAULT "word1 word2 ...": the menu was printed by the caller; the answer is the
+# number or the word. A flag that is already set wins, without questions the default is taken.
+ask_choice() {
+  local var=$1 default=$2 words=$3 reply w n default_n=1
+  n=0
+  for w in ${words}; do n=$((n + 1)); if [ "${w}" = "${default}" ]; then default_n=${n}; fi; done
+  if [ -n "${!var}" ] || ! interactive; then
+    [ -n "${!var}" ] || printf -v "${var}" '%s' "${default}"
+    return 0
+  fi
+  while true; do
+    read -r -p "Your choice [${default_n}]: " reply || die "No input (use --yes with flags to run without questions)."
+    reply="${reply:-${default_n}}"
+    reply="$(printf '%s' "${reply}" | tr '[:upper:]' '[:lower:]')"
+    n=0
+    for w in ${words}; do
+      n=$((n + 1))
+      if [ "${reply}" = "${n}" ] || [ "${reply}" = "${w}" ]; then printf -v "${var}" '%s' "${w}"; return 0; fi
+    done
+    warn "Please answer with a number from 1 to ${n}."
+  done
+}
+
 # confirm "Question" default(y|n): true for yes. Without questions the default decides.
 confirm() {
   local question=$1 default=$2 reply hint
@@ -178,6 +226,29 @@ confirm() {
 is_uint() { [[ "$1" =~ ^[0-9]+$ ]]; }
 
 valid_hostname() { [[ "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; }
+valid_hostname_or_empty() { [ -z "$1" ] || valid_hostname "$1"; }
+
+valid_abs_path() { [[ "$1" == /* ]]; }
+
+valid_port() { is_uint "$1" && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
+
+# valid_ip ADDRESS: a dotted IPv4 address (octets 0-255) or something that looks like IPv6.
+valid_ip() {
+  local ip=$1 o
+  if [[ "${ip}" == *:* ]]; then [[ "${ip}" =~ ^[0-9A-Fa-f.:]+$ ]]; return; fi
+  [[ "${ip}" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || return 1
+  local IFS=.
+  for o in ${ip}; do [ "$((10#${o}))" -le 255 ] || return 1; done
+}
+
+valid_cidr() { # ADDRESS/PREFIX
+  local ip=${1%/*} prefix=${1#*/} max=32
+  [[ "$1" == */* ]] && valid_ip "${ip}" && is_uint "${prefix}" || return 1
+  [[ "${ip}" == *:* ]] && max=128
+  [ "${prefix}" -le "${max}" ]
+}
+
+valid_ip_or_cidr() { if [[ "$1" == */* ]]; then valid_cidr "$1"; else valid_ip "$1"; fi; }
 
 random_secret() {
   # 48 hex characters from the kernel's random source: letters and digits only, which the
@@ -244,10 +315,10 @@ docker_ready() {
   command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1 && docker info >/dev/null 2>&1
 }
 
-install_docker_apt() {
-  # Docker's official apt repository, as documented at docs.docker.com/engine/install: the
-  # repository key is fetched over HTTPS, packages are verified by apt. Never `curl | sh`.
-  local family
+# docker_apt_family: "debian" or "ubuntu" when Docker's apt repository supports this host, else
+# nothing.
+docker_apt_family() {
+  local family=""
   case "${OS_ID}" in
     ubuntu) family="ubuntu" ;;
     debian|raspbian) family="debian" ;;
@@ -255,18 +326,39 @@ install_docker_apt() {
       case " ${OS_LIKE} " in
         *" ubuntu "*) family="ubuntu" ;;
         *" debian "*) family="debian" ;;
-        *) family="" ;;
       esac ;;
   esac
-  if [ -z "${family}" ] || [ -z "${OS_CODENAME}" ] || ! command -v apt-get >/dev/null 2>&1; then
+  if [ -n "${family}" ] && [ -n "${OS_CODENAME}" ] && command -v apt-get >/dev/null 2>&1; then
+    printf '%s' "${family}"
+  fi
+}
+
+# logged COMMAND...: runs it with all output appended to ${APT_LOG}; on failure shows the end of
+# the log and its path, then stops. (dpkg prints about 90 lines that -qq does not silence.)
+logged() {
+  "$@" >> "${APT_LOG}" 2>&1 && return 0
+  warn "Command failed: $*"
+  tail -n 30 "${APT_LOG}" >&2 || true
+  die "Docker installation failed. The full output is in ${APT_LOG}."
+}
+
+install_docker_apt() {
+  # Docker's official apt repository, as documented at docs.docker.com/engine/install: the
+  # repository key is fetched over HTTPS, packages are verified by apt. Never `curl | sh`.
+  local family
+  family="$(docker_apt_family)"
+  if [ -z "${family}" ]; then
     die "Automatic Docker installation supports Debian and Ubuntu only. Install Docker Engine and the Compose plugin as described at https://docs.docker.com/engine/install/ and run this script again."
   fi
   step "Installing Docker Engine from Docker's apt repository"
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -qq
-  apt-get install -y -qq ca-certificates curl
+  APT_LOG="$(mktemp /tmp/studyatrium-docker-install.XXXXXX.log)"
+  chmod 0600 "${APT_LOG}"
+  info "Details go to ${APT_LOG}"
+  logged apt-get update -qq
+  logged apt-get install -y -qq ca-certificates curl
   install -m 0755 -d /etc/apt/keyrings
-  curl -fsSL "https://download.docker.com/linux/${family}/gpg" -o /etc/apt/keyrings/docker.asc
+  logged curl -fsSL "https://download.docker.com/linux/${family}/gpg" -o /etc/apt/keyrings/docker.asc
   chmod a+r /etc/apt/keyrings/docker.asc
   cat > /etc/apt/sources.list.d/docker.sources <<EOF
 Types: deb
@@ -276,9 +368,10 @@ Components: stable
 Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF
-  apt-get update -qq
-  apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  logged apt-get update -qq
+  logged apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
   systemctl enable --now docker >/dev/null 2>&1 || true
+  ok "Docker Engine installed (done)."
 }
 
 check_docker() {
@@ -293,12 +386,25 @@ check_docker() {
   else
     warn "Docker is not installed."
   fi
-  if [ "${INSTALL_DOCKER}" -eq 1 ] || { interactive && confirm "Install Docker Engine and the Compose plugin from Docker's official apt repository (Debian/Ubuntu)?" n; }; then
+  if [ "${INSTALL_DOCKER}" -eq 1 ] || offer_docker_install; then
     install_docker_apt
     docker_ready || die "Docker is still not usable after the installation."
     return 0
   fi
   die "Docker Engine with Compose v2 is required. Install it as described at https://docs.docker.com/engine/install/ (or run this script with --install-docker on Debian/Ubuntu)."
+}
+
+# offer_docker_install: only in interactive runs, only when Docker is missing altogether and the
+# host is supported. The default answer is yes; unattended runs (--yes) never get here, so they
+# never install software unless --install-docker says so.
+offer_docker_install() {
+  interactive || return 1
+  command -v docker >/dev/null 2>&1 && return 1
+  [ -n "$(docker_apt_family)" ] || return 1
+  info "StudyAtrium runs in Docker containers. The script can install Docker Engine and the Compose"
+  info "plugin for you from Docker's official apt repository (download.docker.com; apt verifies the"
+  info "packages). This takes a minute and changes this machine's package sources."
+  confirm "Install Docker now?" y
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -379,12 +485,15 @@ load_install() { # reads the marker of an existing installation
   if [ "$(get_var "${DIR}/${MARKER}" caddy)" = "1" ]; then PROFILE_ARGS=(--profile caddy); fi
   PORT="$(get_var "${DIR}/.env" STUDYATRIUM_PORT)"; PORT="${PORT:-8080}"
   BIND="$(get_var "${DIR}/.env" STUDYATRIUM_BIND_ADDRESS)"; BIND="${BIND:-127.0.0.1}"
+  ACCESS="$(get_var "${DIR}/${MARKER}" access)"
   DOMAIN=""
   if [ "$(get_var "${DIR}/${MARKER}" caddy)" = "1" ]; then DOMAIN="$(get_var "${DIR}/.env" STUDYATRIUM_DOMAIN)"; fi
 }
 
 start_stack() {
-  step "Starting StudyAtrium (the first start pulls the images)"
+  step "Pulling images (the first time this takes a few minutes)"
+  dc pull --quiet
+  step "Starting StudyAtrium"
   if [ "${VARIANT}" = "cluster" ]; then
     # One web replica first: replicas that create the database schema at the same moment can
     # collide once (deploy/README.md, "Quick start"). Then the configured number.
@@ -412,25 +521,33 @@ wait_healthy() {
     if [ "${code}" = "200" ]; then ok "Healthy (HTTP 200)."; return 0; fi
     sleep 2
   done
-  warn "No HTTP 200 from /healthz/ready (last answer: ${code:-none}). Logs: docker compose -f ${DIR}/compose.${VARIANT}.yml logs"
+  warn "No HTTP 200 from /healthz/ready (last answer: ${code:-none}). Logs: $(logs_command)"
   return 1
 }
 
+# The service whose log carries the setup code, and the command that shows it again.
+log_service() { if [ "${VARIANT}" = "cluster" ]; then printf 'web'; else printf 'studyatrium'; fi; }
+
+logs_command() {
+  printf 'sudo docker compose --project-directory %s -f %s/compose.%s.yml logs %s' "${DIR}" "${DIR}" "${VARIANT}" "$(log_service)"
+}
+
 print_setup_code() {
-  local service="studyatrium" logs="" code="" i
-  [ "${VARIANT}" = "cluster" ] && service="web"
+  local logs="" code="" i
   for ((i = 0; i < 10; i++)); do
-    logs="$(dc logs --no-color "${service}" 2>/dev/null || true)"
+    logs="$(dc logs --no-color "$(log_service)" 2>/dev/null || true)"
     code="$(printf '%s\n' "${logs}" | grep -i -m1 -A2 'setup code' | grep -Eo '[A-Z0-9]{4}-[A-Z0-9]{4}' | head -n 1 || true)"
     [ -n "${code}" ] && break
     sleep 2
   done
   if [ -n "${code}" ]; then
     info "One-time setup code (the first passkey registration asks for it, keep it secret): ${C_BOLD}${code}${C_OFF}"
+    info "Lost it? The server prints it at every start until the first account exists. Show it again with:"
   else
     info "No setup code in the logs: the installation was probably claimed already."
-    info "Look again with: docker compose -f ${DIR}/compose.${VARIANT}.yml logs ${service} | grep -i -A2 \"setup code\""
+    info "Look again with:"
   fi
+  info "  $(logs_command) | grep -i -A2 'setup code'"
 }
 
 public_url() {
@@ -446,16 +563,26 @@ public_url() {
   fi
 }
 
+print_https_hint() {
+  case "${ACCESS:-}" in
+    domain) return 0 ;;
+    local)
+      info "          This only works on this machine. Sign-in with a passkey from other devices needs HTTPS:"
+      info "          put a reverse proxy in front of it or switch to Caddy, see deploy/README.md, \"HTTPS: Caddy or"
+      info "          your own proxy\" (https://github.com/${REPO}/blob/main/deploy/README.md)." ;;
+    *)
+      info "          That is plain HTTP for your own reverse proxy: passkeys and the server need HTTPS in"
+      info "          front of it (deploy/README.md, \"HTTPS: Caddy or your own proxy\")." ;;
+  esac
+}
+
 print_next_steps() {
   local url
   url="$(public_url)"
   step "Done"
   info "StudyAtrium is running."
   info "Address:  ${url}"
-  if [ -z "${DOMAIN}" ]; then
-    info "          That is plain HTTP for your own reverse proxy: passkeys and the server need HTTPS in"
-    info "          front of it (see ${SCRIPT_DIR}/README.md, \"HTTPS: Caddy or your own proxy\")."
-  fi
+  print_https_hint
   print_setup_code
   cat <<EOF
 
@@ -463,7 +590,8 @@ Next steps
   - Open the address, then register the first passkey with the setup code. That makes you the owner.
   - Configuration: ${DIR}/.env (mode 0600, contains the generated passwords).
   - Backups: $( [ "${VARIANT}" = "cluster" ] && printf 'nightly PostgreSQL dumps in %s; copy them off this machine.' "$(get_var "${DIR}/.env" STUDYATRIUM_BACKUP_DIR)" || printf 'the server writes a weekly backup into its data volume; copy it off this machine (deploy/README.md, "Backups and restore").' )
-  - Update:    sudo ${SCRIPT_DIR}/install.sh --update --dir ${DIR}   (with the newer release's files)
+  - Update:    download and verify the newer signed bundle (deploy/README.md, "Signed release bundle"),
+               unpack it, then run from the NEW folder:  sudo ./install.sh --update --dir ${DIR}
   - Uninstall: sudo ${SCRIPT_DIR}/install.sh --uninstall --dir ${DIR}  (add --purge to delete the data)
 EOF
 }
@@ -471,61 +599,166 @@ EOF
 # ---------------------------------------------------------------------------------------------
 # Install
 
-gather_config() {
-  ask OPT_VARIANT "Variant: single (one container, SQLite) or cluster (PostgreSQL, Redis, replicas)" "single"
+# This host's addresses (what `hostname -I` lists), one per line.
+local_addresses() { hostname -I 2>/dev/null | tr ' ' '\n' | grep -v '^$' || true; }
+
+# private_ip ADDRESS: not routable on the internet (RFC 1918, loopback, link-local, CGNAT, ULA).
+private_ip() {
+  case "$1" in
+    10.*|127.*|192.168.*|169.254.*|100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*) return 0 ;;
+    172.1[6-9].*|172.2[0-9].*|172.3[01].*) return 0 ;;
+    ::1|[fF][cCdD]*|[fF][eE]80:*) return 0 ;;
+  esac
+  return 1
+}
+
+# check_domain_dns DOMAIN: warns, never fails. Uses only the system resolver and this host's own
+# addresses; no external "what is my IP" service is ever contacted.
+check_domain_dns() {
+  local domain=$1 resolved a l public=0 match=0
+  command -v getent >/dev/null 2>&1 || { info "Not checked: whether ${domain} points at this host (getent is missing)."; return 0; }
+  resolved="$(getent ahosts "${domain}" 2>/dev/null | awk '{print $1}' | sort -u || true)"
+  if [ -z "${resolved}" ]; then
+    warn "${domain} does not resolve yet. Create a DNS record (A, or AAAA for IPv6) that points it at this host's public IP address; until then Let's Encrypt cannot issue the certificate."
+    return 0
+  fi
+  while IFS= read -r l; do
+    private_ip "${l}" || public=1
+    while IFS= read -r a; do [ "${a}" != "${l}" ] || match=1; done <<< "${resolved}"
+  done < <(local_addresses)
+  if [ "${match}" -eq 1 ]; then
+    ok "${domain} resolves to an address of this host."
+  elif [ "${public}" -eq 1 ]; then
+    warn "${domain} resolves to $(printf '%s' "${resolved}" | tr '\n' ' ')which is not an address of this host. Point its DNS record at this host's public IP address, or Let's Encrypt will fail."
+  else
+    info "${domain} resolves to $(printf '%s' "${resolved}" | tr '\n' ' '). This host only has private addresses (it is behind a router), so the script cannot tell whether that is your public IP: make sure the router forwards ports 80 and 443 to this machine."
+  fi
+}
+
+port_conflict() { # PORT HINT: warns and asks when the port is taken
+  if port_in_use "$1"; then
+    warn "Port $1 is already in use on this host: $2"
+    ! interactive || confirm "Continue anyway?" n || die "Stopped. Free the port or choose another."
+  fi
+}
+
+choose_variant() {
+  if [ -z "${OPT_VARIANT}" ] && interactive; then
+    step "Which variant?"
+    info "  1) single   One container with SQLite. For one person, a family or a small group. (default)"
+    info "  2) cluster  PostgreSQL, Redis, several replicas and nightly backups. For many users."
+  fi
+  ask_choice OPT_VARIANT single "single cluster"
   case "${OPT_VARIANT}" in single|cluster) VARIANT="${OPT_VARIANT}" ;; *) die "Variant must be single or cluster, not ${OPT_VARIANT}." ;; esac
-  ask OPT_DIR "Install directory" "${DEFAULT_DIR}"
+}
+
+# ACCESS is domain, proxy or local. Flags that belong to one way decide it without a question.
+choose_access() {
+  if [ -n "${OPT_DOMAIN}" ]; then
+    ACCESS="domain"
+  elif [ -n "${OPT_PROXY_IP}${OPT_PROXY_NET}${OPT_PUBLIC_HOST}" ]; then
+    ACCESS="proxy"
+  elif interactive; then
+    step "How will people reach StudyAtrium?"
+    info "  1) Own domain with automatic HTTPS (recommended)"
+    info "       The script sets up Caddy, which gets a free Let's Encrypt certificate. Needs a domain"
+    info "       name that points at this machine and ports 80 and 443 open to the internet."
+    info "  2) Behind a reverse proxy I already run (nginx, Traefik, Nginx Proxy Manager, ...)"
+    info "       The proxy handles HTTPS and forwards to StudyAtrium."
+    info "  3) Only try it on this machine for now"
+    info "       No HTTPS and no access from other devices. Good for a first look."
+    local choice=""
+    ask_choice choice domain "domain proxy local"
+    ACCESS="${choice}"
+  else
+    ACCESS="local"
+  fi
+}
+
+access_domain() {
+  ask_valid OPT_DOMAIN "Your domain name, for example studyatrium.example.com" "" valid_hostname "Not a valid domain name"
+  DOMAIN="${OPT_DOMAIN}"
+  CADDY=1
+  BIND="${OPT_BIND:-127.0.0.1}"
+  PORT="${OPT_PORT:-8080}"
+  PUBLIC_HOST="${DOMAIN}"
+  local p
+  for p in 80 443; do
+    port_conflict "${p}" "Caddy needs ports 80 and 443 for Let's Encrypt."
+  done
+  check_domain_dns "${DOMAIN}"
+  info "Let's Encrypt needs ${DOMAIN} to point at this host and ports 80 and 443 to be reachable from the internet."
+}
+
+# The proxy's address or network in one question; an IP and a CIDR go to different settings.
+ask_proxy_source() {
+  [ -z "${OPT_PROXY_IP}${OPT_PROXY_NET}" ] || return 0
+  local addr=""
+  ask_valid addr "IP address or network (CIDR) of the proxy, for example 192.168.1.10 or 192.168.1.0/24" "" valid_ip_or_cidr "Not an IP address or CIDR network"
+  if [[ "${addr}" == */* ]]; then OPT_PROXY_NET="${addr}"; else OPT_PROXY_IP="${addr}"; fi
+}
+
+access_proxy() {
+  local same_machine=1
+  if [ -n "${OPT_PROXY_IP}${OPT_PROXY_NET}" ]; then
+    same_machine=0
+  elif interactive && ! confirm "Does the proxy run on this machine?" y; then
+    same_machine=0
+  fi
+  if [ "${same_machine}" -eq 1 ]; then
+    BIND="${OPT_BIND:-127.0.0.1}"
+  else
+    BIND="${OPT_BIND:-0.0.0.0}"
+    if [ "${BIND}" = "0.0.0.0" ]; then
+      warn "StudyAtrium will listen on every network interface of this machine so that the proxy can reach it. Use a firewall so that only the proxy may connect to the port, otherwise anyone on your network can bypass HTTPS."
+    fi
+    ask_proxy_source
+  fi
+  PROXY_IP="${OPT_PROXY_IP}" PROXY_NET="${OPT_PROXY_NET}"
+  ask_valid OPT_PORT "Port StudyAtrium listens on (your proxy forwards to it)" "8080" valid_port "Not a port"
+  PORT="${OPT_PORT}"
+  if [ -z "${OPT_PUBLIC_HOST}" ] && interactive; then
+    info "The name people sign in on is the address they type in the browser, for example"
+    info "studyatrium.example.com. Passkeys are tied to it, so enter it exactly as your proxy serves it"
+    info "(leave empty to derive it from each request)."
+  fi
+  ask_valid OPT_PUBLIC_HOST "Public name of your StudyAtrium" "" valid_hostname_or_empty "Not a valid host name"
+  PUBLIC_HOST="${OPT_PUBLIC_HOST}"
+  port_conflict "${PORT}" "choose another port."
+}
+
+access_local() {
+  BIND="${OPT_BIND:-127.0.0.1}"
+  PORT="${OPT_PORT:-8080}"
+  valid_port "${PORT}" || die "Not a port: ${PORT}"
+  if port_in_use "${PORT}" && [ -z "${OPT_PORT}" ] && interactive; then
+    warn "Port ${PORT} is already in use on this host."
+    ask_valid OPT_PORT "Port StudyAtrium listens on" "8081" valid_port "Not a port"
+    PORT="${OPT_PORT}"
+  fi
+  port_conflict "${PORT}" "choose another port."
+}
+
+gather_config() {
+  choose_variant
+  ask_valid OPT_DIR "Install directory (an absolute path)" "${DEFAULT_DIR}" valid_abs_path "The install directory must be an absolute path"
   DIR="${OPT_DIR}"
-  case "${DIR}" in /*) ;; *) die "The install directory must be an absolute path." ;; esac
 
   OPT_TZ="${OPT_TZ:-$(detect_timezone)}"
   ask OPT_TZ "Time zone" "${OPT_TZ}"
 
-  ask OPT_DOMAIN "Public domain for automatic HTTPS with Caddy (empty: use your own reverse proxy)" ""
-  DOMAIN="${OPT_DOMAIN}"
-  PROXY_IP="" PROXY_NET="" PUBLIC_HOST="${OPT_PUBLIC_HOST}"
-  if [ -n "${DOMAIN}" ]; then
-    valid_hostname "${DOMAIN}" || die "Not a valid domain name: ${DOMAIN}"
-    CADDY=1
-    BIND="${OPT_BIND:-127.0.0.1}"
-    PORT="${OPT_PORT:-8080}"
-    PUBLIC_HOST="${DOMAIN}"
-    local p
-    for p in 80 443; do
-      if port_in_use "${p}"; then
-        warn "Port ${p} is already in use on this host: Caddy needs ports 80 and 443 for Let's Encrypt."
-        interactive && ! confirm "Continue anyway?" n && die "Stopped. Free the port, or install without --domain."
-      fi
-    done
-    info "Let's Encrypt needs ${DOMAIN} to resolve to this host and ports 80 and 443 to be reachable from the internet."
-  else
-    CADDY=0
-    ask OPT_PROXY_IP "IP address of your reverse proxy, if it runs on ANOTHER machine (empty: same host)" ""
-    PROXY_IP="${OPT_PROXY_IP}"
-    if [ -z "${PROXY_IP}" ]; then
-      ask OPT_PROXY_NET "Or its network as CIDR (empty: none)" ""
-      PROXY_NET="${OPT_PROXY_NET}"
-    else
-      PROXY_NET="${OPT_PROXY_NET}"
-    fi
-    local default_bind="127.0.0.1"
-    if [ -n "${PROXY_IP}${PROXY_NET}" ]; then default_bind="0.0.0.0"; fi
-    ask OPT_BIND "Address to publish the app on (0.0.0.0 = every interface, only behind a firewall)" "${default_bind}"
-    BIND="${OPT_BIND}"
-    ask OPT_PORT "Port to publish the app on" "8080"
-    PORT="${OPT_PORT}"
-    ask OPT_PUBLIC_HOST "Name people sign in on, for the passkey domain (empty: derived from each request)" ""
-    PUBLIC_HOST="${OPT_PUBLIC_HOST}"
-    if port_in_use "${PORT}"; then
-      warn "Port ${PORT} is already in use on this host."
-      interactive && ! confirm "Continue anyway?" n && die "Stopped. Choose another --port."
-    fi
-  fi
-  is_uint "${PORT}" && [ "${PORT}" -ge 1 ] && [ "${PORT}" -le 65535 ] || die "Not a port: ${PORT}"
+  DOMAIN="" CADDY=0 PROXY_IP="" PROXY_NET="" PUBLIC_HOST="${OPT_PUBLIC_HOST}"
+  choose_access
+  case "${ACCESS}" in
+    domain) access_domain ;;
+    proxy) access_proxy ;;
+    *) access_local ;;
+  esac
+  valid_port "${PORT}" || die "Not a port: ${PORT}"
   [ -z "${PUBLIC_HOST}" ] || valid_hostname "${PUBLIC_HOST}" || die "Not a valid host name: ${PUBLIC_HOST}"
   [[ "${BIND}" =~ ^[0-9A-Fa-f.:]+$ ]] || die "Not an IP address: ${BIND}"
-  [ -z "${PROXY_IP}" ] || [[ "${PROXY_IP}" =~ ^[0-9A-Fa-f.:]+$ ]] || die "Not an IP address: ${PROXY_IP}"
-  [ -z "${PROXY_NET}" ] || [[ "${PROXY_NET}" =~ ^[0-9A-Fa-f.:]+/[0-9]+$ ]] || die "Not a CIDR network: ${PROXY_NET}"
+  [ -z "${PROXY_IP}" ] || valid_ip "${PROXY_IP}" || die "Not an IP address: ${PROXY_IP}"
+  [ -z "${PROXY_NET}" ] || valid_cidr "${PROXY_NET}" || die "Not a CIDR network: ${PROXY_NET}"
   [[ "${OPT_TZ}" =~ ^[A-Za-z0-9_+/-]+$ ]] || die "Not a time zone name: ${OPT_TZ}"
 
   REPLICAS=2 BACKUP_DIR="" BACKUP_HOUR=3 BACKUP_KEEP=14
@@ -607,11 +840,11 @@ do_install() {
   info "Directory:    ${DIR}"
   info "Release:      ${VERSION} (${VERSION_SOURCE})"
   info "Time zone:    ${OPT_TZ}"
-  if [ -n "${DOMAIN}" ]; then
-    info "HTTPS:        Caddy with Let's Encrypt for ${DOMAIN}"
-  else
-    info "Published on: ${BIND}:${PORT} (plain HTTP, for your own reverse proxy)"
-  fi
+  case "${ACCESS}" in
+    domain) info "HTTPS:        Caddy with Let's Encrypt for ${DOMAIN}" ;;
+    proxy) info "Published on: ${BIND}:${PORT} (plain HTTP, for your own reverse proxy)" ;;
+    *) info "Published on: ${BIND}:${PORT} (plain HTTP, only for trying it out)" ;;
+  esac
   [ -z "${PROXY_IP}${PROXY_NET}" ] || info "Proxy:        ${PROXY_IP:+${PROXY_IP} }${PROXY_NET}"
   [ "${VARIANT}" != "cluster" ] || info "Backups:      ${BACKUP_DIR}, daily from ${BACKUP_HOUR}:00 UTC, ${BACKUP_KEEP} days kept"
   confirm "Continue?" y || die "Cancelled."
@@ -626,6 +859,7 @@ do_install() {
   {
     printf 'variant=%s\n' "${VARIANT}"
     printf 'caddy=%s\n' "${CADDY}"
+    printf 'access=%s\n' "${ACCESS}"
   } > "${DIR}/${MARKER}"
   info "Configuration written to ${DIR}/.env (mode 0600)."
 
@@ -651,7 +885,6 @@ do_update() {
   confirm "Continue?" y || die "Cancelled."
   copy_files "${VARIANT}" "${DIR}"
   set_var "${DIR}/.env" STUDYATRIUM_VERSION "${VERSION}"
-  dc pull
   start_stack
   wait_healthy || die "The stack started but is not answering. See the logs above."
   ok "Updated to ${VERSION}."
