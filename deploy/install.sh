@@ -228,6 +228,8 @@ is_uint() { [[ "$1" =~ ^[0-9]+$ ]]; }
 valid_hostname() { [[ "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; }
 valid_hostname_or_empty() { [ -z "$1" ] || valid_hostname "$1"; }
 
+valid_abs_path() { [[ "$1" == /* ]]; }
+
 valid_port() { is_uint "$1" && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
 
 # valid_ip ADDRESS: a dotted IPv4 address (octets 0-255) or something that looks like IPv6.
@@ -331,6 +333,15 @@ docker_apt_family() {
   fi
 }
 
+# logged COMMAND...: runs it with all output appended to ${APT_LOG}; on failure shows the end of
+# the log and its path, then stops. (dpkg prints about 90 lines that -qq does not silence.)
+logged() {
+  "$@" >> "${APT_LOG}" 2>&1 && return 0
+  warn "Command failed: $*"
+  tail -n 30 "${APT_LOG}" >&2 || true
+  die "Docker installation failed. The full output is in ${APT_LOG}."
+}
+
 install_docker_apt() {
   # Docker's official apt repository, as documented at docs.docker.com/engine/install: the
   # repository key is fetched over HTTPS, packages are verified by apt. Never `curl | sh`.
@@ -341,10 +352,13 @@ install_docker_apt() {
   fi
   step "Installing Docker Engine from Docker's apt repository"
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -qq
-  apt-get install -y -qq ca-certificates curl
+  APT_LOG="$(mktemp /tmp/studyatrium-docker-install.XXXXXX.log)"
+  chmod 0600 "${APT_LOG}"
+  info "Details go to ${APT_LOG}"
+  logged apt-get update -qq
+  logged apt-get install -y -qq ca-certificates curl
   install -m 0755 -d /etc/apt/keyrings
-  curl -fsSL "https://download.docker.com/linux/${family}/gpg" -o /etc/apt/keyrings/docker.asc
+  logged curl -fsSL "https://download.docker.com/linux/${family}/gpg" -o /etc/apt/keyrings/docker.asc
   chmod a+r /etc/apt/keyrings/docker.asc
   cat > /etc/apt/sources.list.d/docker.sources <<EOF
 Types: deb
@@ -354,9 +368,10 @@ Components: stable
 Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF
-  apt-get update -qq
-  apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  logged apt-get update -qq
+  logged apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
   systemctl enable --now docker >/dev/null 2>&1 || true
+  ok "Docker Engine installed (done)."
 }
 
 check_docker() {
@@ -726,9 +741,8 @@ access_local() {
 
 gather_config() {
   choose_variant
-  ask OPT_DIR "Install directory" "${DEFAULT_DIR}"
+  ask_valid OPT_DIR "Install directory (an absolute path)" "${DEFAULT_DIR}" valid_abs_path "The install directory must be an absolute path"
   DIR="${OPT_DIR}"
-  case "${DIR}" in /*) ;; *) die "The install directory must be an absolute path." ;; esac
 
   OPT_TZ="${OPT_TZ:-$(detect_timezone)}"
   ask OPT_TZ "Time zone" "${OPT_TZ}"
