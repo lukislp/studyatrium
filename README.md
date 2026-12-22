@@ -231,7 +231,7 @@ https://github.com/user-attachments/assets/bf74e506-8362-4a4b-8779-dfb731015ce5
 - Free-text notes, optionally assigned to a course
 - Togglable Markdown mode per note (headings, bold/italic, lists, quotes, code, tables, links) with a live preview — plain text stays the default, nothing changes for existing notes
 - Read a note aloud: natively synthesized (German, English incl. a British voice, French) via a self-hosted [Piper](https://github.com/rhasspy/piper) voice running inside the server (`StudyLife.Tts`, ONNX Runtime + espeak-ng), no cloud TTS service involved — every other language falls back to the browser's own built-in speech synthesis, so it works everywhere, just with native voice quality only for the baked-in languages (see [docs/TTS-VOICES.md](docs/TTS-VOICES.md) for the full coverage matrix and voice licenses)
-- Dictate a note instead of typing it: the recording is transcribed on your own server by a self-hosted [Whisper](https://github.com/ggerganov/whisper.cpp) model (`StudyLife.Stt`, the multilingual `base` model baked into the image) — audio never leaves your instance
+- Dictate a note instead of typing it: the recording is transcribed on your own server by a self-hosted [Whisper](https://github.com/ggerganov/whisper.cpp) model (`StudyLife.Stt`; multilingual `base`, `small` (default) or `medium` via `Stt__Model`, downloaded once on first use and verified by sha256, see [deploy/README.md](deploy/README.md#voice-dictation-whisper-model)) — audio never leaves your instance
 - Automatic saving while typing; the open editor refreshes when another device changed the same note
 - Full-text search (SQLite FTS5 / PostgreSQL tsvector, server-side) and course filter
 - Delete confirmation (two clicks instead of immediate deletion)
@@ -450,7 +450,7 @@ cd src/StudyLife.Server
 dotnet run
 ```
 
-The app is then reachable at `https://localhost:53963`. The SQLite database is automatically created under `app_data/studylife.db`. The speech features need the Piper voices (`tts-voices/`) and the Whisper model (`stt-model/`) next to the server, which the Dockerfile downloads at image build time; without them the TTS/dictation endpoints answer 404 and everything else works. Run `dotnet format StudyLife.sln` before pushing (CI verifies it), and commit the regenerated `docs/api/openapi.json` after any controller/DTO change.
+The app is then reachable at `https://localhost:53963`. The SQLite database is automatically created under `app_data/studylife.db`. The text-to-speech feature needs the Piper voices (`tts-voices/`) next to the server, which the Dockerfile downloads at image build time; without them the TTS endpoint answers 404. Dictation downloads its Whisper model (default `small`, about 490 MB) into `stt-models/` on the first dictation request (`Stt__Model`, `Stt__ModelDirectory`; set `Stt__ModelPath` to use a ggml file of your own), and answers 503 until it is there. Everything else works without either. Run `dotnet format StudyLife.sln` before pushing (CI verifies it), and commit the regenerated `docs/api/openapi.json` after any controller/DTO change.
 
 ### GitHub Codespaces
 
@@ -461,7 +461,7 @@ dotnet run --project src/StudyLife.Server   # app on the forwarded port 53964
 dotnet test StudyLife.sln                   # build + tests
 ```
 
-Open the forwarded port 53964 from the Ports tab (the terminal also prints the URL on attach). GitHub terminates TLS, rewrites `Host` to `localhost:53964` and sets the `X-Forwarded-Proto` and `X-Forwarded-Host` headers, which the server trusts because `launchSettings.json` (Development) lists the local proxy hops and switches `ForwardedHeaders__ForwardHost` on; the WebAuthn relying party and origin are derived from the forwarded host and scheme, so passkey registration and login work on the `*.app.github.dev` URL without extra configuration. On the very first start the server log prints a one-time setup code - enter it on `/register` to become the owner. The port is private by default; keep it that way, since the instance is yours alone. As in a local run, the speech endpoints answer 404 because the Piper voices and the Whisper model are not downloaded.
+Open the forwarded port 53964 from the Ports tab (the terminal also prints the URL on attach). GitHub terminates TLS, rewrites `Host` to `localhost:53964` and sets the `X-Forwarded-Proto` and `X-Forwarded-Host` headers, which the server trusts because `launchSettings.json` (Development) lists the local proxy hops and switches `ForwardedHeaders__ForwardHost` on; the WebAuthn relying party and origin are derived from the forwarded host and scheme, so passkey registration and login work on the `*.app.github.dev` URL without extra configuration. On the very first start the server log prints a one-time setup code - enter it on `/register` to become the owner. The port is private by default; keep it that way, since the instance is yours alone. As in a local run, the text-to-speech endpoint answers 404 because the Piper voices are not downloaded; dictation downloads its Whisper model on first use.
 
 The optional scale stack (Postgres + Redis + replicas, see [docs/SCALING.md](docs/SCALING.md)) is not started automatically. Docker is available inside the Codespace, so it takes two steps:
 
@@ -488,7 +488,7 @@ src/
 |   |-- Controllers/            # One controller per API area (AuthController split into numbered partials)
 |   |-- Services/               # Domain services, BackgroundTaskService subtasks, proxies to the add-on services
 |   |-- Data/ + Migrations/     # EF Core DbContexts, twin migrations for SQLite and PostgreSQL
-|   `-- Dockerfile              # Multi-arch runtime image; pulls the Piper voices + Whisper model
+|   `-- Dockerfile              # Multi-arch runtime image; pulls the Piper voices
 |-- StudyLife.I18nTextGenerator/ # Build-time only: sorted wrapper around the I18nText source generator (reproducible builds)
 |-- StudyLife.Shared/           # DTOs, course catalog, shared metrics + summary builders, planner, JSON context
 |-- StudyLife.Tts/              # Piper text-to-speech: voice registry, espeak-ng phonemizer, Markdown-to-speech

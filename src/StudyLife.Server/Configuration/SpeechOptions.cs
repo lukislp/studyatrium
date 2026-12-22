@@ -28,12 +28,21 @@ public sealed class TtsOptions
     public int CacheSizeMb { get; set; } = 32;
 }
 
-/// <summary>Voice dictation (Whisper).</summary>
+/// <summary>Voice dictation (Whisper). The model is not part of the image: it is downloaded once,
+/// on the first dictation request, into <see cref="ModelDirectory"/>.</summary>
 public sealed class SttOptions
 {
     public const string SectionName = "Stt";
 
-    /// <summary>ggml model file; null falls back to
-    /// &lt;ContentRoot&gt;/stt-model/ggml-base.bin.</summary>
+    /// <summary>Which model to use: <c>base</c> (fast, weak outside English), <c>small</c> (the
+    /// default) or <c>medium</c> (best, slow on a CPU). See <c>StudyLife.Stt.WhisperModelCatalogue</c>.</summary>
+    public string Model { get; set; } = StudyLife.Stt.WhisperModelCatalogue.DefaultName;
+
+    /// <summary>Writable, persistent directory that holds the downloaded model; null falls back to
+    /// &lt;ContentRoot&gt;/stt-models (a volume in the compose files).</summary>
+    public string? ModelDirectory { get; set; }
+
+    /// <summary>Use this ggml file as it is instead of a downloaded model (nothing is downloaded,
+    /// <see cref="Model"/> is ignored); null (the default) uses the download.</summary>
     public string? ModelPath { get; set; }
 }

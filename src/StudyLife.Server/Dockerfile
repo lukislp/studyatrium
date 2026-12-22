@@ -35,13 +35,11 @@ ENV ASPNETCORE_HTTP_PORTS=
 # is CC-BY 4.0 and needs its attribution, which README.md carries). The French voice is pinned
 # to a newer piper-voices commit than the others: its model was retrained on a hifi_tts_92 base
 # and its model card says "Requires Piper 1.5 or higher", the older revision was a different file.
-# Whisper GGML model for voice dictation (DictationController/StudyLife.Stt) - same "pull at
-# build time, don't check in" reasoning as the Piper voices above. Multilingual "base" (~148MB),
-# not "tiny" (~78MB): measured directly against real demo note content (technical study
-# vocabulary, e.g. "Eigenvektoren", "Diagonalisierbarkeit") round-tripped through the existing
-# Piper voice - tiny produced visibly garbled output ("die er kronolisierbarkeit prüfen"), base
-# was clearly more usable ("diagonalisierbarkeit prüfen") at no measurable inference-time cost
-# on this hardware class. A measured choice, not a guess deferred to a later step.
+# The Whisper model for voice dictation (DictationController/StudyLife.Stt) is NOT in the image:
+# it is downloaded once on first use into /app/stt-models (see StudyLife.Stt.WhisperModelStore,
+# setting Stt__Model: base, small = default, medium), pinned to a whisper.cpp commit and checked
+# against a sha256 kept in WhisperModelCatalogue. The image therefore stays small and the
+# operator chooses the speed/quality trade-off.
 RUN apt-get update && apt-get install -y --no-install-recommends curl espeak-ng libgomp1 && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /app/tts-voices \
     # Pinned to a piper-voices commit and checksum-verified (2026-09 audit M4): resolve/main is
@@ -57,8 +55,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl espeak-ng 
     && curl -fsSL -o /app/tts-voices/en-gb.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/39ab474be869e9181350af6a65e4953eef67aaa0/en/en_GB/cori/high/en_GB-cori-high.onnx.json \
     && curl -fsSL -o /app/tts-voices/fr.onnx https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx \
     && curl -fsSL -o /app/tts-voices/fr.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json \
-    && mkdir -p /app/stt-model \
-    && curl -fsSL -o /app/stt-model/ggml-base.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin \
     && printf '%s  %s\n' \
         9ac27fad17cec5c1a791161976a64f026f16fc058b400b1fea62565b8b2cf375 /app/tts-voices/de.onnx \
         df38e892ed949f62d0c40978bc666de0b341c5f7921840ae7c72f4df8e8ffa05 /app/tts-voices/de.onnx.json \
@@ -68,7 +64,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl espeak-ng 
         9e7fb5b5671612c22f3c81cbe46c1ae87b031a4632bcb509e499dad6f1e2adec /app/tts-voices/en-gb.onnx.json \
         b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef /app/tts-voices/fr.onnx \
         3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43 /app/tts-voices/fr.onnx.json \
-        60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe /app/stt-model/ggml-base.bin \
         | sha256sum -c -
 
 FROM base AS final
@@ -86,7 +81,11 @@ COPY publish/${TARGETARCH} .
 # a volume already populated with root-owned files keeps that ownership - there, a one-time
 #   docker run --rm -v studylife-data:/d alpine chown -R 1654:1654 /d
 # is needed, otherwise the app user can no longer write to the SQLite DB.
-RUN mkdir -p /app/app_data && chown -R app:app /app/app_data
+RUN mkdir -p /app/app_data /app/stt-models && chown -R app:app /app/app_data /app/stt-models
+# stt-models: where the Whisper model of voice dictation is downloaded on first use (Stt:Model).
+# Not a VOLUME on purpose (a plain "docker run" would then leave an anonymous volume with a
+# model in it behind every container): the compose files mount a named volume here, which takes
+# the app user's ownership from this directory on its first mount.
 VOLUME ["/app/app_data"]
 USER app
 # Audit finding O6: no HEALTHCHECK existed here before - docker-compose.scale.yml's own

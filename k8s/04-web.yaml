@@ -133,9 +133,9 @@ spec:
             allowPrivilegeEscalation: false
             capabilities: {drop: ["ALL"]}
             # Nothing this pod produces belongs to the image layer: state is in Postgres, the
-            # DataProtection key ring in Redis, and the Piper/Whisper models are read-only
-            # image content. The three emptyDirs below cover every path that still has to be
-            # writable (see volumeMounts).
+            # DataProtection key ring in Redis, and the Piper voices are read-only image
+            # content. The emptyDirs below cover every path that still has to be writable (see
+            # volumeMounts), including the downloaded Whisper model.
             readOnlyRootFilesystem: true
           envFrom:
             - configMapRef: {name: studylife-config}
@@ -352,6 +352,14 @@ spec:
             # image. Under Postgres nothing durable is kept here, so an emptyDir is enough.
             - name: app-data
               mountPath: /app/app_data
+            # The Whisper model for voice dictation (Stt:Model, default small, ~490 MB) is no
+            # longer baked into the image: the first dictation request downloads it here
+            # (StudyLife.Stt WhisperModelStore, sha256-verified). Per pod and gone with the pod,
+            # so a new pod downloads it again on its first dictation; a PVC would share it
+            # (the store locks the file, replicas on a ReadWriteMany volume cooperate) but is
+            # not needed for correctness. 2Gi covers the largest model (medium, ~1.5 GB).
+            - name: stt-models
+              mountPath: /app/stt-models
       volumes:
         - name: web-backend-tls
           secret: {secretName: studylife-web-backend-tls}
@@ -372,6 +380,8 @@ spec:
           emptyDir: {sizeLimit: 64Mi}
         - name: app-data
           emptyDir: {sizeLimit: 512Mi}
+        - name: stt-models
+          emptyDir: {sizeLimit: 2Gi}
 ---
 # type: ClusterIP instead of LoadBalancer - TLS termination and the stable external address are
 # now handled by the ingress controller in front (k8s/07-ingress.yaml + MetalLB, see
