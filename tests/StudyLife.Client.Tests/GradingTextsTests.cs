@@ -222,7 +222,10 @@ public class GradingTextsTests : IDisposable
         var t = Texts("en");
         Assert.Equal("Germany", GradingTexts.PresetName(t, GradingPresets.GermanyId));
         Assert.Equal("Switzerland", GradingTexts.PresetName(t, GradingPresets.SwitzerlandId));
-        Assert.Equal("UK", GradingTexts.PresetName(t, "uk"));
+        Assert.Equal("United Kingdom", GradingTexts.PresetName(t, GradingPresets.UnitedKingdomId));
+        Assert.Equal("XX", GradingTexts.PresetName(t, "xx"));
+        Assert.Equal("Upper second (2:1)", GradingTexts.BandKeyName(t, "upper_second"));
+        Assert.Equal("custom_key", GradingTexts.BandKeyName(t, "custom_key"));
     }
 
     private static readonly string[] Languages =
