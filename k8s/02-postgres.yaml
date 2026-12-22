@@ -34,7 +34,16 @@ spec:
   # moves to a healthy node in seconds instead of the primary going down for the length of an
   # image pull plus a Postgres start. "unsupervised" keeps the operator doing this on its own
   # (the default) - "supervised" would stop and wait for a manual promotion.
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.15
+  #
+  # Image flavour: the plain "16.15" tag is the legacy system image on Debian 11 (bullseye).
+  # PostgreSQL 19 images exist only on bookworm/trixie, and CNPG runs an in-place major upgrade
+  # only between images on the same OS. So the OS base moves to trixie first, still on 16.15
+  # (a rolling update like any minor change), and the major upgrade follows separately. Safe
+  # for the data: every database uses the C collation (provider libc, no ICU, no extensions
+  # besides plpgsql), so the glibc change cannot reorder any index. "standard" instead of
+  # "system" because backups run through the Barman Cloud plugin, which does not need the
+  # Barman tools inside the Postgres image.
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-standard-trixie
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
   storage:
