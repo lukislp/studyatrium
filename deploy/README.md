@@ -21,8 +21,8 @@ The [install script](#install-script) does the steps below for you (and checks D
 
 ## Install script
 
-`deploy/install.sh` installs either variant on a Debian, Ubuntu or Raspberry Pi OS host (amd64 or
-arm64; other distributions work when Docker is already installed). It checks the system, Docker
+`deploy/install.sh` installs either variant on a Debian, Ubuntu, Raspberry Pi OS, Rocky Linux, AlmaLinux, RHEL
+or CentOS Stream host (amd64 or arm64; other distributions work when Docker is already installed). It checks the system, Docker
 Engine and Compose v2, asks the few questions it needs, writes `.env` with freshly generated
 passwords, starts the stack, waits for a real `200` from `/healthz/ready`, and prints the address
 and the one-time setup code.
@@ -84,7 +84,12 @@ What it asks, in this order (every question has a flag, `--help` lists all of th
 answers a question skips it, and `--yes` takes the default everywhere):
 
 1. **Docker**, only when it is missing: the script offers to install Docker Engine and the Compose
-   plugin from Docker's official apt repository (default answer: yes). With `--yes` it never
+   plugin from Docker's official package repository (apt on Debian, Ubuntu and Raspberry Pi OS, dnf on
+   Rocky Linux, AlmaLinux, RHEL and CentOS Stream; default answer: yes). On RHEL-family systems the
+   package `podman-docker` conflicts with Docker: remove it first (`sudo dnf remove podman-docker`),
+   the script never removes packages. If the installation brings a kernel update, the script asks
+   you to reboot and run it again. SELinux and firewalld are left as they are; with a domain and
+   an active firewalld the script prints the command that opens ports 80 and 443. With `--yes` it never
    installs software on its own: it stops and says how to install Docker, unless you pass
    `--install-docker`.
 2. **Variant** (`--variant`): `1` single, one container with SQLite, for one person, a family or a
@@ -125,7 +130,7 @@ Passwords are generated on the host from `/dev/urandom` and are never printed. T
 one the script belongs to (`STUDYATRIUM_RELEASE_VERSION` at the top of the script, stamped by a
 release); a checkout without it looks up the latest release through the GitHub API, or you pass
 `--version X.Y.Z`. The cluster is started with one web replica first and scaled afterwards, as in
-the quick start. Docker itself is only installed from Docker's official apt repository, after a
+the quick start. Docker itself is only installed from Docker's official package repository, after a
 question (or with `--install-docker`), never through a downloaded shell script.
 
 Running it again on an existing installation never touches `.env`: it only makes sure the stack is
@@ -140,6 +145,30 @@ sudo ./install.sh --uninstall --purge --dir /opt/studyatrium        # also delet
 Run `--update` from the checkout or the release files of the version you move to: download and
 verify the newer [signed bundle](#signed-release-bundle), unpack it and start `sudo ./install.sh
 --update --dir /opt/studyatrium` from the new folder. Take a backup first, see [Updates](#updates).
+### Tested systems
+
+Tested on 2026-12-22 with the script at commit `c8b1293`, each on a fresh official amd64 cloud
+image in a throwaway VM: `--install-docker`, then the single variant, `--uninstall --purge`, then the
+cluster variant (all seven containers healthy, `/healthz/ready` answering `200`).
+
+| System | Docker from | Single | Cluster | Notes |
+|---|---|---|---|---|
+| Debian 13 (trixie) | apt | ✓ | ✓ | |
+| Debian 12 (bookworm) | apt | ✓ | ✓ | |
+| Ubuntu 26.04 LTS | apt | ✓ | ✓ | |
+| Ubuntu 24.04 LTS | apt | ✓ | ✓ | |
+| Rocky Linux 10.3 | dnf | ✓ | ✓ | Docker brought a newer kernel: the script asked for a reboot, the same command then went through |
+| Rocky Linux 9.9 | dnf | ✓ | ✓ | |
+| AlmaLinux 10.3 | dnf | ✓ | ✓ | |
+| AlmaLinux 9.9 | dnf | ✓ | ✓ | |
+| CentOS Stream 10 | dnf | ✓ | ✓ | |
+| Fedora 45 | – | – | – | Not supported: the script stops with a clear message and installs nothing |
+
+On every RHEL-family system SELinux stayed enforcing with no denials. Not tested: RHEL itself
+(needs a subscription; Rocky Linux and AlmaLinux are built from the same sources) and Raspberry Pi OS
+(arm64; Debian-based, so it takes the Debian path). Any system can need the reboot step after a
+kernel update, not only Rocky Linux 10.
+
 ## Quick start
 
 ```bash
