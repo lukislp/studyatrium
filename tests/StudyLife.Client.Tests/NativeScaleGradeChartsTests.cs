@@ -38,8 +38,12 @@ public class NativeScaleGradeChartsTests : IDisposable
     [Fact]
     public void A_band_name_is_the_free_text_or_the_preset_key()
     {
-        Assert.Equal("Lower second", GradingTexts.BandName("", "Lower second"));
-        Assert.Equal("first", GradingTexts.BandName("first", null));
+        var t = GradingTextsTests.Texts("en");
+        Assert.Equal("Lower second", GradingTexts.BandName(t, "", "Lower second"));
+        Assert.Equal("First", GradingTexts.BandName(t, "first", null));
+        Assert.Equal("Upper second (2:1)", GradingTexts.BandName(t, "upper_second", null));
+        Assert.Equal("some_other_key", GradingTexts.BandName(t, "some_other_key", null));
+        Assert.Equal("Obere zweite Klasse (2:1)", GradingTexts.BandName(GradingTextsTests.Texts("de"), "upper_second", null));
     }
 
     [Fact]
