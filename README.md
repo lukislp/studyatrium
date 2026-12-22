@@ -17,7 +17,7 @@
 
 
 [<img src="docs/app-store-badges/download-on-the-app-store-en-us.svg" alt="Download on the App Store" height="40">](https://apps.apple.com/app/id6825451536)  
-**[StudyAtrium on the App Store](https://apps.apple.com/app/id6825451536)** - free iPhone, iPad and Apple Watch app that connects to your own server ([source](https://github.com/lukislp/studyatrium-app); [developer page](https://apps.apple.com/developer/id6825451538)).
+**[StudyAtrium on the App Store](https://apps.apple.com/app/id6825451536)** - free iPhone, iPad, Mac and Apple Watch app that connects to your own server ([source](https://github.com/lukislp/studyatrium-app); [developer page](https://apps.apple.com/developer/id6825451538)).
 
 **[Live demo](https://studylife-demo.lktec.org)** — read-only, running the actual
 `ghcr.io/lukislp/studylife-server:latest` image published by this repo's own CI/CD pipeline
