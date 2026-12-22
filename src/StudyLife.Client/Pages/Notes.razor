@@ -410,6 +410,7 @@ else
     private bool _ttsTimedOut;
     private bool _ttsBrowserFallbackActive;
     private string _uiLanguage = "";
+    private I18nLanguageWatcher? _langWatcher;
     private EnglishVoice _englishVoice = EnglishVoice.Us;
     // Public demo instances have dictation switched off server-side (the privacy policy says so),
     // so the button is not rendered there at all. Unknown yet counts as "not demo" - the server
@@ -536,6 +537,18 @@ else
         return Task.CompletedTask;
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The library re-renders this page when the UI language is switched live, but _uiLanguage is a plain
+        // copy it never touches: re-read it so the English voice setting appears or disappears at once.
+        // _langWatcher is still null until OnTextLoadedAsync has run.
+        if (!firstRender && _langWatcher != null && await _langWatcher.CheckChangedAsync())
+        {
+            _uiLanguage = await UiLanguageStartup.GetCurrentCodeAsync(JS, I18nText.GetCurrentLanguageAsync);
+            StateHasChanged();
+        }
+    }
+
     protected override async Task OnTextLoadedAsync()
     {
         // ── Phase 1: settings + courses - cheap enough to be the first thing the filter
@@ -543,6 +556,8 @@ else
         var settings = await _settingsTask!;
         var allCourses = await _coursesTask!;
         _isDemo = await State.GetIsDemoAsync();
+        _langWatcher = new I18nLanguageWatcher(I18nText);
+        await _langWatcher.InitAsync();
         _uiLanguage = await UiLanguageStartup.GetCurrentCodeAsync(JS, I18nText.GetCurrentLanguageAsync);
         _englishVoice = await EnglishVoiceInterop.GetAsync(JS);
         _allProgramCourseIds = allCourses.Select(c => c.Id).ToHashSet();
