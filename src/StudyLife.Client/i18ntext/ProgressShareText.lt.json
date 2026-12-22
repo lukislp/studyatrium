@@ -15,5 +15,6 @@
   "TemporaryErrorHeading": "Laikinai nepasiekiama",
   "TemporaryErrorMessage": "Įkeliant šį puslapį kažkas nutiko. Bandykite dar kartą po akimirkos.",
   "GeneratedAtFormat": "Paskutinį kartą atnaujinta: {0}",
-  "PoweredByLabel": "Bendrinama per StudyAtrium"
+  "PoweredByLabel": "Bendrinama per StudyAtrium",
+  "AvgGradeProvisionalNote": "Tik peržiūra: dar neįskaičiuojama į galutinę klasifikaciją"
 }

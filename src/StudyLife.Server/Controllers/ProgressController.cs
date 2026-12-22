@@ -109,6 +109,7 @@ public class ProgressController : ControllerBase
             EarnedEcts = earnedEcts,
             AverageGrade = grades.GermanAverage,
             AverageGradeNative = grades.NativeAverage,
+            AverageGradeIsProvisional = grades.IsAverageProvisional,
             GradeScale = grades.Scheme.Scale,
             CoursesCompletedCount = completedIds.Count(id => !courseList.Any(c => c.Id == id && CourseCatalog.IsArchived(c))),
             CoursesTotalCount = CourseCatalog.Creditable(courseList).Count(),

@@ -29,6 +29,10 @@
             {
                 <div class="stat-key">@string.Format(GermanGradeFormat, LocalNumber.Localize(AverageGradeLabel))</div>
             }
+            @if (AverageGradeIsProvisional && !string.IsNullOrEmpty(ProvisionalNote))
+            {
+                <div class="stat-key">@ProvisionalNote</div>
+            }
         </div>
     </div>
 </div>
@@ -49,4 +53,7 @@
     /// <summary>The average in a non-German programme scale; null = show the German grade alone.</summary>
     [Parameter] public string? AverageGradeNativeLabel { get; set; }
     [Parameter] public string GermanGradeFormat { get; set; } = "";
+    /// <summary>True when the average is only a preview (every graded course is in a period of weight 0).</summary>
+    [Parameter] public bool AverageGradeIsProvisional { get; set; }
+    [Parameter] public string ProvisionalNote { get; set; } = "";
 }

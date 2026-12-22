@@ -15,5 +15,6 @@
   "TemporaryErrorHeading": "Tillfälligt otillgänglig",
   "TemporaryErrorMessage": "Något gick fel när sidan laddades. Försök igen om en liten stund.",
   "GeneratedAtFormat": "Senast uppdaterad: {0}",
-  "PoweredByLabel": "Delat via StudyAtrium"
+  "PoweredByLabel": "Delat via StudyAtrium",
+  "AvgGradeProvisionalNote": "Bara en förhandsvisning: räknas ännu inte i din slutliga klassificering"
 }

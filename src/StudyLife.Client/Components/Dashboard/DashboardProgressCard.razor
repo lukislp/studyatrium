@@ -18,6 +18,12 @@
         <span>@AvgGradeWeightedLabel</span>
         <span>@LocalNumber.Localize(AverageGradeLabel)</span>
     </div>
+    @if (AverageGradeIsProvisional && !string.IsNullOrEmpty(ProvisionalNote))
+    {
+        <div class="quota-legend">
+            <span>@ProvisionalNote</span>
+        </div>
+    }
     <div class="quota-legend">
         <span>@ForecastLabel</span>
         <span>@ForecastText</span>
@@ -31,6 +37,9 @@
     [Parameter] public double EctsPercent { get; set; }
     [Parameter] public string AvgGradeWeightedLabel { get; set; } = "";
     [Parameter] public string AverageGradeLabel { get; set; } = "";
+    /// <summary>True when the average is only a preview (every graded course is in a period of weight 0).</summary>
+    [Parameter] public bool AverageGradeIsProvisional { get; set; }
+    [Parameter] public string ProvisionalNote { get; set; } = "";
     [Parameter] public string ForecastLabel { get; set; } = "";
     [Parameter] public string ForecastText { get; set; } = "";
 }

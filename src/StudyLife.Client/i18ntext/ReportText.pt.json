@@ -29,5 +29,6 @@
   "NoCourses": "Ainda não há sessões de estudo concluídas registadas.",
   "FooterNote": "Gerado automaticamente pelo StudyAtrium.",
   "ReportButton": "📄 Exportar relatório de estudos",
-  "AverageGradeGermanLabel": "Média das notas (como nota alemã)"
+  "AverageGradeGermanLabel": "Média das notas (como nota alemã)",
+  "AvgGradeProvisionalNote": "Apenas uma pré-visualização: ainda não conta para a tua classificação final"
 }

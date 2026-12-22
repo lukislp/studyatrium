@@ -15,5 +15,6 @@
   "TemporaryErrorHeading": "Chwilowo niedostępne",
   "TemporaryErrorMessage": "Podczas ładowania tej strony coś poszło nie tak. Spróbuj ponownie za chwilę.",
   "GeneratedAtFormat": "Ostatnia aktualizacja: {0}",
-  "PoweredByLabel": "Udostępniono przez StudyAtrium"
+  "PoweredByLabel": "Udostępniono przez StudyAtrium",
+  "AvgGradeProvisionalNote": "Tylko podgląd: jeszcze nie wlicza się do klasyfikacji końcowej"
 }

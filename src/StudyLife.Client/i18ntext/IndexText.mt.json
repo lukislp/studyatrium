@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "skadenza dalwaqt ħafna jew skaduta",
   "GoalUrgencySoon": "skadenza dalwaqt",
   "TodaySessionDone": "lest",
-  "TodaySessionActive": "għaddej"
+  "TodaySessionActive": "għaddej",
+  "AvgGradeProvisionalNote": "Previżjoni biss: għadu ma jgħoddx għall-klassifikazzjoni finali tiegħek"
 }

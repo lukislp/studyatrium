@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "due very soon or overdue",
   "GoalUrgencySoon": "due soon",
   "TodaySessionDone": "done",
-  "TodaySessionActive": "in progress"
+  "TodaySessionActive": "in progress",
+  "AvgGradeProvisionalNote": "Preview only: does not count towards your final classification yet"
 }

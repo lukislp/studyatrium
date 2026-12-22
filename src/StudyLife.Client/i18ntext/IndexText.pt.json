@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "prazo muito próximo ou ultrapassado",
   "GoalUrgencySoon": "prazo próximo",
   "TodaySessionDone": "concluído",
-  "TodaySessionActive": "em curso"
+  "TodaySessionActive": "em curso",
+  "AvgGradeProvisionalNote": "Apenas uma pré-visualização: ainda não conta para a tua classificação final"
 }

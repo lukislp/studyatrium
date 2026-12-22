@@ -29,5 +29,6 @@
   "NoCourses": "No completed study sessions recorded yet.",
   "FooterNote": "Generated automatically by StudyAtrium.",
   "ReportButton": "📄 Export study report",
-  "AverageGradeGermanLabel": "Average grade (as German grade)"
+  "AverageGradeGermanLabel": "Average grade (as German grade)",
+  "AvgGradeProvisionalNote": "Preview only: does not count towards your final classification yet"
 }

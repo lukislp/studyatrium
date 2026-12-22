@@ -151,7 +151,11 @@ public class ProgrammeGradesTests
 
         Assert.Equal(3.0m, ProgrammeGrades.Calculate(goals, courses, context).GermanAverage);
         Assert.Equal(1.0m, ProgrammeGrades.Calculate(goals.Take(1), courses.Take(1), context.WithoutPeriodWeights()).GermanAverage);
-        Assert.Null(ProgrammeGrades.Calculate(goals.Take(1), courses.Take(1), context).GermanAverage);
+        // Year 1 alone (weight 0) is only a flagged preview of the plain average; with a year-2 grade it is gone.
+        var preview = ProgrammeGrades.Calculate(goals.Take(1), courses.Take(1), context);
+        Assert.Equal(1.0m, preview.GermanAverage);
+        Assert.True(preview.IsAverageProvisional);
+        Assert.False(ProgrammeGrades.Calculate(goals, courses, context).IsAverageProvisional);
     }
 
     [Fact]

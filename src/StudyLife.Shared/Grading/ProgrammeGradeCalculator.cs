@@ -44,12 +44,19 @@ public sealed record CourseAverageEntry(
 /// The programme result: <see cref="Grade"/> in the programme scale (rounded per the scheme),
 /// <see cref="GermanGrade"/> as the secondary display, <see cref="Band"/> the classification,
 /// and one <see cref="Courses"/> entry per input course (same order) saying why it counts or not.
+/// <para>
+/// <see cref="IsProvisional"/> is true when every graded course lies in a period of weight 0 (a UK
+/// first year): <see cref="Grade"/> is then the plain credit-weighted average of those courses as a
+/// preview, it does not count towards the final result, and <see cref="Band"/> is null (a
+/// classification is only given for a result that counts). It is false for every normal result.
+/// </para>
 /// </summary>
 public sealed record ProgrammeGradeResult(
     decimal? Grade,
     decimal? GermanGrade,
     ClassificationBand? Band,
-    IReadOnlyList<CourseAverageEntry> Courses);
+    IReadOnlyList<CourseAverageEntry> Courses,
+    bool IsProvisional = false);
 
 /// <summary>
 /// Executes a grading scheme for a whole programme: which courses count and how they are
@@ -59,7 +66,8 @@ public sealed record ProgrammeGradeResult(
 /// derived grade), is not provisional and is on a numeric scale. A failed grade still counts.
 /// Weighting is ECTS times the scheme's semester weight (no period weights = plain ECTS, exactly
 /// <c>StudyMetrics.CalcWeightedAverageGrade</c>: when the weights sum to 0 the plain mean of the
-/// counted grades; null only for no counted course).
+/// counted grades; null only for no counted course). When no course counts but some have a grade in a
+/// period of weight 0, the result is a flagged preview instead of null (<see cref="ProgrammeGradeResult.IsProvisional"/>).
 /// </para>
 /// <para>
 /// Mixed scales (assumption, kept deliberately simple). A course on another numeric scale (or
@@ -81,12 +89,24 @@ public static class ProgrammeGradeCalculator
         var weightedSum = 0m;
         var weightTotal = 0m;
         var gradeSum = 0m;
+        // Courses that only fail to count because their period weighs 0 (the preview, see ProgrammeGradeResult).
+        var zeroWeightSum = 0m;
+        var zeroWeightCredits = 0m;
+        var zeroWeightGradeSum = 0m;
+        var zeroWeightCount = 0;
 
         foreach (var input in courses)
         {
             var result = CourseGradeCalculator.Calculate(input, scheme);
             var (exclusion, programmeGrade, factor) = Classify(input, result, scheme);
             entries.Add(new CourseAverageEntry(result, programmeGrade, exclusion));
+            if (exclusion == AverageExclusion.ZeroSemesterWeight && programmeGrade is { } zeroGrade)
+            {
+                zeroWeightSum += zeroGrade * input.Ects;
+                zeroWeightCredits += input.Ects;
+                zeroWeightGradeSum += zeroGrade;
+                zeroWeightCount++;
+            }
             if (exclusion != AverageExclusion.None || programmeGrade is not { } grade) continue;
             weightedSum += grade * factor;
             weightTotal += factor;
@@ -94,9 +114,18 @@ public static class ProgrammeGradeCalculator
             countedGrades.Add(grade);
         }
 
-        if (countedGrades.Count == 0 || scheme.Scale.Kind == GradeScaleKind.PassFail)
+        if (scheme.Scale.Kind == GradeScaleKind.PassFail)
         {
             return new ProgrammeGradeResult(null, null, null, entries);
+        }
+        if (countedGrades.Count == 0)
+        {
+            if (zeroWeightCount == 0) return new ProgrammeGradeResult(null, null, null, entries);
+            // Only courses of weight-0 periods have a grade: show their plain credit-weighted average
+            // as a preview (same fallback to the unweighted mean as below), flagged, with no band.
+            var preview = scheme.Rounding.Apply(
+                zeroWeightCredits > 0m ? zeroWeightSum / zeroWeightCredits : zeroWeightGradeSum / zeroWeightCount);
+            return new ProgrammeGradeResult(preview, scheme.ToGermanGrade(preview), null, entries, IsProvisional: true);
         }
 
         var average = weightTotal > 0m ? weightedSum / weightTotal : gradeSum / countedGrades.Count;
