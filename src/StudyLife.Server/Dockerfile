@@ -70,6 +70,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl espeak-ng 
         3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43 /app/tts-voices/fr.onnx.json \
         60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe /app/stt-model/ggml-base.bin \
         | sha256sum -c -
+# The voice files are third-party models distributed inside this image, and fr (CC BY 4.0)
+# requires its attribution to travel with it - so the notice lives next to the files, not only
+# in the repository's docs/TTS-VOICES.md.
+COPY src/StudyLife.Server/TTS-VOICES-NOTICE.txt /app/tts-voices/NOTICE.txt
 
 FROM base AS final
 # TARGETARCH is set automatically by "docker buildx build --platform ..." (amd64/arm64) -
