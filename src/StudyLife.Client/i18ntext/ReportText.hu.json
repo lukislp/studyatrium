@@ -29,5 +29,6 @@
   "NoCourses": "Még nincs rögzített befejezett tanulási munkamenet.",
   "FooterNote": "Automatikusan létrehozva a StudyAtrium által.",
   "ReportButton": "📄 Tanulmányi jelentés exportálása",
-  "AverageGradeGermanLabel": "Átlagjegy (német jegyként)"
+  "AverageGradeGermanLabel": "Átlagjegy (német jegyként)",
+  "AvgGradeProvisionalNote": "Csak előnézet: még nem számít bele a végső osztályzatba"
 }

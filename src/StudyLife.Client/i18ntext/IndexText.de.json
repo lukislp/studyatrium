@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "sehr bald fällig oder überfällig",
   "GoalUrgencySoon": "bald fällig",
   "TodaySessionDone": "erledigt",
-  "TodaySessionActive": "läuft"
+  "TodaySessionActive": "läuft",
+  "AvgGradeProvisionalNote": "Nur eine Vorschau: zählt noch nicht für deine endgültige Klassifikation"
 }

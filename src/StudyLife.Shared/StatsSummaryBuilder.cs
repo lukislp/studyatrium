@@ -1289,6 +1289,7 @@ public static class StatsSummaryBuilder
                 EctsTotal = ectsTotal,
                 GradeLabel = grades.GermanAverage is { } avgGrade ? StudyMetrics.FormatGrade(avgGrade) : null,
                 GradeNative = grades.NativeAverage,
+                GradeIsProvisional = grades.IsAverageProvisional,
                 GradeScale = grades.Scheme.Scale,
                 BarPercent = 0,
             };

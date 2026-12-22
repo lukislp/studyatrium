@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "forfalder meget snart eller overskredet",
   "GoalUrgencySoon": "forfalder snart",
   "TodaySessionDone": "færdig",
-  "TodaySessionActive": "i gang"
+  "TodaySessionActive": "i gang",
+  "AvgGradeProvisionalNote": "Kun et overslag: tæller endnu ikke med i din endelige klassifikation"
 }

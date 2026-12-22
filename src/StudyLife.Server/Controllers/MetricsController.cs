@@ -153,6 +153,7 @@ public class MetricsController : ControllerBase
             Ects = new MetricsEctsDto { Earned = ectsEarned, Total = ectsTotal },
             AverageGrade = grades.GermanAverage,
             AverageGradeNative = grades.NativeAverage,
+            AverageGradeIsProvisional = grades.IsAverageProvisional,
             GradeScale = grades.Scheme.Scale,
             CourseGrades = grades.ToCourseGradeDtos(),
             Forecast = new MetricsForecastDto

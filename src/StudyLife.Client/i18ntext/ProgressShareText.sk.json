@@ -15,5 +15,6 @@
   "TemporaryErrorHeading": "Dočasne nedostupné",
   "TemporaryErrorMessage": "Pri načítaní tejto stránky sa niečo pokazilo. Skúste to prosím o chvíľu znova.",
   "GeneratedAtFormat": "Naposledy aktualizované: {0}",
-  "PoweredByLabel": "Zdieľané cez StudyAtrium"
+  "PoweredByLabel": "Zdieľané cez StudyAtrium",
+  "AvgGradeProvisionalNote": "Iba náhľad: zatiaľ sa nezapočítava do konečnej klasifikácie"
 }

@@ -64,7 +64,7 @@
            to wait for _extendedLoading so it doesn't flash "no comparison" before its fetch runs. *@
         @if (!_extendedLoading && _programComparisonRows.Count > 0)
         {
-            <StatsProgramComparisonCard Label="@T.ProgramComparison" Rows="@_programComparisonRows"
+            <StatsProgramComparisonCard ProvisionalNote="@T.AvgGradeProvisionalNote" Label="@T.ProgramComparison" Rows="@_programComparisonRows"
                 ActiveBadgeText="@T.ProgramComparisonActiveBadge" CompletedBadgeText="@T.CompletedBadge"
                 SessionCountFormat="@T.SessionCountFormat" GradeFormat="@T.GradeFormat"
                 EctsFormat="@T.ProgramComparisonEctsFormat" />

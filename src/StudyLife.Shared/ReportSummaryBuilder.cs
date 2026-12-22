@@ -93,6 +93,7 @@ public static class ReportSummaryBuilder
             TotalHoursLabel = totalHoursLabel,
             AverageGradeLabel = averageGradeLabel,
             AverageGradeNative = grades.NativeAverage,
+            AverageGradeIsProvisional = grades.IsAverageProvisional,
             GradeScale = grades.Scheme.Scale,
             EctsEarned = ectsEarned,
             EctsTotal = ectsTotal,
