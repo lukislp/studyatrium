@@ -109,5 +109,6 @@
   "GoalWeekMet": "cilj dosežen",
   "GoalWeekMissed": "cilj zgrešen",
   "GradeChartsProvisionalNote": "Predmeti z nedokončanim rezultatom niso prikazani: {0}",
+  "AvgGradeProvisionalNote": "Samo predogled: se še ne všteva v končno klasifikacijo",
   "AvgGradeGermanFormat": "Nemška ocena: {0}"
 }

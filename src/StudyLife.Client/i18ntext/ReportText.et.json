@@ -29,5 +29,6 @@
   "NoCourses": "Lõpetatud õppesessioone pole veel salvestatud.",
   "FooterNote": "Automaatselt loodud StudyAtrium'i poolt.",
   "ReportButton": "📄 Ekspordi õpiraport",
-  "AverageGradeGermanLabel": "Keskmine hinne (saksa hindena)"
+  "AverageGradeGermanLabel": "Keskmine hinne (saksa hindena)",
+  "AvgGradeProvisionalNote": "Ainult eelvaade: ei lähe veel arvesse lõplikus klassifikatsioonis"
 }

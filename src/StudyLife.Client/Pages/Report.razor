@@ -83,6 +83,10 @@
                         {
                             <tr><th>@T.AverageGradeLabel</th><td>@(LocalNumber.Localize(_averageGradeLabel) ?? T.AverageGradeEmpty)</td></tr>
                         }
+                        @if (_averageGradeIsProvisional)
+                        {
+                            <tr><th></th><td>@T.AvgGradeProvisionalNote</td></tr>
+                        }
                     </tbody>
                 </table>
             </div>

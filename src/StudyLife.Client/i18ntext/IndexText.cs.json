@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "termín velmi brzy nebo po termínu",
   "GoalUrgencySoon": "termín brzy",
   "TodaySessionDone": "hotovo",
-  "TodaySessionActive": "probíhá"
+  "TodaySessionActive": "probíhá",
+  "AvgGradeProvisionalNote": "Pouze náhled: zatím se nezapočítává do konečné klasifikace"
 }

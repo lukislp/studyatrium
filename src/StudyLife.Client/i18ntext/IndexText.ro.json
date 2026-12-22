@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "termen foarte apropiat sau depășit",
   "GoalUrgencySoon": "termen apropiat",
   "TodaySessionDone": "gata",
-  "TodaySessionActive": "în desfășurare"
+  "TodaySessionActive": "în desfășurare",
+  "AvgGradeProvisionalNote": "Doar o previzualizare: nu se numără încă în clasificarea finală"
 }

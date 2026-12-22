@@ -29,5 +29,6 @@
   "NoCourses": "Nu există încă sesiuni de studiu finalizate înregistrate.",
   "FooterNote": "Generat automat de StudyAtrium.",
   "ReportButton": "📄 Exportă raportul de studiu",
-  "AverageGradeGermanLabel": "Media notelor (ca notă germană)"
+  "AverageGradeGermanLabel": "Media notelor (ca notă germană)",
+  "AvgGradeProvisionalNote": "Doar o previzualizare: nu se numără încă în clasificarea finală"
 }

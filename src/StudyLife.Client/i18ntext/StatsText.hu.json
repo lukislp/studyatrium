@@ -109,5 +109,6 @@
   "GoalWeekMet": "cél teljesítve",
   "GoalWeekMissed": "cél nem teljesült",
   "GradeChartsProvisionalNote": "A befejezetlen eredményű kurzusok nem jelennek meg: {0}",
+  "AvgGradeProvisionalNote": "Csak előnézet: még nem számít bele a végső osztályzatba",
   "AvgGradeGermanFormat": "Német jegy: {0}"
 }

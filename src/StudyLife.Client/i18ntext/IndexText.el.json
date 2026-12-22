@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "προθεσμία πολύ σύντομα ή έχει παρέλθει",
   "GoalUrgencySoon": "προθεσμία σύντομα",
   "TodaySessionDone": "ολοκληρώθηκε",
-  "TodaySessionActive": "σε εξέλιξη"
+  "TodaySessionActive": "σε εξέλιξη",
+  "AvgGradeProvisionalNote": "Προσωρινή τιμή: δεν προσμετράται ακόμη στην τελική κατάταξη"
 }

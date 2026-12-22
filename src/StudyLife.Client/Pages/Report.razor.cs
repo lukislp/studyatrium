@@ -37,6 +37,7 @@ public partial class Report
     private int _totalSessions;
     private string? _averageGradeLabel;
     private string? _averageGradeNativeLabel;
+    private bool _averageGradeIsProvisional;
     private int _ectsEarned;
     private int _ectsTotal;
     private double _ectsPercent;
@@ -178,6 +179,7 @@ public partial class Report
         _totalSessions = summary.TotalSessions;
         _totalHoursLabel = summary.TotalHoursLabel;
         _averageGradeLabel = summary.AverageGradeLabel;
+        _averageGradeIsProvisional = summary.AverageGradeIsProvisional;
         // A programme on another scale: its own average first, the German grade as the secondary row.
         _averageGradeNativeLabel = summary.AverageGradeNative is { } native && summary.GradeScale.Kind != GradeScaleKind.GermanGrade
             ? ChartGradeFormat.Average(native, summary.GradeScale)

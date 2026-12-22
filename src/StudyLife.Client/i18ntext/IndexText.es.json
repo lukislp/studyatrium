@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "vence muy pronto o vencido",
   "GoalUrgencySoon": "vence pronto",
   "TodaySessionDone": "hecho",
-  "TodaySessionActive": "en curso"
+  "TodaySessionActive": "en curso",
+  "AvgGradeProvisionalNote": "Solo una vista previa: aún no cuenta para tu clasificación final"
 }

@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "срок съвсем скоро или просрочен",
   "GoalUrgencySoon": "срок скоро",
   "TodaySessionDone": "готово",
-  "TodaySessionActive": "в процес"
+  "TodaySessionActive": "в процес",
+  "AvgGradeProvisionalNote": "Предварителна стойност: още не се отчита в крайната класификация"
 }

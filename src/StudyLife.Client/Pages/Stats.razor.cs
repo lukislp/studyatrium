@@ -17,6 +17,7 @@ public partial class Stats
     private string _averageGradeLabel = "–";
     // The average in the programme's own scale, null for the German scale (the tile then shows the German grade alone).
     private string? _averageGradeNativeLabel;
+    private bool _averageGradeIsProvisional;
     private int _ectsEarned;
     private int _ectsTotal;
     private double _ectsPercent;
