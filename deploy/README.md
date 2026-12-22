@@ -87,7 +87,8 @@ answers a question skips it, and `--yes` takes the default everywhere):
    plugin from Docker's official package repository (apt on Debian, Ubuntu and Raspberry Pi OS, dnf on
    Rocky Linux, AlmaLinux, RHEL and CentOS Stream; default answer: yes). On RHEL-family systems the
    package `podman-docker` conflicts with Docker: remove it first (`sudo dnf remove podman-docker`),
-   the script never removes packages. SELinux and firewalld are left as they are; with a domain and
+   the script never removes packages. If the installation brings a kernel update, the script asks
+   you to reboot and run it again. SELinux and firewalld are left as they are; with a domain and
    an active firewalld the script prints the command that opens ports 80 and 443. With `--yes` it never
    installs software on its own: it stops and says how to install Docker, unless you pass
    `--install-docker`.

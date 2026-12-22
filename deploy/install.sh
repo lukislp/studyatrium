@@ -108,6 +108,7 @@ EOF
 MODE="install"
 PURGE=0
 ASSUME_YES=0
+ORIGINAL_ARGS=()
 INSTALL_DOCKER=0
 OPT_VARIANT=""
 OPT_DIR=""
@@ -377,6 +378,30 @@ EOF
 # (060A 61C5 1B55 8A7F 742B 77AA C52F EB6B 621E 9F35, docs.docker.com/engine/install/rhel/).
 readonly DOCKER_RPM_KEY_ID="621e9f35"
 
+# newest_installed_kernel: version of the newest installed kernel package, in `uname -r` form.
+newest_installed_kernel() {
+  rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core 2>/dev/null | sort -V | tail -n 1
+}
+
+# kernel_update_pending: a newer kernel is installed than the one running (a reboot is due).
+kernel_update_pending() {
+  local newest
+  newest="$(newest_installed_kernel)"
+  [ -n "${newest}" ] && [ "${newest}" != "$(uname -r)" ]
+}
+
+# start_docker_dnf: starts the service. A failure right after a kernel update is the known case
+# where the netfilter modules exist only for the new kernel: ask for a reboot instead of failing.
+start_docker_dnf() {
+  systemctl enable --now docker >> "${INSTALL_LOG}" 2>&1 && return 0
+  journalctl -u docker -n 30 --no-pager >> "${INSTALL_LOG}" 2>&1 || true
+  if kernel_update_pending; then
+    die "Docker is installed, but it needs kernel modules that came with a kernel update ($(uname -r) is running, $(newest_installed_kernel) is installed). Reboot this machine and run the same command again: sudo $0 ${ORIGINAL_ARGS[*]}"
+  fi
+  tail -n 30 "${INSTALL_LOG}" >&2 || true
+  die "Docker was installed but does not start. The full output is in ${INSTALL_LOG}."
+}
+
 # install_docker_dnf: Docker's official dnf repository for RHEL-family systems, as documented at
 # docs.docker.com/engine/install/rhel/. The repo file and the key come over HTTPS, the key id is
 # checked, packages are verified by dnf. Works with dnf4 and dnf5. Never `curl | sh`.
@@ -385,13 +410,16 @@ install_docker_dnf() {
   if rpm -q podman-docker >/dev/null 2>&1; then
     die "The package podman-docker is installed; it provides a fake 'docker' command and conflicts with Docker Engine. Remove it first (sudo dnf remove podman-docker) and run this script again."
   fi
+  if kernel_update_pending; then
+    warn "A kernel update is installed but not running yet (reboot pending). Docker may not start until this machine is rebooted."
+  fi
   if ! command -v curl >/dev/null 2>&1; then logged dnf -y -q install curl; fi
   logged curl -fsSL https://download.docker.com/linux/rhel/docker-ce.repo -o /etc/yum.repos.d/docker-ce.repo
   logged rpm --import https://download.docker.com/linux/rhel/gpg
   rpm -q "gpg-pubkey-${DOCKER_RPM_KEY_ID}" >/dev/null 2>&1 \
     || die "Docker's package key (fingerprint 060A 61C5 1B55 8A7F 742B 77AA C52F EB6B 621E 9F35) is not installed after the import; stopping. Details: ${INSTALL_LOG}"
   logged dnf -y -q install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-  logged systemctl enable --now docker
+  start_docker_dnf
   ok "Docker Engine installed (done)."
   if command -v getenforce >/dev/null 2>&1 && [ "$(getenforce)" = "Enforcing" ]; then
     info "SELinux stays enforcing. Docker's containers run with Docker's default SELinux setting; nothing was changed."
@@ -961,6 +989,7 @@ do_uninstall() {
 # ---------------------------------------------------------------------------------------------
 
 main() {
+  ORIGINAL_ARGS=("$@")
   parse_args "$@"
   require_root "$@"
   check_platform
