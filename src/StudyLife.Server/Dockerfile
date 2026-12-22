@@ -25,12 +25,16 @@ ENV ASPNETCORE_HTTP_PORTS=
 # bloat every clone/diff forever), pulled from Hugging Face at image build time instead, the
 # same way the base image itself and NuGet packages are already external build-time
 # dependencies. PiperVoiceRegistry expects "{lang}.onnx" + "{lang}.onnx.json" pairs here.
-# Only de+en baked in (~126MB) - deliberate: 21 of the app's 26 languages have a Piper voice,
-# but baking in all of them adds ~1.2GB to an image every self-hoster pulls (Pi cluster/ARM
-# VPS included), a cost not everyone needs. Every other language falls back to the browser's
-# own Web Speech API client-side (see index.html's speakText + Notes.razor) - full native
-# coverage for the remaining 19 is a possible future addition, not required for the feature
-# to work everywhere. See docs/TTS-VOICES.md for each voice's license.
+# Baked in: de, en (US), en-gb (British, selected by a client asking for "en-GB", see
+# PiperVoiceRegistry) and fr (~340MB together) - deliberate: 21 of the app's 26 languages have a
+# Piper voice, but baking in all of them adds ~1.2GB to an image every self-hoster pulls (Pi
+# cluster/ARM VPS included), a cost not everyone needs. Every other language falls back to the
+# browser's own Web Speech API client-side (see index.html's speakText + Notes.razor) - full
+# native coverage for the remaining ones is a possible future addition, not required for the
+# feature to work everywhere. See docs/TTS-VOICES.md for each voice's license (the French voice
+# is CC-BY 4.0 and needs its attribution, which README.md carries). The French voice is pinned
+# to a newer piper-voices commit than the others: its model was retrained on a hifi_tts_92 base
+# and its model card says "Requires Piper 1.5 or higher", the older revision was a different file.
 # Whisper GGML model for voice dictation (DictationController/StudyLife.Stt) - same "pull at
 # build time, don't check in" reasoning as the Piper voices above. Multilingual "base" (~148MB),
 # not "tiny" (~78MB): measured directly against real demo note content (technical study
@@ -47,15 +51,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl espeak-ng 
     # sidecars; bump commit + sums together when upgrading a voice.
     && curl -fsSL -o /app/tts-voices/de.onnx https://huggingface.co/rhasspy/piper-voices/resolve/39ab474be869e9181350af6a65e4953eef67aaa0/de/de_DE/thorsten/low/de_DE-thorsten-low.onnx \
     && curl -fsSL -o /app/tts-voices/de.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/39ab474be869e9181350af6a65e4953eef67aaa0/de/de_DE/thorsten/low/de_DE-thorsten-low.onnx.json \
-    && curl -fsSL -o /app/tts-voices/en.onnx https://huggingface.co/rhasspy/piper-voices/resolve/39ab474be869e9181350af6a65e4953eef67aaa0/en/en_US/amy/low/en_US-amy-low.onnx \
-    && curl -fsSL -o /app/tts-voices/en.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/39ab474be869e9181350af6a65e4953eef67aaa0/en/en_US/amy/low/en_US-amy-low.onnx.json \
+    && curl -fsSL -o /app/tts-voices/en.onnx https://huggingface.co/rhasspy/piper-voices/resolve/39ab474be869e9181350af6a65e4953eef67aaa0/en/en_US/ljspeech/high/en_US-ljspeech-high.onnx \
+    && curl -fsSL -o /app/tts-voices/en.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/39ab474be869e9181350af6a65e4953eef67aaa0/en/en_US/ljspeech/high/en_US-ljspeech-high.onnx.json \
+    && curl -fsSL -o /app/tts-voices/en-gb.onnx https://huggingface.co/rhasspy/piper-voices/resolve/39ab474be869e9181350af6a65e4953eef67aaa0/en/en_GB/cori/high/en_GB-cori-high.onnx \
+    && curl -fsSL -o /app/tts-voices/en-gb.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/39ab474be869e9181350af6a65e4953eef67aaa0/en/en_GB/cori/high/en_GB-cori-high.onnx.json \
+    && curl -fsSL -o /app/tts-voices/fr.onnx https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx \
+    && curl -fsSL -o /app/tts-voices/fr.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json \
     && mkdir -p /app/stt-model \
     && curl -fsSL -o /app/stt-model/ggml-base.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin \
     && printf '%s  %s\n' \
         9ac27fad17cec5c1a791161976a64f026f16fc058b400b1fea62565b8b2cf375 /app/tts-voices/de.onnx \
         df38e892ed949f62d0c40978bc666de0b341c5f7921840ae7c72f4df8e8ffa05 /app/tts-voices/de.onnx.json \
-        a5a91abb7de0f104358a25aded480ddacf1ff0762886325886ec406a2e86aab3 /app/tts-voices/en.onnx \
-        2250a9a605b8dc35a116717fadc5056695dd809e34a15d02f72a0f52d53d3ebb /app/tts-voices/en.onnx.json \
+        5d4f08ba6a2a48c44592eed3ce56bf85e9de3dd4e20df90541ae68a8310c029a /app/tts-voices/en.onnx \
+        7e1f4634af596d83cca997fb7a931ba80b70f8a316a2655ee69c55365e0ace14 /app/tts-voices/en.onnx.json \
+        470b4dd634c98f8a4850d7626ffc3dfc90774628eeef6605a6dd8f88f30a5903 /app/tts-voices/en-gb.onnx \
+        9e7fb5b5671612c22f3c81cbe46c1ae87b031a4632bcb509e499dad6f1e2adec /app/tts-voices/en-gb.onnx.json \
+        b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef /app/tts-voices/fr.onnx \
+        3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43 /app/tts-voices/fr.onnx.json \
         60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe /app/stt-model/ggml-base.bin \
         | sha256sum -c -
 

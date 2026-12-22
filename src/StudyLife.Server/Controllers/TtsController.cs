@@ -40,7 +40,8 @@ public class TtsController : ControllerBase
     // shipped kept serving the stale pre-fix audio for up to 24h after the fix was already live,
     // because its cache key never changed. Confirmed live as the cause of "the fix doesn't
     // seem to have landed" reports for notes that had been tested earlier.
-    private const int SynthesisVersion = 3;
+    // 4: the English voice changed (amy-low -> ljspeech-high) and French/British English got voices.
+    private const int SynthesisVersion = 4;
 
     private const int MaxSpeechCharacters = 20_000;
 
@@ -109,7 +110,7 @@ public class TtsController : ControllerBase
             return UnprocessableEntity(new { error = $"note is too long to read aloud (limit {MaxSpeechCharacters} characters)" });
         }
 
-        var cacheKey = CacheKey(lang, text);
+        var cacheKey = CacheKey(PiperVoiceRegistry.VoiceKey(lang)!, text);
         if (_cache.TryGet(cacheKey, out var cached))
         {
             StudyLifeMetrics.TtsRequests.Add(1, StudyLifeMetrics.Result("cache_hit"));

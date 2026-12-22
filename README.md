@@ -230,7 +230,7 @@ https://github.com/user-attachments/assets/bf74e506-8362-4a4b-8779-dfb731015ce5
 ### Notes
 - Free-text notes, optionally assigned to a course
 - Togglable Markdown mode per note (headings, bold/italic, lists, quotes, code, tables, links) with a live preview — plain text stays the default, nothing changes for existing notes
-- Read a note aloud: natively synthesized (German/English) via a self-hosted [Piper](https://github.com/rhasspy/piper) voice running inside the server (`StudyLife.Tts`, ONNX Runtime + espeak-ng), no cloud TTS service involved — every other language falls back to the browser's own built-in speech synthesis, so it works everywhere, just with native voice quality only for the two baked-in languages (see [docs/TTS-VOICES.md](docs/TTS-VOICES.md) for the full coverage matrix and voice licenses)
+- Read a note aloud: natively synthesized (German, English incl. a British voice, French) via a self-hosted [Piper](https://github.com/rhasspy/piper) voice running inside the server (`StudyLife.Tts`, ONNX Runtime + espeak-ng), no cloud TTS service involved — every other language falls back to the browser's own built-in speech synthesis, so it works everywhere, just with native voice quality only for the baked-in languages (see [docs/TTS-VOICES.md](docs/TTS-VOICES.md) for the full coverage matrix and voice licenses)
 - Dictate a note instead of typing it: the recording is transcribed on your own server by a self-hosted [Whisper](https://github.com/ggerganov/whisper.cpp) model (`StudyLife.Stt`, the multilingual `base` model baked into the image) — audio never leaves your instance
 - Automatic saving while typing; the open editor refreshes when another device changed the same note
 - Full-text search (SQLite FTS5 / PostgreSQL tsvector, server-side) and course filter
@@ -660,12 +660,25 @@ Every file states its licence and copyright following the [REUSE Specification](
 [`LICENSES/`](LICENSES/)), checked by `reuse lint` in CI. The self-hosted DM Sans and DM Mono
 fonts are third-party files under the SIL Open Font License 1.1.
 
-The English text-to-speech voice (`en_US-amy-low`, used by the "read note aloud" feature) is
-built on the [Mimic 3 voices](https://github.com/MycroftAI/mimic3-voices) dataset, licensed
-[CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/) - attribution required. The
-German voice (`de_DE-thorsten-low`, [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice))
-is CC0. Both via [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices); see
-[docs/TTS-VOICES.md](docs/TTS-VOICES.md) for the full coverage matrix and licenses.
+The text-to-speech voices of the "read note aloud" feature come from
+[rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) and are downloaded when the
+image is built:
+
+- English: `en_US-ljspeech-high`, trained on the [LJ Speech](https://keithito.com/LJ-Speech-Dataset/)
+  dataset, public domain.
+- British English: `en_GB-cori-high`, trained on recordings from [LibriVox](https://librivox.org),
+  public domain.
+- German: `de_DE-thorsten-low` ([Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice)), CC0.
+- French: `fr_FR-siwis-medium`, trained on the SIWIS French speech synthesis database (Honnet,
+  Lazaridis, Garner and Yamagishi, University of Edinburgh,
+  [DataShare](https://datashare.is.ed.ac.uk/handle/10283/2353)),
+  licensed [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) - attribution required.
+  The model is a derivative: it was fine-tuned on the SIWIS recordings, starting from a Piper
+  model trained on speaker 92 of the Hi-Fi Multi-Speaker English TTS Dataset (Bakhturina,
+  Lavrukhin, Ginsburg and Zhang, NVIDIA, [OpenSLR 109](https://www.openslr.org/109/), also
+  CC BY 4.0).
+
+See [docs/TTS-VOICES.md](docs/TTS-VOICES.md) for the full coverage matrix and licenses.
 
 Music in the demo videos above: "Happy Beats & Business Moves Vol. 12" by Sascha Ende
 ([ende.app](https://ende.app/en/song/12881-happy-beats-business-moves-vol-12)), licensed under
