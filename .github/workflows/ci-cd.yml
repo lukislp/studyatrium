@@ -915,8 +915,20 @@ jobs:
   # the script's Docker installation path is not exercised. It must report a healthy stack, print the
   # setup code, keep .env at mode 0600 without leaking secrets, leave an existing .env alone on a
   # second run, and uninstall with --purge. Pulls the released image named in deploy/.env.example.
+  # The installs run on x64 and on an arm64 runner (the Raspberry Pi case: the arm64 image, the
+  # same script path); the architecture-independent checks run once, on x64. The x64 leg keeps the
+  # plain job name, so required checks and `needs:` are unchanged.
   test-install-script:
-    runs-on: ubuntu-latest
+    name: test-install-script${{ matrix.arch == 'arm64' && ' (arm64)' || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     steps:
       - name: Harden Runner
@@ -957,8 +969,10 @@ jobs:
             *.data.mcr.microsoft.com:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck deploy/*.sh
+        if: matrix.arch == 'x64'
         run: shellcheck --external-sources deploy/*.sh deploy/tests/*.sh
       - name: Docker install source detection (fake os-release values)
+        if: matrix.arch == 'x64'
         run: bash deploy/tests/test_detection.sh
       - name: Install the single container
         run: |
@@ -984,6 +998,7 @@ jobs:
       # release number of .env.example, which is really installed from the unpacked folder without
       # --version, so the stamped release is what the script picks up.
       - name: Package the self-hosting bundle and check it
+        if: matrix.arch == 'x64'
         run: |
           set -euo pipefail
           export SOURCE_DATE_EPOCH=1700000000
