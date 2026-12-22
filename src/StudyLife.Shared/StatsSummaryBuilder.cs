@@ -198,6 +198,7 @@ public static class StatsSummaryBuilder
         if (grades.GermanAverage is { } averageGrade)
             result.AverageGradeLabel = StudyMetrics.FormatGrade(averageGrade);
         result.AverageGradeNative = grades.NativeAverage;
+        result.AverageGradeIsProvisional = grades.IsAverageProvisional;
         result.GradeScale = grades.Scheme.Scale;
 
         // An archived course only counts for study time (the rows and hours above): the grade and

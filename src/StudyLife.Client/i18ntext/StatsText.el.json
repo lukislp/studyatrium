@@ -109,5 +109,6 @@
   "GoalWeekMet": "στόχος επιτεύχθηκε",
   "GoalWeekMissed": "στόχος δεν επιτεύχθηκε",
   "GradeChartsProvisionalNote": "Τα μαθήματα με ημιτελές αποτέλεσμα δεν εμφανίζονται: {0}",
+  "AvgGradeProvisionalNote": "Προσωρινή τιμή: δεν προσμετράται ακόμη στην τελική κατάταξη",
   "AvgGradeGermanFormat": "Γερμανικός βαθμός: {0}"
 }

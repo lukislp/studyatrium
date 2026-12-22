@@ -57,6 +57,9 @@ public class StatsCoreSummaryDto
     /// scheme), null when no course counts. <see cref="AverageGradeLabel"/> keeps meaning the German grade.</summary>
     public decimal? AverageGradeNative { get; set; }
 
+    /// <summary>True when the average is only a preview: every graded course is in a period of weight 0 (a UK first year), so it does not count towards the final result yet.</summary>
+    public bool AverageGradeIsProvisional { get; set; }
+
     /// <summary>The scale <see cref="AverageGradeNative"/> is in.</summary>
     public StudyLife.Shared.Grading.GradeScale GradeScale { get; set; } = StudyLife.Shared.Grading.GradingPresets.Germany.Scale;
 

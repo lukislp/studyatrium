@@ -109,5 +109,6 @@
   "GoalWeekMet": "doel gehaald",
   "GoalWeekMissed": "doel gemist",
   "GradeChartsProvisionalNote": "Vakken met een onvoltooid resultaat worden niet getoond: {0}",
+  "AvgGradeProvisionalNote": "Alleen een voorbeeld: telt nog niet mee voor je eindklassering",
   "AvgGradeGermanFormat": "Duits cijfer: {0}"
 }

@@ -35,6 +35,7 @@ public partial class Stats
     {
         _gradeScale = core.GradeScale;
         _gradeChartsProvisionalCount = core.GradeChartsProvisionalCount;
+        _averageGradeIsProvisional = core.AverageGradeIsProvisional;
         _averageGradeNativeLabel = core.AverageGradeNative is { } native && _gradeScale.Kind != GradeScaleKind.GermanGrade ? ChartGradeFormat.Average(native, _gradeScale) : null;
 
         _gradeDistribution = core.GradeDistribution
