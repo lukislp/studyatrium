@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "dlite go han-luath nó thar téarma",
   "GoalUrgencySoon": "dlite go luath",
   "TodaySessionDone": "déanta",
-  "TodaySessionActive": "ar siúl"
+  "TodaySessionActive": "ar siúl",
+  "AvgGradeProvisionalNote": "Réamhamharc amháin: ní chuirtear san áireamh i do chrú deiridh go fóill"
 }

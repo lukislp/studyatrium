@@ -15,5 +15,6 @@
   "TemporaryErrorHeading": "Временно недостъпно",
   "TemporaryErrorMessage": "Нещо се обърка при зареждането на тази страница. Моля, опитайте отново след малко.",
   "GeneratedAtFormat": "Последно обновено: {0}",
-  "PoweredByLabel": "Споделено чрез StudyAtrium"
+  "PoweredByLabel": "Споделено чрез StudyAtrium",
+  "AvgGradeProvisionalNote": "Предварителна стойност: още не се отчита в крайната класификация"
 }

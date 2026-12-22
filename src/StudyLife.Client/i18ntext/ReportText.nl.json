@@ -29,5 +29,6 @@
   "NoCourses": "Nog geen afgeronde studiesessies geregistreerd.",
   "FooterNote": "Automatisch gegenereerd door StudyAtrium.",
   "ReportButton": "📄 Studierapport exporteren",
-  "AverageGradeGermanLabel": "Gemiddeld cijfer (als Duits cijfer)"
+  "AverageGradeGermanLabel": "Gemiddeld cijfer (als Duits cijfer)",
+  "AvgGradeProvisionalNote": "Alleen een voorbeeld: telt nog niet mee voor je eindklassering"
 }

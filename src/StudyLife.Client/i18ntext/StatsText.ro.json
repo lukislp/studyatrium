@@ -109,5 +109,6 @@
   "GoalWeekMet": "obiectiv atins",
   "GoalWeekMissed": "obiectiv ratat",
   "GradeChartsProvisionalNote": "Cursurile cu rezultat nefinalizat nu sunt afișate: {0}",
+  "AvgGradeProvisionalNote": "Doar o previzualizare: nu se numără încă în clasificarea finală",
   "AvgGradeGermanFormat": "Notă germană: {0}"
 }

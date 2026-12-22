@@ -159,7 +159,7 @@
             <!-- EctsEarned/EctsTotal/AverageGrade are ready as soon as the goals group (phase 3)
                  completes; ForecastText additionally guards phase 5 (achievements/heavy history) -
                  see the ForecastText property. -->
-            <DashboardProgressCard Label="@T.StudyProgress" EctsEarned="@_ectsEarned" EctsTotal="@_ectsTotal" EctsPercent="@_ectsPercent" AvgGradeWeightedLabel="@T.AvgGradeWeighted" AverageGradeLabel="@_averageGradeLabel" ForecastLabel="@T.ForecastLabel" ForecastText="@ForecastText" />
+            <DashboardProgressCard Label="@T.StudyProgress" EctsEarned="@_ectsEarned" EctsTotal="@_ectsTotal" EctsPercent="@_ectsPercent" AvgGradeWeightedLabel="@T.AvgGradeWeighted" AverageGradeLabel="@_averageGradeLabel" AverageGradeIsProvisional="@_averageGradeIsProvisional" ProvisionalNote="@T.AvgGradeProvisionalNote" ForecastLabel="@T.ForecastLabel" ForecastText="@ForecastText" />
         }
 
         @if (_gradGoalVisible)

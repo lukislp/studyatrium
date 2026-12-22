@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "rok vrlo skoro ili prošao",
   "GoalUrgencySoon": "rok uskoro",
   "TodaySessionDone": "gotovo",
-  "TodaySessionActive": "u tijeku"
+  "TodaySessionActive": "u tijeku",
+  "AvgGradeProvisionalNote": "Samo pregled: još se ne računa u konačnu klasifikaciju"
 }

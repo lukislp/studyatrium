@@ -218,9 +218,11 @@ public class GradingPresetsTests
     {
         var uk = GradingPresets.UnitedKingdom;
 
-        // Only year 1: nothing counts yet, so there is no classification.
+        // Only year 1: nothing counts yet, so the plain credit-weighted average (62.5 -> 63) is shown as a
+        // flagged preview, without a classification.
         var alone = ProgrammeGradeCalculator.Calculate(SouthamptonYearOne(), uk);
-        Assert.Null(alone.Grade);
+        Assert.Equal(63m, alone.Grade);
+        Assert.True(alone.IsProvisional);
         Assert.Null(alone.Band);
         Assert.All(alone.Courses.Take(7), c => Assert.Equal(AverageExclusion.ZeroSemesterWeight, c.Exclusion));
 
@@ -229,11 +231,55 @@ public class GradingPresetsTests
             GradingTestData.Course(overrideGrade: 80m, id: 2001, ects: 30, semester: 3)).ToArray();
         var result = ProgrammeGradeCalculator.Calculate(withYearTwo, uk);
         Assert.Equal(80m, result.Grade);
+        Assert.False(result.IsProvisional);
         Assert.Equal("first", result.Band!.LabelKey);
         Assert.Equal(AverageExclusion.None, result.Courses[^1].Exclusion);
         Assert.All(result.Courses.Take(7), c => Assert.Equal(AverageExclusion.ZeroSemesterWeight, c.Exclusion));
         // The year 1 module marks themselves are unchanged.
         Assert.Equal(62m, result.Courses[0].Course.Grade);
+    }
+
+    [Fact]
+    public void Zero_weight_preview_uses_the_unweighted_mean_when_all_credits_are_zero()
+    {
+        var uk = GradingPresets.UnitedKingdom;
+        var result = ProgrammeGradeCalculator.Calculate(
+            [
+                GradingTestData.Course(overrideGrade: 60m, id: 1, ects: 0, semester: 1),
+                GradingTestData.Course(overrideGrade: 71m, id: 2, ects: 0, semester: 2),
+            ],
+            uk);
+        Assert.Equal(66m, result.Grade); // (60 + 71) / 2 = 65.5, half up
+        Assert.True(result.IsProvisional);
+        Assert.Null(result.Band);
+    }
+
+    [Fact]
+    public void Zero_weight_preview_ignores_courses_without_a_grade_and_gives_null_when_nothing_is_graded()
+    {
+        var uk = GradingPresets.UnitedKingdom;
+        Assert.Null(ProgrammeGradeCalculator.Calculate([GradingTestData.Course(id: 1, semester: 1)], uk).Grade);
+        var empty = ProgrammeGradeCalculator.Calculate([], uk);
+        Assert.Null(empty.Grade);
+        Assert.False(empty.IsProvisional);
+    }
+
+    [Fact]
+    public void Germany_and_Switzerland_results_are_never_provisional_and_unchanged()
+    {
+        var de = ProgrammeGradeCalculator.Calculate(
+            [GradingTestData.Course(overrideGrade: 1.0m, id: 1, ects: 6), GradingTestData.Course(overrideGrade: 2.0m, id: 2, ects: 3)],
+            GradingPresets.Germany);
+        Assert.Equal(1.33333333333333333333333333m, decimal.Round(de.Grade!.Value, 26));
+        Assert.False(de.IsProvisional);
+
+        var ch = ProgrammeGradeCalculator.Calculate(
+            [GradingTestData.Course(overrideGrade: 5.0m, id: 1, ects: 6), GradingTestData.Course(overrideGrade: 4.5m, id: 2, ects: 3)],
+            GradingPresets.Switzerland);
+        Assert.Equal(4.83m, ch.Grade);
+        Assert.False(ch.IsProvisional);
+
+        Assert.Null(ProgrammeGradeCalculator.Calculate([], GradingPresets.Germany).Grade);
     }
 
     [Fact]

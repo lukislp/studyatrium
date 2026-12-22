@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "termin bardzo bliski lub minął",
   "GoalUrgencySoon": "termin bliski",
   "TodaySessionDone": "zrobione",
-  "TodaySessionActive": "w toku"
+  "TodaySessionActive": "w toku",
+  "AvgGradeProvisionalNote": "Tylko podgląd: jeszcze nie wlicza się do klasyfikacji końcowej"
 }

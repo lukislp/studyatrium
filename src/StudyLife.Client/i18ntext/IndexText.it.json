@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "scadenza molto vicina o scaduto",
   "GoalUrgencySoon": "scadenza vicina",
   "TodaySessionDone": "fatto",
-  "TodaySessionActive": "in corso"
+  "TodaySessionActive": "in corso",
+  "AvgGradeProvisionalNote": "Solo un'anteprima: non conta ancora per la tua classificazione finale"
 }

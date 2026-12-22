@@ -674,6 +674,7 @@ public static class DashboardSummaryBuilder
         var grades = ProgrammeGrades.Calculate(goals, allCourses, input.Grading);
         result.AverageGradeLabel = grades.GermanAverage is { } averageGrade ? StudyMetrics.FormatGrade(averageGrade) : "–";
         result.AverageGradeNative = grades.NativeAverage;
+        result.AverageGradeIsProvisional = grades.IsAverageProvisional;
         result.GradeScale = grades.Scheme.Scale;
         result.CourseGrades = grades.ToCourseGradeDtos();
 

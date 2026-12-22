@@ -29,5 +29,6 @@
   "NoCourses": "Níl aon seisiún staidéir críochnaithe taifeadta go fóill.",
   "FooterNote": "Ginte go huathoibríoch ag StudyAtrium.",
   "ReportButton": "📄 Easpórtáil tuarascáil staidéir",
-  "AverageGradeGermanLabel": "Meán-ghrád (mar ghrád Gearmánach)"
+  "AverageGradeGermanLabel": "Meán-ghrád (mar ghrád Gearmánach)",
+  "AvgGradeProvisionalNote": "Réamhamharc amháin: ní chuirtear san áireamh i do chrú deiridh go fóill"
 }

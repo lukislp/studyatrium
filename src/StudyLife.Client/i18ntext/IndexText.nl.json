@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "zeer binnenkort of te laat",
   "GoalUrgencySoon": "binnenkort",
   "TodaySessionDone": "klaar",
-  "TodaySessionActive": "bezig"
+  "TodaySessionActive": "bezig",
+  "AvgGradeProvisionalNote": "Alleen een voorbeeld: telt nog niet mee voor je eindklassering"
 }
