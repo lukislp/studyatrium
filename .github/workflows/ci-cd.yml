@@ -806,18 +806,12 @@ jobs:
   # started: it needs a public name for Let's Encrypt.
   # The cluster's one-shot dp-cert installs openssl with apk, hence the Alpine CDN hosts below
   # (3.24 and older use dl-cdn.alpinelinux.org, 3.25 and newer cdn.alpinelinux.org).
-  # The pg19 leg starts only the cluster, with both Postgres services on PostgreSQL 19 through an
-  # override file (PGDATA set explicitly: images from 18 on keep their data elsewhere by default).
-  # COMPOSE_FILE picks the cluster file (plus the override on that leg) for every cluster command.
+  # The cluster runs PostgreSQL 19 (a fresh install; the move of an existing PostgreSQL 16 install
+  # is test-compose-pg-migration below). COMPOSE_FILE picks the cluster file for the cluster commands.
   test-compose-selfhost:
-    name: test-compose-selfhost${{ matrix.pg == '19' && ' (pg19)' || '' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        pg: ['16', '19']
     runs-on: ubuntu-latest
     env:
-      COMPOSE_FILE: ${{ matrix.pg == '19' && 'deploy/compose.cluster.yml:deploy/compose.override.yml' || 'deploy/compose.cluster.yml' }}
+      COMPOSE_FILE: deploy/compose.cluster.yml
     timeout-minutes: 20
     steps:
       - name: Harden Runner
@@ -866,7 +860,6 @@ jobs:
             docker compose --env-file deploy/.env.example -f "deploy/compose.${variant}.yml" --profile caddy config -q
           done
       - name: Smoke test compose.single.yml
-        if: matrix.pg == '16'
         run: |
           set -euo pipefail
           sed 's/^STUDYATRIUM_PORT=.*/STUDYATRIUM_PORT=18080/' deploy/.env.example > deploy/.env
@@ -878,27 +871,12 @@ jobs:
           test "${code}" = 200
           docker compose -f deploy/compose.single.yml logs studyatrium | grep -i -A2 "setup code"
       - name: Show single logs on failure
-        if: failure() && matrix.pg == '16'
+        if: failure()
         run: docker compose -f deploy/compose.single.yml logs --no-color --tail 200 || true
       - name: Stop the single container
-        if: always() && matrix.pg == '16'
+        if: always()
         run: docker compose -f deploy/compose.single.yml down -v || true
-      - name: PostgreSQL 19 override
-        if: matrix.pg == '19'
-        run: |
-          cat > deploy/compose.override.yml <<'YAML'
-          services:
-            postgres:
-              image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
-              # PostgreSQL 18+ layout: the image no longer ships /var/lib/postgresql/data, so a
-              # volume mounted there is created root-owned and initdb (uid 70) cannot use it.
-              # Mount the parent instead; PGDATA keeps its default /var/lib/postgresql/19/docker.
-              volumes: !override
-                - postgres-data:/var/lib/postgresql
-            backup:
-              image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
-          YAML
-      - name: Smoke test compose.cluster.yml (two web replicas)
+      - name: Smoke test compose.cluster.yml (two web replicas, PostgreSQL 19)
         run: |
           set -euo pipefail
           sed -e 's/^STUDYATRIUM_PORT=.*/STUDYATRIUM_PORT=18080/' \
@@ -928,6 +906,9 @@ jobs:
           dump=$(ls deploy/backups/studyatrium-*.dump | head -n 1)
           # (dumps are root-owned with mode 0600, so read them with sudo)
           sudo cat "${dump}" | docker compose exec -T postgres pg_restore --list > /dev/null
+          # The database really is PostgreSQL 19, in the new layout (volume at the parent of PGDATA).
+          docker compose exec -T postgres psql -U studyatrium -d studyatrium -Atc 'select version()' | grep -q 'PostgreSQL 19'
+          docker compose exec -T postgres test -s /var/lib/postgresql/19/docker/PG_VERSION
           docker compose ps
       - name: Show cluster logs on failure
         if: failure()
@@ -935,6 +916,170 @@ jobs:
       - name: Stop the cluster
         if: always()
         run: docker compose down -v || true
+
+  # install.sh --update moves a cluster from PostgreSQL 16 to 19 (deploy/README.md, "Upgrading from
+  # PostgreSQL 16"). This installs a cluster with the LAST RELEASE THAT SHIPPED POSTGRESQL 16, taken
+  # as its signed-release bundle (pinned by release and SHA-256, so the test keeps its meaning after
+  # the files in this repository moved on; a `git show` of main would be PostgreSQL 19 itself soon),
+  # fills the database, runs the install.sh of THIS commit with --update --yes and checks: the data
+  # is there on PostgreSQL 19, the old volume is still there and still PostgreSQL 16, the dump
+  # exists and is private, the app answers with the same database password, no password is
+  # printed, a refused migration (both volumes hold a database) changes nothing, and a second
+  # --update leaves the database alone.
+  test-compose-pg-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PREVIOUS_RELEASE: "5.13.0"
+      PREVIOUS_BUNDLE_SHA256: b4a88299294b96219af5a535d021bcc895f66957b501e0e931cf735d7af3a6e3
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            aka.ms:443
+            api.github.com:443
+            api.nuget.org:443
+            auth.docker.io:443
+            builds.dotnet.microsoft.com:443
+            check.trivy.dev:443
+            crl3.digicert.com:80
+            cdn.alpinelinux.org:443
+            dl-cdn.alpinelinux.org:443
+            cdn.alpinelinux.org:443
+            dc.services.visualstudio.com:443
+            fulcio.sigstore.dev:443
+            ghcr.io:443
+            github.com:22
+            github.com:443
+            *.githubapp.com:443
+            mcr.microsoft.com:443
+            pkg-containers.githubusercontent.com:443
+            production.cloudfront.docker.com:443
+            docker-images-prod.s3.dualstack.us-east-1.amazonaws.com:443
+            *.blob.core.windows.net:443
+            raw.githubusercontent.com:443
+            registry-1.docker.io:443
+            rekor.sigstore.dev:443
+            release-assets.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            run-actions-*.actions.githubusercontent.com:443
+            timestamp.sigstore.dev:443
+            token.actions.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            uploads.github.com:443
+            *.data.mcr.microsoft.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install a cluster with the previous release (PostgreSQL 16)
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}"
+          curl -fsSLO "https://github.com/lukislp/studyatrium/releases/download/v${PREVIOUS_RELEASE}/studyatrium-deploy.tar.gz"
+          echo "${PREVIOUS_BUNDLE_SHA256}  studyatrium-deploy.tar.gz" | sha256sum -c -
+          tar -xzf studyatrium-deploy.tar.gz
+          cd "studyatrium-deploy-${PREVIOUS_RELEASE}"
+          grep -q 'image: postgres:16-alpine' compose.cluster.yml
+          sudo bash ./install.sh --yes --variant cluster --replicas 1 --dir "${RUNNER_TEMP}/sa-migrate" --port 18090 | tee "${RUNNER_TEMP}/old-install.out"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:18090/healthz/ready)" = 200
+          test "$(sudo cat "${RUNNER_TEMP}/sa-migrate/.studyatrium-install" | grep -c '^postgres=')" = 0
+      - name: Create data on PostgreSQL 16
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/sa-migrate"
+          psql() { sudo docker compose --project-directory "${dir}" --env-file "${dir}/.env" -f "${dir}/compose.cluster.yml" exec -T postgres psql -U studyatrium -d studyatrium -X -At -v ON_ERROR_STOP=1 "$@"; }
+          psql -c 'select version()' | tee /dev/stderr | grep -q 'PostgreSQL 16'
+          # Next to the schema the server created itself: a table with a foreign key, an index and
+          # 200000 rows of text (so the dump is not trivially small), and a sequence in use.
+          psql <<'SQL'
+          create table migration_probe_parent(id int primary key, name text not null);
+          create table migration_probe_child(id serial primary key, parent_id int not null references migration_probe_parent(id), note text);
+          create index migration_probe_child_note on migration_probe_child(note);
+          insert into migration_probe_parent select g, 'parent ' || g from generate_series(1, 1000) g;
+          insert into migration_probe_child(parent_id, note) select 1 + (g % 1000), md5(g::text) from generate_series(1, 200000) g;
+          SQL
+          psql -c 'select count(*) from migration_probe_child' | grep -qx 200000
+          # What the server itself wrote: every table with its row count, taken before the update.
+          psql -c "select table_name || '=' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I', table_name), false, true, '')))[1]::text from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1" > "${RUNNER_TEMP}/rows-before.txt"
+          cat "${RUNNER_TEMP}/rows-before.txt"
+          grep -q '^__EFMigrationsHistory=[1-9]' "${RUNNER_TEMP}/rows-before.txt"
+      - name: A refused migration changes nothing (both volumes hold a database)
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/sa-migrate"
+          version=$(sed -n 's/^STUDYATRIUM_VERSION=//p' deploy/.env.example)
+          docker volume create studyatrium_postgres19-data
+          if sudo ./deploy/install.sh --yes --update --dir "${dir}" --version "${version}" > "${RUNNER_TEMP}/refused.out" 2>&1; then
+            echo "::error::the update ran although the new volume existed"; exit 1
+          fi
+          grep -q 'will not choose between them' "${RUNNER_TEMP}/refused.out"
+          docker volume rm studyatrium_postgres19-data
+          # Nothing was stopped or changed: the old release still answers.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:18090/healthz/ready)" = 200
+          ! sudo grep -q '^postgres=' "${dir}/.studyatrium-install"
+          grep -q 'image: postgres:16-alpine' "${dir}/compose.cluster.yml"
+      - name: Update with the install.sh of this commit
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/sa-migrate"
+          version=$(sed -n 's/^STUDYATRIUM_VERSION=//p' deploy/.env.example)
+          sudo ./deploy/install.sh --yes --update --dir "${dir}" --version "${version}" | tee "${RUNNER_TEMP}/update.out"
+          grep -q 'Database: PostgreSQL 16 -> 19' "${RUNNER_TEMP}/update.out"
+          grep -q 'Every table has the same number of rows' "${RUNNER_TEMP}/update.out"
+          grep -q "Updated to ${version}" "${RUNNER_TEMP}/update.out"
+          # No password in the output.
+          for key in STUDYATRIUM_POSTGRES_PASSWORD STUDYATRIUM_REDIS_PASSWORD; do
+            secret=$(sudo sed -n "s/^${key}=//p" "${dir}/.env")
+            test "${#secret}" -ge 32
+            ! grep -qF "${secret}" "${RUNNER_TEMP}/update.out" "${RUNNER_TEMP}/old-install.out" "${RUNNER_TEMP}/refused.out"
+          done
+      - name: The data is on PostgreSQL 19, the old volume is kept
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/sa-migrate"
+          psql() { sudo docker compose --project-directory "${dir}" --env-file "${dir}/.env" -f "${dir}/compose.cluster.yml" exec -T postgres psql -U studyatrium -d studyatrium -X -At -v ON_ERROR_STOP=1 "$@"; }
+          psql -c 'select version()' | grep -q 'PostgreSQL 19'
+          psql -c 'select count(*) from migration_probe_parent' | grep -qx 1000
+          psql -c 'select count(*) from migration_probe_child' | grep -qx 200000
+          # The foreign key and the index came across, and the sequence goes on after the last row.
+          psql -c "select count(*) from pg_constraint where conname = 'migration_probe_child_parent_id_fkey'" | grep -qx 1
+          psql -c "select count(*) from pg_indexes where indexname = 'migration_probe_child_note'" | grep -qx 1
+          psql -c "insert into migration_probe_child(parent_id, note) values (1, 'after') returning id" | grep -qx 200001
+          psql -c "delete from migration_probe_child where note = 'after'" > /dev/null
+          # Every table the server created has the row count it had before.
+          psql -c "select table_name || '=' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I', table_name), false, true, '')))[1]::text from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1" > "${RUNNER_TEMP}/rows-after.txt"
+          diff "${RUNNER_TEMP}/rows-before.txt" "${RUNNER_TEMP}/rows-after.txt"
+          # The app connects with the password of .env and is healthy.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:18090/healthz/ready)" = 200
+          # The old volume is there, untouched in kind: PostgreSQL 16 data. The new one is 19.
+          test "$(docker run --rm -v studyatrium_postgres-data:/d:ro alpine:3.25 cat /d/PG_VERSION)" = 16
+          test "$(docker run --rm -v studyatrium_postgres19-data:/d:ro alpine:3.25 cat /d/19/docker/PG_VERSION)" = 19
+          # The dump is private, and the installation is marked.
+          test "$(sudo stat -c %a "${dir}/backups/pre-postgres19-upgrade.dump")" = 600
+          sudo grep -qx 'postgres=19' "${dir}/.studyatrium-install"
+          grep -q 'image: postgres:19-alpine' "${dir}/compose.cluster.yml"
+      - name: A second update leaves the database alone
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/sa-migrate"
+          version=$(sed -n 's/^STUDYATRIUM_VERSION=//p' deploy/.env.example)
+          before=$(docker volume inspect -f '{{.CreatedAt}}' studyatrium_postgres19-data)
+          sudo ./deploy/install.sh --yes --update --dir "${dir}" --version "${version}" | tee "${RUNNER_TEMP}/update2.out"
+          ! grep -q 'Database: PostgreSQL' "${RUNNER_TEMP}/update2.out"
+          test "${before}" = "$(docker volume inspect -f '{{.CreatedAt}}' studyatrium_postgres19-data)"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:18090/healthz/ready)" = 200
+      - name: Show logs on failure
+        if: failure()
+        run: |
+          dir="${RUNNER_TEMP}/sa-migrate"
+          [ -f "${dir}/.env" ] && sudo docker compose --project-directory "${dir}" --env-file "${dir}/.env" -f "${dir}"/compose.cluster.yml logs --no-color --tail 100 || true
+          docker ps -a || true
+      - name: Uninstall
+        if: always()
+        run: |
+          dir="${RUNNER_TEMP}/sa-migrate"
+          if [ -f "${dir}/.studyatrium-install" ]; then sudo ./deploy/install.sh --yes --uninstall --purge --dir "${dir}" || true; fi
+          docker volume rm studyatrium_postgres-data studyatrium_postgres19-data 2>/dev/null || true
 
   # deploy/install.sh: shellcheck, then really run it as root on the runner for both variants (single
   # without a domain, cluster with two replicas), non-interactively. Docker is preinstalled here, so
@@ -1000,6 +1145,9 @@ jobs:
       - name: Docker install source detection (fake os-release values)
         if: matrix.arch == 'x64'
         run: bash deploy/tests/test_detection.sh
+      - name: PostgreSQL migration helpers and their agreement with compose.cluster.yml
+        if: matrix.arch == 'x64'
+        run: bash deploy/tests/test_postgres_migration.sh
       - name: Install the single container
         run: |
           set -euo pipefail
@@ -1151,7 +1299,7 @@ jobs:
     # test-openapi-contract and test-ef-migrations were missing here (2026-09-11 audit): both
     # are described as gates but weren't in the release DAG, so a stale docs/api/openapi.json or
     # a missing Postgres twin migration still built, released and shipped to the cluster.
-    needs: [test-unit, test-i18n, test-lint, test-a11y, test-security, test-openapi-contract, test-ef-migrations, test-postgres, test-k8s-manifests, test-compose-scale, test-compose-selfhost, test-install-script]
+    needs: [test-unit, test-i18n, test-lint, test-a11y, test-security, test-openapi-contract, test-ef-migrations, test-postgres, test-k8s-manifests, test-compose-scale, test-compose-selfhost, test-compose-pg-migration, test-install-script]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

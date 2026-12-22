@@ -7,7 +7,7 @@ only through one file, `deploy/.env`.
 | | `compose.single.yml` | `compose.cluster.yml` |
 |---|---|---|
 | Containers | 1 | PostgreSQL, Redis, 2 web replicas (configurable), 1 worker, load balancer, backup |
-| Database | SQLite in a named volume | PostgreSQL 16 in a named volume |
+| Database | SQLite in a named volume | PostgreSQL 19 in a named volume |
 | Cache | in memory | Redis with a password |
 | Background tasks (reminders, reports) | in the same process | in the one worker |
 | Backup | the server's weekly backup, see below | nightly `pg_dump` into a host directory |
@@ -145,6 +145,9 @@ sudo ./install.sh --uninstall --purge --dir /opt/studyatrium        # also delet
 Run `--update` from the checkout or the release files of the version you move to: download and
 verify the newer [signed bundle](#signed-release-bundle), unpack it and start `sudo ./install.sh
 --update --dir /opt/studyatrium` from the new folder. Take a backup first, see [Updates](#updates).
+A cluster made with an older release still runs PostgreSQL 16; `--update` moves its data to
+PostgreSQL 19 on the way, see [Upgrading from PostgreSQL 16](#upgrading-from-postgresql-16).
+
 ### Tested systems
 
 Tested on 2026-12-22 with the script as merged in #813 (commits `c8b1293` and `2e097c2`, same script),
@@ -308,6 +311,47 @@ docker compose -f deploy/compose.single.yml up -d
 database when it starts, so take a backup first. Going back to an older version after a migration
 means restoring the backup from before it.
 
+## Upgrading from PostgreSQL 16
+
+Releases before PostgreSQL 19 shipped the cluster on PostgreSQL 16. PostgreSQL cannot read the data
+directory of another major version, and the 19 image keeps its data in a different place, so the
+cluster now uses a new volume (`studyatrium_postgres19-data`) and **`sudo ./install.sh --update`
+moves an existing installation over automatically**. It looks at the old volume
+(`studyatrium_postgres-data`, version read from its `PG_VERSION` file), asks once (`--yes` answers
+it) and then:
+
+1. checks the free disk space (about twice the size of the database: the new volume under Docker's
+   data directory and the dump in `STUDYATRIUM_BACKUP_DIR`), before anything is touched;
+2. stops the stack (StudyAtrium is unavailable from here until the end);
+3. starts a temporary PostgreSQL 16 without network on the old volume and dumps the application
+   database with `pg_dump` to `STUDYATRIUM_BACKUP_DIR/pre-postgres19-upgrade.dump` (root only,
+   mode 0600; the nightly cleanup never deletes it). `pg_dump` of that one database is enough: the
+   image creates the database and its only role from `deploy/.env` on first start, so the password
+   stays exactly as configured and there are no other roles to carry over;
+4. starts PostgreSQL 19 on the new volume and restores the dump into it;
+5. compares the old and the new database: the exact row count of every table, and the number of
+   indexes and constraints;
+6. installs the new compose file, starts the stack, and waits for `/healthz/ready`.
+
+The old volume is never deleted. If any step before the final start fails, the script removes what
+it created, starts the previous release again on the old data, prints why, and exits with an error;
+run it again after fixing the cause. A second `--update` finds the installation marked
+(`postgres=19` in `<dir>/.studyatrium-install`) and does nothing to the database. New installations
+start on 19 directly. The single (SQLite) variant is not affected.
+
+**Roll back** to PostgreSQL 16 (the old volume holds the state of the moment before the update;
+whatever was written afterwards is only in the new one): unpack the bundle of the release you
+updated from and run `sudo ./install.sh --update --dir /opt/studyatrium --version <that release>`
+from it, then `sudo docker volume rm studyatrium_postgres19-data` and delete the `postgres=19` line
+from `<dir>/.studyatrium-install`, so that a later update migrates again.
+
+**Free the disk space** of the old data once you are sure all is well:
+`sudo docker volume rm studyatrium_postgres-data` (and delete the dump file if you want to). `--uninstall --purge` removes it as well.
+
+If you start the cluster by hand with `docker compose` instead of `install.sh`, a newer
+`compose.cluster.yml` finds the new, empty volume and creates an empty database. Run the steps above
+yourself first, or use `--update`.
+
 ## Backups and restore
 
 **Single:** the server writes a weekly backup (the last four are kept) to `app_data/backups` inside
@@ -341,5 +385,8 @@ recreate the `dataprotection` volume, remove the `redis-data` volume too; users 
 ## CI
 
 `test-compose-selfhost` in `.github/workflows/ci-cd.yml` validates both files with
-`deploy/.env.example` and boots them: the single container, and the cluster with two web replicas
-behind the load balancer, which must answer `/healthz/ready` and leave a readable backup dump.
+`deploy/.env.example` and boots them: the single container, and the cluster (PostgreSQL 19) with two
+web replicas behind the load balancer, which must answer `/healthz/ready` and leave a readable backup
+dump. `test-compose-pg-migration` installs a cluster with the last release that shipped PostgreSQL 16,
+fills the database, runs `install.sh --update` and checks that the data is on PostgreSQL 19, that the
+old volume is still there, and that a second update leaves it alone.
