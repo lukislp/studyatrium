@@ -260,8 +260,41 @@ people sign in on; passkeys only work under it.
   runs and a redirect would look healthy.
 
 Sizing: one web replica may use up to `STUDYATRIUM_MEMORY_LIMIT` (1200m by default, mostly for the
-speech models once someone uses text-to-speech or dictation). On a small board use
+speech models once someone uses text-to-speech or dictation; the `medium` dictation model needs more). On a small board use
 `STUDYATRIUM_WEB_REPLICAS=1`, or the single variant.
+
+## Voice dictation (Whisper model)
+
+Dictation turns a recording into text on your own server with a [Whisper](https://github.com/ggerganov/whisper.cpp)
+model (MIT licence). The model is **not** in the image: the first dictation request downloads it, once,
+from Hugging Face (a fixed whisper.cpp revision, checked against a sha256 that is part of the server;
+a file that does not match is never used). Until it is there, dictation answers "try again" (HTTP
+503, the app shows its dictation error), and a failed download (no internet, Hugging Face down) is
+reported the same way and retried by the first request after 30 seconds. Take the first dictation
+at a quiet moment, or run one yourself after the install.
+
+Choose the model with `Stt__Model` in `deploy/.env`; the default is `small`:
+
+| `Stt__Model` | Download | Speed on a CPU | Quality |
+|---|---|---|---|
+| `base` | about 150 MB | fastest | fine for English, poor for other languages |
+| `small` (default) | about 490 MB | moderate | usable in the supported European languages |
+| `medium` | about 1.5 GB | slow without a GPU, needs the memory (raise `STUDYATRIUM_MEMORY_LIMIT`) | best |
+
+One user measured French dictation on a Xeon 8176 without a GPU: word error rate 80 % with `base`,
+35 % with `small`, 8 % with `medium`; `medium` needed 70 to 165 seconds per clip. These numbers come
+from one machine and one language, so measure on your own hardware before choosing `medium`. Changing
+the value downloads the new model on the next dictation; the old file stays in the volume (delete it
+with `docker run --rm -v <volume>:/m alpine rm /m/ggml-<name>.bin`).
+
+Where the file lives: the `studyatrium-models` volume (single) or the `stt-models` volume (cluster),
+mounted at `/app/stt-models` and kept across updates, so the download happens once per installation.
+In the cluster all web replicas share the volume; the first one that needs the model downloads it and
+the others wait for the finished file. The containers' root filesystem stays read-only. Outside
+Docker the server uses `Stt__ModelDirectory` (default `stt-models` next to the server), and
+`Stt__ModelPath` points at a ggml file of your own, which is then used as it is and never downloaded.
+Without internet access, copy `ggml-small.bin` (or the model you chose) into the volume yourself;
+it is used when its size matches. A server that must not reach Hugging Face needs this.
 
 ## Updates
 

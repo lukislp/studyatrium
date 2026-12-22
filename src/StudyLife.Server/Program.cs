@@ -729,9 +729,26 @@ if (speechEnabled)
     // per-language voices - covers all of StudyAtrium's languages, so no per-language registry is
     // needed here. Loaded lazily on first use, same as PiperVoiceRegistry (see WhisperTranscriber's
     // class comment) - registering the wrapper here does not read the model into memory.
-    builder.Services.AddSingleton(new StudyLife.Stt.WhisperTranscriber(
-        builder.Configuration.Bind<SttOptions>(SttOptions.SectionName).ModelPath
-        ?? Path.Combine(builder.Environment.ContentRootPath, "stt-model", "ggml-base.bin")));
+    // The model file itself is not in the image: WhisperModelStore downloads the configured one
+    // (Stt:Model, default small) on the first dictation request and verifies it by sha256.
+    var sttOptions = builder.Configuration.Bind<SttOptions>(SttOptions.SectionName);
+    // An unknown Stt:Model stops the start with the list of valid names, not the first dictation.
+    var sttModel = string.IsNullOrWhiteSpace(sttOptions.ModelPath)
+        ? StudyLife.Stt.WhisperModelCatalogue.TryGet(sttOptions.Model)
+            ?? throw new InvalidOperationException(
+                $"Stt:Model '{sttOptions.Model}' is not a known speech-to-text model; use one of: {StudyLife.Stt.WhisperModelCatalogue.Names}")
+        : null;
+    builder.Services.AddSingleton<StudyLife.Stt.IWhisperModelSource>(sp =>
+    {
+        if (sttModel is null) return new StudyLife.Stt.FixedWhisperModelSource(sttOptions.ModelPath!);
+        var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger("StudyLife.Stt.WhisperModelStore");
+        return new StudyLife.Stt.WhisperModelStore(
+            sttModel,
+            sttOptions.ModelDirectory ?? Path.Combine(builder.Environment.ContentRootPath, "stt-models"),
+            new StudyLife.Stt.HttpWhisperModelDownloader(new HttpClient { Timeout = TimeSpan.FromMinutes(30) }),
+            message => logger.LogInformation("{Message}", message));
+    });
+    builder.Services.AddSingleton<StudyLife.Stt.WhisperTranscriber>();
 }
 // Worker:Enabled disables BackgroundTaskService (30s tick loop: push reminders, reports, maintenance)
 // when this process is a stateless web pod in scaled operation (docker-
