@@ -53,8 +53,8 @@ usage() {
   cat <<'EOF'
 Usage: sudo ./install.sh [options]
 
-Installs StudyAtrium with Docker Compose. Run it as root (or with sudo) on Debian, Ubuntu or
-Raspberry Pi OS (amd64 or arm64); other Linux distributions work if Docker is already installed.
+Installs StudyAtrium with Docker Compose. Run it as root (or with sudo) on Debian, Ubuntu,
+Raspberry Pi OS, Rocky Linux, AlmaLinux, RHEL or CentOS Stream (amd64 or arm64); other Linux distributions work if Docker is already installed.
 
 Mode (default: install):
   --update              Move an existing installation to another release (--version, or the
@@ -86,8 +86,8 @@ Install options (every question has a flag; --yes answers the rest with the defa
   --version X.Y.Z       Release to run. Default: the release this script belongs to; when a
                         checkout does not carry one, the latest release is looked up through the
                         GitHub API (api.github.com), a fallback that needs internet access.
-  --install-docker      Install Docker from Docker's apt repository when it is missing
-                        (Debian/Ubuntu). Interactive runs ask instead (default answer: yes).
+  --install-docker      Install Docker from Docker's official repository when it is
+                        missing (Debian, Ubuntu, Rocky, AlmaLinux, RHEL, CentOS Stream). Interactive runs ask instead (default answer: yes).
                         With --yes and without this flag the script never installs software: it
                         stops and tells you how to install Docker.
   -h, --help            This text
@@ -315,9 +315,9 @@ docker_ready() {
   command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1 && docker info >/dev/null 2>&1
 }
 
-# docker_apt_family: "debian" or "ubuntu" when Docker's apt repository supports this host, else
-# nothing.
-docker_apt_family() {
+# docker_install_source: how Docker's official repository can be used on this host, one of
+# "apt:debian", "apt:ubuntu", "dnf:rhel" (Rocky, AlmaLinux, RHEL, CentOS Stream), else nothing.
+docker_install_source() {
   local family=""
   case "${OS_ID}" in
     ubuntu) family="ubuntu" ;;
@@ -329,32 +329,31 @@ docker_apt_family() {
       esac ;;
   esac
   if [ -n "${family}" ] && [ -n "${OS_CODENAME}" ] && command -v apt-get >/dev/null 2>&1; then
-    printf '%s' "${family}"
+    printf 'apt:%s' "${family}"
+    return 0
   fi
+  case "${OS_ID} ${OS_LIKE} " in
+    rhel\ *|rocky\ *|almalinux\ *|centos\ *|*\ rhel\ *|*\ centos\ *)
+      if command -v dnf >/dev/null 2>&1; then printf 'dnf:rhel'; fi ;;
+  esac
 }
 
-# logged COMMAND...: runs it with all output appended to ${APT_LOG}; on failure shows the end of
-# the log and its path, then stops. (dpkg prints about 90 lines that -qq does not silence.)
+# logged COMMAND...: runs it with all output appended to ${INSTALL_LOG}; on failure shows the end
+# of the log and its path, then stops. (dpkg prints about 90 lines that -qq does not silence.)
 logged() {
-  "$@" >> "${APT_LOG}" 2>&1 && return 0
+  "$@" >> "${INSTALL_LOG}" 2>&1 && return 0
   warn "Command failed: $*"
-  tail -n 30 "${APT_LOG}" >&2 || true
-  die "Docker installation failed. The full output is in ${APT_LOG}."
+  tail -n 30 "${INSTALL_LOG}" >&2 || true
+  die "Docker installation failed. The full output is in ${INSTALL_LOG}."
 }
 
+# install_docker_apt FAMILY: Docker's official apt repository, as documented at
+# docs.docker.com/engine/install: the repository key is fetched over HTTPS, packages are verified
+# by apt. Never `curl | sh`. FAMILY is debian or ubuntu.
 install_docker_apt() {
-  # Docker's official apt repository, as documented at docs.docker.com/engine/install: the
-  # repository key is fetched over HTTPS, packages are verified by apt. Never `curl | sh`.
-  local family
-  family="$(docker_apt_family)"
-  if [ -z "${family}" ]; then
-    die "Automatic Docker installation supports Debian and Ubuntu only. Install Docker Engine and the Compose plugin as described at https://docs.docker.com/engine/install/ and run this script again."
-  fi
+  local family=$1
   step "Installing Docker Engine from Docker's apt repository"
   export DEBIAN_FRONTEND=noninteractive
-  APT_LOG="$(mktemp /tmp/studyatrium-docker-install.XXXXXX.log)"
-  chmod 0600 "${APT_LOG}"
-  info "Details go to ${APT_LOG}"
   logged apt-get update -qq
   logged apt-get install -y -qq ca-certificates curl
   install -m 0755 -d /etc/apt/keyrings
@@ -374,6 +373,46 @@ EOF
   ok "Docker Engine installed (done)."
 }
 
+# The last 8 hex digits of the fingerprint of Docker's package signing key
+# (060A 61C5 1B55 8A7F 742B 77AA C52F EB6B 621E 9F35, docs.docker.com/engine/install/rhel/).
+readonly DOCKER_RPM_KEY_ID="621e9f35"
+
+# install_docker_dnf: Docker's official dnf repository for RHEL-family systems, as documented at
+# docs.docker.com/engine/install/rhel/. The repo file and the key come over HTTPS, the key id is
+# checked, packages are verified by dnf. Works with dnf4 and dnf5. Never `curl | sh`.
+install_docker_dnf() {
+  step "Installing Docker Engine from Docker's dnf repository"
+  if rpm -q podman-docker >/dev/null 2>&1; then
+    die "The package podman-docker is installed; it provides a fake 'docker' command and conflicts with Docker Engine. Remove it first (sudo dnf remove podman-docker) and run this script again."
+  fi
+  if ! command -v curl >/dev/null 2>&1; then logged dnf -y -q install curl; fi
+  logged curl -fsSL https://download.docker.com/linux/rhel/docker-ce.repo -o /etc/yum.repos.d/docker-ce.repo
+  logged rpm --import https://download.docker.com/linux/rhel/gpg
+  rpm -q "gpg-pubkey-${DOCKER_RPM_KEY_ID}" >/dev/null 2>&1 \
+    || die "Docker's package key (fingerprint 060A 61C5 1B55 8A7F 742B 77AA C52F EB6B 621E 9F35) is not installed after the import; stopping. Details: ${INSTALL_LOG}"
+  logged dnf -y -q install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  logged systemctl enable --now docker
+  ok "Docker Engine installed (done)."
+  if command -v getenforce >/dev/null 2>&1 && [ "$(getenforce)" = "Enforcing" ]; then
+    info "SELinux stays enforcing. Docker's containers run with Docker's default SELinux setting; nothing was changed."
+  fi
+}
+
+# install_docker: installs Docker Engine and the Compose plugin from Docker's official repository
+# for this host, or stops with the manual instructions.
+install_docker() {
+  local src
+  src="$(docker_install_source)"
+  [ -n "${src}" ] || die "Automatic Docker installation supports Debian, Ubuntu, Raspberry Pi OS, Rocky Linux, AlmaLinux, RHEL and CentOS Stream only. Install Docker Engine and the Compose plugin as described at https://docs.docker.com/engine/install/ and run this script again."
+  INSTALL_LOG="$(mktemp /tmp/studyatrium-docker-install.XXXXXX.log)"
+  chmod 0600 "${INSTALL_LOG}"
+  info "Details go to ${INSTALL_LOG}"
+  case "${src}" in
+    apt:*) install_docker_apt "${src#apt:}" ;;
+    dnf:*) install_docker_dnf ;;
+  esac
+}
+
 check_docker() {
   if docker_ready; then
     info "Docker: $(docker --version)"
@@ -387,11 +426,11 @@ check_docker() {
     warn "Docker is not installed."
   fi
   if [ "${INSTALL_DOCKER}" -eq 1 ] || offer_docker_install; then
-    install_docker_apt
+    install_docker
     docker_ready || die "Docker is still not usable after the installation."
     return 0
   fi
-  die "Docker Engine with Compose v2 is required. Install it as described at https://docs.docker.com/engine/install/ (or run this script with --install-docker on Debian/Ubuntu)."
+  die "Docker Engine with Compose v2 is required. Install it as described at https://docs.docker.com/engine/install/ (or run this script with --install-docker on Debian, Ubuntu, Rocky Linux, AlmaLinux or RHEL)."
 }
 
 # offer_docker_install: only in interactive runs, only when Docker is missing altogether and the
@@ -400,10 +439,10 @@ check_docker() {
 offer_docker_install() {
   interactive || return 1
   command -v docker >/dev/null 2>&1 && return 1
-  [ -n "$(docker_apt_family)" ] || return 1
+  [ -n "$(docker_install_source)" ] || return 1
   info "StudyAtrium runs in Docker containers. The script can install Docker Engine and the Compose"
-  info "plugin for you from Docker's official apt repository (download.docker.com; apt verifies the"
-  info "packages). This takes a minute and changes this machine's package sources."
+  info "plugin for you from Docker's official package repository (download.docker.com; the package"
+  info "manager verifies the packages). This takes a minute and changes this machine's package sources."
   confirm "Install Docker now?" y
 }
 
@@ -576,6 +615,14 @@ print_https_hint() {
   esac
 }
 
+# print_firewall_hint: only prints; never changes the firewall. Caddy needs ports 80 and 443.
+print_firewall_hint() {
+  [ -n "${DOMAIN}" ] || return 0
+  command -v firewall-cmd >/dev/null 2>&1 && [ "$(firewall-cmd --state 2>/dev/null || true)" = "running" ] || return 0
+  info "          firewalld is running. Caddy needs ports 80 and 443 reachable; to open them:"
+  info "            sudo firewall-cmd --permanent --add-service=http --add-service=https && sudo firewall-cmd --reload"
+}
+
 print_next_steps() {
   local url
   url="$(public_url)"
@@ -583,6 +630,7 @@ print_next_steps() {
   info "StudyAtrium is running."
   info "Address:  ${url}"
   print_https_hint
+  print_firewall_hint
   print_setup_code
   cat <<EOF
 
@@ -924,4 +972,7 @@ main() {
   esac
 }
 
-main "$@"
+# Run only when executed, so deploy/tests can source this file.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

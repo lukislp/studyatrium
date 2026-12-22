@@ -21,8 +21,8 @@ The [install script](#install-script) does the steps below for you (and checks D
 
 ## Install script
 
-`deploy/install.sh` installs either variant on a Debian, Ubuntu or Raspberry Pi OS host (amd64 or
-arm64; other distributions work when Docker is already installed). It checks the system, Docker
+`deploy/install.sh` installs either variant on a Debian, Ubuntu, Raspberry Pi OS, Rocky Linux, AlmaLinux, RHEL
+or CentOS Stream host (amd64 or arm64; other distributions work when Docker is already installed). It checks the system, Docker
 Engine and Compose v2, asks the few questions it needs, writes `.env` with freshly generated
 passwords, starts the stack, waits for a real `200` from `/healthz/ready`, and prints the address
 and the one-time setup code.
@@ -84,7 +84,11 @@ What it asks, in this order (every question has a flag, `--help` lists all of th
 answers a question skips it, and `--yes` takes the default everywhere):
 
 1. **Docker**, only when it is missing: the script offers to install Docker Engine and the Compose
-   plugin from Docker's official apt repository (default answer: yes). With `--yes` it never
+   plugin from Docker's official package repository (apt on Debian, Ubuntu and Raspberry Pi OS, dnf on
+   Rocky Linux, AlmaLinux, RHEL and CentOS Stream; default answer: yes). On RHEL-family systems the
+   package `podman-docker` conflicts with Docker: remove it first (`sudo dnf remove podman-docker`),
+   the script never removes packages. SELinux and firewalld are left as they are; with a domain and
+   an active firewalld the script prints the command that opens ports 80 and 443. With `--yes` it never
    installs software on its own: it stops and says how to install Docker, unless you pass
    `--install-docker`.
 2. **Variant** (`--variant`): `1` single, one container with SQLite, for one person, a family or a
@@ -125,7 +129,7 @@ Passwords are generated on the host from `/dev/urandom` and are never printed. T
 one the script belongs to (`STUDYATRIUM_RELEASE_VERSION` at the top of the script, stamped by a
 release); a checkout without it looks up the latest release through the GitHub API, or you pass
 `--version X.Y.Z`. The cluster is started with one web replica first and scaled afterwards, as in
-the quick start. Docker itself is only installed from Docker's official apt repository, after a
+the quick start. Docker itself is only installed from Docker's official package repository, after a
 question (or with `--install-docker`), never through a downloaded shell script.
 
 Running it again on an existing installation never touches `.env`: it only makes sure the stack is

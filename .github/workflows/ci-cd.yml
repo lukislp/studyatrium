@@ -957,7 +957,9 @@ jobs:
             *.data.mcr.microsoft.com:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck deploy/*.sh
-        run: shellcheck --external-sources deploy/*.sh
+        run: shellcheck --external-sources deploy/*.sh deploy/tests/*.sh
+      - name: Docker install source detection (fake os-release values)
+        run: bash deploy/tests/test_detection.sh
       - name: Install the single container
         run: |
           set -euo pipefail
