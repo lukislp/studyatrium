@@ -69,6 +69,7 @@ public partial class Stats
             RefreshDonutMonthLabels();
             RefreshSemesterComparisonLabels();
             RefreshGradePointLabels();
+            RefreshGradeBandNames();
             RefreshCourseComparisonLabels();
             await InvokeAsync(StateHasChanged);
         }
@@ -178,6 +179,7 @@ public partial class Stats
     {
         _langWatcher = new I18nLanguageWatcher(I18nText);
         await _langWatcher.InitAsync();
+        _gradingText = await I18nText.GetTextTableAsync<StudyLife.Client.I18nText.GradingText>(this);
         await LoadDataAsync();
     }
 

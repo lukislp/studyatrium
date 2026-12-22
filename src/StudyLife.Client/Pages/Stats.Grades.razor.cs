@@ -22,6 +22,21 @@ public partial class Stats
     // courses have only a provisional grade (left out of the three grade charts).
     private GradeScale _gradeScale = GradeScale.German;
     private int _gradeChartsProvisionalCount;
+    // The grading texts (preset band names) and, parallel to _gradeDistribution, each bucket's band key and
+    // free text, so the band names can be rebuilt when the language changes (they are baked from texts).
+    private StudyLife.Client.I18nText.GradingText _gradingText = new();
+    private List<(string? Key, string? Label)> _gradeBandSources = new();
+
+    private string? GradeBandName(string? key, string? label) =>
+        key is null && label is null ? null : GradingTexts.BandName(_gradingText, key ?? "", label);
+
+    private void RefreshGradeBandNames()
+    {
+        if (_gradeDistribution.Count != _gradeBandSources.Count) return;
+        _gradeDistribution = _gradeDistribution
+            .Select((b, i) => b with { BandName = GradeBandName(_gradeBandSources[i].Key, _gradeBandSources[i].Label) })
+            .ToList();
+    }
     private List<StatsGradeTimelineCard.GradePoint> _gradeTimelinePoints = new();
     private List<StatsHoursEctsScatterCard.ScatterPoint> _hoursEctsPoints = new();
     private string _hoursEctsMaxHoursLabel = "0h";
@@ -37,9 +52,9 @@ public partial class Stats
         _gradeChartsProvisionalCount = core.GradeChartsProvisionalCount;
         _averageGradeNativeLabel = core.AverageGradeNative is { } native && _gradeScale.Kind != GradeScaleKind.GermanGrade ? ChartGradeFormat.Average(native, _gradeScale) : null;
 
+        _gradeBandSources = core.GradeDistribution.Select(b => (b.BandLabelKey, b.BandLabel)).ToList();
         _gradeDistribution = core.GradeDistribution
-            .Select(b => new StatsGradeDistributionCard.GradeBucket(b.Label, b.Count, b.Percent,
-                b.BandLabelKey is null && b.BandLabel is null ? null : GradingTexts.BandName(b.BandLabelKey ?? "", b.BandLabel)))
+            .Select(b => new StatsGradeDistributionCard.GradeBucket(b.Label, b.Count, b.Percent, GradeBandName(b.BandLabelKey, b.BandLabel)))
             .ToList();
 
         _gradePointSemesters = core.GradeHistory.Select(g => g.Semester).ToList();
