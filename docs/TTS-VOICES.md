@@ -8,20 +8,40 @@ own Web Speech API client-side, so the feature works for every supported UI lang
 
 ## Baked into the default image
 
-| Language | Voice | License |
-|---|---|---|
-| German (de) | [de_DE-thorsten-low](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten/low) | [CC0](https://github.com/thorstenMueller/Thorsten-Voice) - public domain, no conditions |
-| English (en) | [en_US-amy-low](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/amy/low) | [CC-BY-SA-4.0](https://github.com/MycroftAI/mimic3-voices) - attribution + share-alike for the model itself; using it to generate speech is unrestricted |
+| Language | Voice | Key | License |
+|---|---|---|---|
+| German (de) | [de_DE-thorsten-low](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten/low) | `de` | [CC0](https://github.com/thorstenMueller/Thorsten-Voice) - public domain, no conditions |
+| English (en) | [en_US-ljspeech-high](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/high) | `en` | Public domain ([LJ Speech](https://keithito.com/LJ-Speech-Dataset/)), no conditions |
+| British English (en-GB) | [en_GB-cori-high](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/cori/high) | `en-gb` | Public domain (recordings from [LibriVox](https://librivox.org)), no conditions |
+| French (fr) | [fr_FR-siwis-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium) | `fr` | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) - **attribution required**: dataset SIWIS, [Edinburgh DataShare](https://datashare.is.ed.ac.uk/handle/10283/2353). Fine-tuned from a model trained on Hi-Fi TTS speaker 92 ([CC BY 4.0](https://www.openslr.org/109/)); the attribution text is in the README licence section |
 
-Only these two are baked into the image today - see the Dockerfile comment for why (image size
-trade-off). The other 19 languages with an available Piper voice (see the table below) are a
-possible future addition; each would need the same license check before being added.
+Only these voices are baked into the image today (about 340 MB together) - see the Dockerfile
+comment for why (image size trade-off). The other languages with an available Piper voice (see the
+table below) are a possible future addition; each would need the same license check before being
+added. Every file is pinned to an exact rhasspy/piper-voices commit and checked against a sha256
+in the Dockerfile. The French voice needs Piper 1.5 or newer according to its model card (it was
+trained with the MRD and SDP options); StudyLife's own ONNX runner (`StudyLife.Tts`) loads and
+synthesizes it, which `PiperVoiceSynthesisTests` checks against the real files.
+
+The previous English voice, `en_US-amy-low`, is CC-BY-SA-4.0 and was replaced by the public-domain
+LJ Speech voice, so the image carries no share-alike model any more.
+
+### Language to voice
+
+The note reader asks `GET /api/notes/{id}/tts?lang=...`; `PiperVoiceRegistry.VoiceKey` turns the
+tag into the file pair `{key}.onnx` + `{key}.onnx.json` in the voices directory. The product's
+language codes map to the voice of the same key (`de`, `en`, `fr`, ...). The one regional voice is
+British English: the tag `en-GB` (also `en_GB`, any case) selects `en-gb`, and falls back to the
+`en` voice when `en-gb` is not installed. The web client sends its UI language code, which has no
+region, so the app reads English with the US voice today; a client or an API caller that sends
+`lang=en-GB` gets the British voice. Choosing it in the UI needs a setting that does not exist yet
+(an English variant next to the language picker).
 
 ## Available but not yet baked in (Web Speech API fallback covers these today)
 
-en_US alternate voices aside, a Piper voice exists on Hugging Face for: fr, es, it, pt, nl, da,
+Besides the voices above, a Piper voice exists on Hugging Face for: es, it, pt, nl, da,
 sv, fi, el, pl, cs, sk, hu, ro, bg, sl, lv, uk, ru (21 of the app's 27 languages total, including
-de/en above). No Piper voice exists (as of this writing) for: hr, et, lt, mt, ga - the Web Speech
+de/en/fr above). No Piper voice exists (as of this writing) for: hr, et, lt, mt, ga - the Web Speech
 API fallback is the only option for these regardless of future additions, unless a suitable model
 appears upstream.
 
