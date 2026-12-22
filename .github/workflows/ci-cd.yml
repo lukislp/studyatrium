@@ -590,12 +590,22 @@ jobs:
   # BuiltInProgrammeUpgradePostgresTests (Category=Postgres); without STUDYLIFE_TEST_POSTGRES they
   # are skipped, so test-unit reports them as skipped. Same Postgres version as k8s/02-postgres.yaml
   # (16.15), as the official image: the CloudNativePG image only starts under its operator.
+  # A second leg runs the same tests on PostgreSQL 19, the version production moves to next.
   test-postgres:
+    name: test-postgres${{ matrix.pg == '19' && ' (pg19)' || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pg: '16'
+            image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+          - pg: '19'
+            image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+        image: ${{ matrix.image }}
         env:
           POSTGRES_USER: studylife
           POSTGRES_PASSWORD: studylife-ci-only
@@ -806,8 +816,18 @@ jobs:
   # started: it needs a public name for Let's Encrypt.
   # The cluster's one-shot dp-cert installs openssl with apk, hence the Alpine CDN hosts below
   # (3.24 and older use dl-cdn.alpinelinux.org, 3.25 and newer cdn.alpinelinux.org).
+  # The pg19 leg starts only the cluster, with both Postgres services on PostgreSQL 19 through an
+  # override file (PGDATA set explicitly: images from 18 on keep their data elsewhere by default).
+  # COMPOSE_FILE picks the cluster file (plus the override on that leg) for every cluster command.
   test-compose-selfhost:
+    name: test-compose-selfhost${{ matrix.pg == '19' && ' (pg19)' || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: ['16', '19']
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: ${{ matrix.pg == '19' && 'deploy/compose.cluster.yml:deploy/compose.override.yml' || 'deploy/compose.cluster.yml' }}
     timeout-minutes: 20
     steps:
       - name: Harden Runner
@@ -856,6 +876,7 @@ jobs:
             docker compose --env-file deploy/.env.example -f "deploy/compose.${variant}.yml" --profile caddy config -q
           done
       - name: Smoke test compose.single.yml
+        if: matrix.pg == '16'
         run: |
           set -euo pipefail
           sed 's/^STUDYATRIUM_PORT=.*/STUDYATRIUM_PORT=18080/' deploy/.env.example > deploy/.env
@@ -867,11 +888,23 @@ jobs:
           test "${code}" = 200
           docker compose -f deploy/compose.single.yml logs studyatrium | grep -i -A2 "setup code"
       - name: Show single logs on failure
-        if: failure()
+        if: failure() && matrix.pg == '16'
         run: docker compose -f deploy/compose.single.yml logs --no-color --tail 200 || true
       - name: Stop the single container
-        if: always()
+        if: always() && matrix.pg == '16'
         run: docker compose -f deploy/compose.single.yml down -v || true
+      - name: PostgreSQL 19 override
+        if: matrix.pg == '19'
+        run: |
+          cat > deploy/compose.override.yml <<'YAML'
+          services:
+            postgres:
+              image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+              environment:
+                PGDATA: /var/lib/postgresql/data
+            backup:
+              image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+          YAML
       - name: Smoke test compose.cluster.yml (two web replicas)
         run: |
           set -euo pipefail
@@ -882,8 +915,8 @@ jobs:
               deploy/.env.example > deploy/.env
           # First start with ONE web replica (README "First start"): replicas that create the
           # schema at the same moment can collide once; then scale to the configured two.
-          docker compose -f deploy/compose.cluster.yml up -d --wait --wait-timeout 300 --scale web=1
-          docker compose -f deploy/compose.cluster.yml up -d --wait --wait-timeout 300
+          docker compose up -d --wait --wait-timeout 300 --scale web=1
+          docker compose up -d --wait --wait-timeout 300
           # Through the load balancer: ready, and both replicas get requests.
           served=""
           for attempt in $(seq 1 30); do
@@ -901,14 +934,14 @@ jobs:
           # The nightly backup ran at start and is a readable dump.
           dump=$(ls deploy/backups/studyatrium-*.dump | head -n 1)
           # (dumps are root-owned with mode 0600, so read them with sudo)
-          sudo cat "${dump}" | docker compose -f deploy/compose.cluster.yml exec -T postgres pg_restore --list > /dev/null
-          docker compose -f deploy/compose.cluster.yml ps
+          sudo cat "${dump}" | docker compose exec -T postgres pg_restore --list > /dev/null
+          docker compose ps
       - name: Show cluster logs on failure
         if: failure()
-        run: docker compose -f deploy/compose.cluster.yml logs --no-color --tail 200 || true
+        run: docker compose logs --no-color --tail 200 || true
       - name: Stop the cluster
         if: always()
-        run: docker compose -f deploy/compose.cluster.yml down -v || true
+        run: docker compose down -v || true
 
   # deploy/install.sh: shellcheck, then really run it as root on the runner for both variants (single
   # without a domain, cluster with two replicas), non-interactively. Docker is preinstalled here, so
