@@ -1097,7 +1097,9 @@ pg_restart_old_stack() {
   fi
   set_var "${DIR}/${MARKER}" postgres ""
   info "Starting the previous release again on the old database ..."
-  dc up -d --scale web=1 >/dev/null 2>&1 || warn "The previous release could not be restarted automatically: sudo docker compose --project-directory ${DIR} -f ${DIR}/compose.cluster.yml up -d"
+  # No --scale web=1 here: the schema already exists, so the configured replica count is safe
+  # (the one-replica first start only guards a fresh install's schema creation).
+  dc up -d >/dev/null 2>&1 || warn "The previous release could not be restarted automatically: sudo docker compose --project-directory ${DIR} -f ${DIR}/compose.cluster.yml up -d"
 }
 
 # pg_migrate_fail MESSAGE: undoes what the migration started and stops with an error.
