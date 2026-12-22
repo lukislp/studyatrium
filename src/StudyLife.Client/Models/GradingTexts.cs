@@ -53,9 +53,10 @@ public static class GradingTexts
         _ => null,
     });
 
-    /// <summary>The name of a band as the charts show it: a user band's free text as typed, a preset band's key (until a text
-    /// table for preset keys exists, see <see cref="BandKeyName"/>).</summary>
-    public static string BandName(string key, string? label) => new ClassificationBand(0m, key, label).DisplayName();
+    /// <summary>The name of a band as the charts show it: a user band's free text as typed, a preset band's localised
+    /// text from the tables (see <see cref="BandKeyName"/>), else its key.</summary>
+    public static string BandName(GradingText t, string key, string? label) =>
+        new ClassificationBand(0m, key, label).DisplayName(k => BandKeyName(t, k));
 
     /// <summary>The message for a broken rule. Rules that only a hand-made request can break (an unknown value,
     /// rounding "none" with decimals) share the "not valid" text.</summary>
