@@ -9,18 +9,19 @@ namespace StudyLife.Stt;
 /// <summary>
 /// Wraps a single loaded Whisper model for local, self-hosted speech-to-text. Unlike Piper's
 /// per-language voices, one multilingual Whisper model covers all of StudyAtrium's languages -
-/// no per-language registry needed here. The model is loaded lazily on first use, not in the
-/// constructor - mirrors PiperVoiceRegistry's laziness (a Dockerfile concern, not a code
-/// concern): registering this as a DI singleton must not crash the whole app at startup in an
-/// environment without the baked model file (local "dotnet run", tests), the same way a missing
-/// Piper voice never crashes startup either.
+/// no per-language registry needed here. The model file comes from an <see cref="IWhisperModelSource"/>
+/// (downloaded on first need, see <see cref="WhisperModelStore"/>) and is loaded lazily on first
+/// use, not in the constructor: registering this as a DI singleton must not crash the whole app at
+/// startup in an environment without the model file (local "dotnet run", tests), the same way a
+/// missing Piper voice never crashes startup either.
 /// </summary>
-public sealed class WhisperTranscriber(string modelPath) : IDisposable
+public sealed class WhisperTranscriber(IWhisperModelSource modelSource) : IDisposable
 {
     private readonly Lock _lock = new();
     private WhisperFactory? _factory;
 
-    public bool IsModelAvailable => File.Exists(modelPath);
+    /// <summary>Whether the model can be used now; the first call that finds it missing starts its download.</summary>
+    public WhisperModelStatus GetModelStatus() => modelSource.Request();
 
     /// <param name="wavStream">16 kHz mono PCM WAV audio.</param>
     /// <param name="language">
@@ -30,7 +31,10 @@ public sealed class WhisperTranscriber(string modelPath) : IDisposable
     /// </param>
     public async Task<string> TranscribeAsync(Stream wavStream, string? language, CancellationToken cancellationToken = default)
     {
-        var factory = GetOrLoadFactory();
+        var status = modelSource.Request();
+        if (status.State != WhisperModelState.Ready)
+            throw new InvalidOperationException(status.Error ?? "the speech-to-text model is not ready");
+        var factory = GetOrLoadFactory(status.Path!);
         // Whisper.net's own default thread count reads the HOST's total hardware concurrency
         // (a native call, not cgroup-aware) - under a Kubernetes CPU limit that's a real, measured
         // problem: on a pod capped at 500m, leaving this at the library default spun up threads
@@ -52,9 +56,8 @@ public sealed class WhisperTranscriber(string modelPath) : IDisposable
         return text.ToString();
     }
 
-    private WhisperFactory GetOrLoadFactory()
+    private WhisperFactory GetOrLoadFactory(string modelPath)
     {
-        if (_factory != null) return _factory;
         lock (_lock)
         {
             _factory ??= WhisperFactory.FromPath(modelPath);

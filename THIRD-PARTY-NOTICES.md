@@ -641,7 +641,9 @@ OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWA
 
 The operating-system packages of the Docker image are not NuGet packages and are not listed here.
 This includes the espeak-ng phonemizer library (GPL-3.0-or-later) that the text-to-speech feature
-loads at run time as a separate library, and the Piper voice and Whisper model files that are
-downloaded when the image is built; the licences of the voices are in docs/TTS-VOICES.md of the
-source repository. They are part of the container image only, not of the web build sent to the
-browser and not of the native apps.
+loads at run time as a separate library, and the Piper voice files that are downloaded when the
+image is built; the licences of the voices are in docs/TTS-VOICES.md of the source repository.
+These are part of the container image only, not of the web build sent to the browser and not of
+the native apps. The Whisper speech-to-text models (ggml conversions of OpenAI's Whisper weights
+from the whisper.cpp project, both MIT-licensed) are not in the image either: the server
+downloads the one the operator chose the first time dictation is used.
