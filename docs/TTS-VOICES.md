@@ -33,9 +33,11 @@ tag into the file pair `{key}.onnx` + `{key}.onnx.json` in the voices directory.
 language codes map to the voice of the same key (`de`, `en`, `fr`, ...). The one regional voice is
 British English: the tag `en-GB` (also `en_GB`, any case) selects `en-gb`, and falls back to the
 `en` voice when `en-gb` is not installed. The web client sends its UI language code, which has no
-region, so the app reads English with the US voice today; a client or an API caller that sends
-`lang=en-GB` gets the British voice. Choosing it in the UI needs a setting that does not exist yet
-(an English variant next to the language picker).
+region, except for one setting: while the UI language is English, the Notes page offers "English
+voice: American / British" next to the read-aloud button (a radio group, kept per device in
+localStorage under `studylife-english-voice`, default American). Choosing British makes the client
+request `lang=en-GB`; the mapping is the pure `EnglishVoices.RequestLanguage` in
+`StudyLife.Client/Services/EnglishVoice.cs`. No other language has a variant.
 
 ## Available but not yet baked in (Web Speech API fallback covers these today)
 
