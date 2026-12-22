@@ -24,9 +24,12 @@ spec:
   # image the operator defaulted to WHEN IT WAS CREATED (16.4) - a value frozen into the live
   # spec by CNPG's defaulting webhook and invisible in git, which meant the running Postgres
   # minor was neither reviewable nor reproducible from this repo. 16.4 is from August 2024;
-  # 16.15 is the current 16.x and carries ~14 months of accumulated fixes, including several
-  # security ones. Staying on major 16 deliberately: a major upgrade is an offline
-  # pg_upgrade/logical-replication operation, a different exercise entirely.
+  # 16.15 carried ~14 months of accumulated fixes over that. On 2026-12-22 the cluster moved
+  # to major 19 (support until ~2031) with CNPG's offline in-place upgrade: changing imageName
+  # to a new major stops all instances, runs pg_upgrade --link on the primary's volume and
+  # re-clones the replicas. A minute-scale full outage, not a rolling update. Rollback while
+  # the upgrade job has not finished: set imageName back. Afterwards run ANALYZE and take a
+  # fresh base backup (see the plugin comment below).
   #
   # CNPG handles a minor-version image change as a rolling update - replicas first, the
   # primary last. primaryUpdateMethod "switchover" instead of the default "restart": with 3
@@ -37,13 +40,13 @@ spec:
   #
   # Image flavour: the plain "16.15" tag is the legacy system image on Debian 11 (bullseye).
   # PostgreSQL 19 images exist only on bookworm/trixie, and CNPG runs an in-place major upgrade
-  # only between images on the same OS. So the OS base moves to trixie first, still on 16.15
-  # (a rolling update like any minor change), and the major upgrade follows separately. Safe
+  # only between images on the same OS. So the OS base moved to trixie first, still on 16.15
+  # (a rolling update like any minor change), and the major upgrade followed separately. Safe
   # for the data: every database uses the C collation (provider libc, no ICU, no extensions
   # besides plpgsql), so the glibc change cannot reorder any index. "standard" instead of
   # "system" because backups run through the Barman Cloud plugin, which does not need the
   # Barman tools inside the Postgres image.
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-standard-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
   storage:
@@ -142,11 +145,19 @@ spec:
   # with neither is a Cluster that is not archiving. serverName is pinned explicitly: it
   # defaults to the Cluster name on both paths, but if it ever drifts barman silently starts a
   # NEW tree in the bucket and the 30d recovery window restarts at zero while archiving keeps
-  # reporting healthy. Must stay "studylife-pg". Verified on migration: firstRecoverabilityPoint
+  # reporting healthy. Was "studylife-pg" until the 19 upgrade. Verified on migration: firstRecoverabilityPoint
   # unchanged, i.e. the plugin continued the tree the in-tree path had written.
+  #
+  # serverName changed ON PURPOSE with the major upgrade to 19 (same edit as imageName, per
+  # the CNPG upgrade docs): pg_upgrade creates a new system identifier and restarts the
+  # timeline at 1, so continuing the old tree would mix two incompatible histories. The new
+  # tree "studylife-pg19" starts with the first base backup after the upgrade; the old tree
+  # "studylife-pg" stays in the bucket as the only way back to a pre-upgrade point in time
+  # (restore into a NEW 16.x cluster - PITR cannot cross a major version). The plugin does not
+  # prune a tree it no longer writes; delete it by hand once it is no longer needed.
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
         barmanObjectName: r2-studylife
-        serverName: studylife-pg
+        serverName: studylife-pg19
