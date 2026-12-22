@@ -34,10 +34,17 @@ public sealed class PiperVoice : IDisposable
         // pattern optimizer, which caches its own extra buffers) trades a bit of steady-state
         // throughput for a much smaller, more predictable footprint - the right trade for a
         // feature invoked per note-read, not a hot loop.
+        //
+        // Threads: ORT would otherwise size its pool from the node's cores, not the pod's CPU
+        // limit (see OnnxThreading); Environment.ProcessorCount is quota-aware.
+        var (intraOp, interOp) = OnnxThreading.For(Environment.ProcessorCount);
         var sessionOptions = new SessionOptions
         {
             EnableCpuMemArena = false,
             EnableMemoryPattern = false,
+            IntraOpNumThreads = intraOp,
+            InterOpNumThreads = interOp,
+            ExecutionMode = ExecutionMode.ORT_SEQUENTIAL,
         };
         _session = new InferenceSession(onnxModelPath, sessionOptions);
 
