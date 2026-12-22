@@ -38,12 +38,20 @@ public static class GradingTexts
         {
             GradingPresets.GermanyId => t.GradingPresetDe ?? id,
             GradingPresets.SwitzerlandId => t.GradingPresetCh ?? id,
+            GradingPresets.UnitedKingdomId => t.GradingPresetUk ?? id,
             _ => id.ToUpperInvariant(),
         };
 
-    /// <summary>The text of a preset band's key. No band texts exist yet, so it is the key itself; a text table for
-    /// preset keys plugs in here (a user band is free text and never goes through this).</summary>
-    public static string BandKeyName(GradingText t, string key) => new ClassificationBand(0m, key).DisplayName();
+    /// <summary>The text of a preset band's key. The UK honours bands have texts; a key without one shows as the key itself, and
+    /// a text table for further preset keys plugs in here (a user band is free text and never goes through this).</summary>
+    public static string BandKeyName(GradingText t, string key) => new ClassificationBand(0m, key).DisplayName(k => k switch
+    {
+        "first" => t.GradingBandFirst,
+        "upper_second" => t.GradingBandUpperSecond,
+        "lower_second" => t.GradingBandLowerSecond,
+        "third" => t.GradingBandThird,
+        _ => null,
+    });
 
     /// <summary>The name of a band as the charts show it: a user band's free text as typed, a preset band's key (until a text
     /// table for preset keys exists, see <see cref="BandKeyName"/>).</summary>
