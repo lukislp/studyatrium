@@ -111,10 +111,13 @@ public class ProgrammeGradeCalculatorTests
     }
 
     [Fact]
-    public void Only_zero_weighted_semesters_leave_no_average()
+    public void Only_zero_weighted_semesters_give_a_flagged_preview_without_a_band()
     {
         var scheme = Percentage(GradeAggregation.CreditWeightedBy(new SemesterWeight(1, 2, 0m), new SemesterWeight(3, 4, 1m)));
-        Assert.Null(Calc(scheme, Graded(1, 50m, 5, 1)).Grade);
+        var result = Calc(scheme, Graded(1, 50m, 5, 1));
+        Assert.Equal(50m, result.Grade);
+        Assert.True(result.IsProvisional);
+        Assert.Null(result.Band);
     }
 
     [Fact]

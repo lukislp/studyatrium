@@ -109,5 +109,6 @@
   "GoalWeekMet": "mērķis sasniegts",
   "GoalWeekMissed": "mērķis nav sasniegts",
   "GradeChartsProvisionalNote": "Kursi ar nepabeigtu rezultātu netiek rādīti: {0}",
+  "AvgGradeProvisionalNote": "Tikai priekšskatījums: vēl netiek ieskaitīts galīgajā klasifikācijā",
   "AvgGradeGermanFormat": "Vācijas atzīme: {0}"
 }

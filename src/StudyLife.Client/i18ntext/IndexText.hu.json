@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "nagyon hamarosan esedékes vagy lejárt",
   "GoalUrgencySoon": "hamarosan esedékes",
   "TodaySessionDone": "kész",
-  "TodaySessionActive": "folyamatban"
+  "TodaySessionActive": "folyamatban",
+  "AvgGradeProvisionalNote": "Csak előnézet: még nem számít bele a végső osztályzatba"
 }

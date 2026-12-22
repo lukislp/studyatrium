@@ -58,6 +58,10 @@
                 <div class="progress-share-stat">
                     <div class="progress-share-stat-value">@(_data.AverageGrade.HasValue ? LocalNumber.Grade(_data.AverageGrade.Value) : "—")</div>
                     <div class="progress-share-stat-label">@(_data.AverageGrade.HasValue ? T.AverageGradeLabel : T.NoGradeYet)</div>
+                    @if (_data.AverageGrade.HasValue && _data.AverageGradeIsProvisional)
+                    {
+                        <div class="progress-share-stat-label">@T.AvgGradeProvisionalNote</div>
+                    }
                 </div>
             </div>
 

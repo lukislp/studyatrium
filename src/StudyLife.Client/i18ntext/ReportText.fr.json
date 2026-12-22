@@ -29,5 +29,6 @@
   "NoCourses": "Aucune session d'étude terminée enregistrée pour le moment.",
   "FooterNote": "Généré automatiquement par StudyAtrium.",
   "ReportButton": "📄 Exporter le rapport d'études",
-  "AverageGradeGermanLabel": "Moyenne (en note allemande)"
+  "AverageGradeGermanLabel": "Moyenne (en note allemande)",
+  "AvgGradeProvisionalNote": "Simple aperçu : ne compte pas encore pour ton classement final"
 }

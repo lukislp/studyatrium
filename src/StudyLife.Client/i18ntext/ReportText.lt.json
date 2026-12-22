@@ -29,5 +29,6 @@
   "NoCourses": "Kol kas neužfiksuota jokių baigtų mokymosi sesijų.",
   "FooterNote": "Automatiškai sukurta StudyAtrium.",
   "ReportButton": "📄 Eksportuoti studijų ataskaitą",
-  "AverageGradeGermanLabel": "Vidutinis pažymys (kaip Vokietijos pažymys)"
+  "AverageGradeGermanLabel": "Vidutinis pažymys (kaip Vokietijos pažymys)",
+  "AvgGradeProvisionalNote": "Tik peržiūra: dar neįskaičiuojama į galutinę klasifikaciją"
 }

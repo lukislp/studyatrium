@@ -17,6 +17,7 @@ public partial class Stats
     private string _averageGradeLabel = "–";
     // The average in the programme's own scale, null for the German scale (the tile then shows the German grade alone).
     private string? _averageGradeNativeLabel;
+    private bool _averageGradeIsProvisional;
     private int _ectsEarned;
     private int _ectsTotal;
     private double _ectsPercent;
@@ -69,6 +70,7 @@ public partial class Stats
             RefreshDonutMonthLabels();
             RefreshSemesterComparisonLabels();
             RefreshGradePointLabels();
+            RefreshGradeBandNames();
             RefreshCourseComparisonLabels();
             await InvokeAsync(StateHasChanged);
         }
@@ -178,6 +180,7 @@ public partial class Stats
     {
         _langWatcher = new I18nLanguageWatcher(I18nText);
         await _langWatcher.InitAsync();
+        _gradingText = await I18nText.GetTextTableAsync<StudyLife.Client.I18nText.GradingText>(this);
         await LoadDataAsync();
     }
 

@@ -38,8 +38,12 @@ public class NativeScaleGradeChartsTests : IDisposable
     [Fact]
     public void A_band_name_is_the_free_text_or_the_preset_key()
     {
-        Assert.Equal("Lower second", GradingTexts.BandName("", "Lower second"));
-        Assert.Equal("first", GradingTexts.BandName("first", null));
+        var t = GradingTextsTests.Texts("en");
+        Assert.Equal("Lower second", GradingTexts.BandName(t, "", "Lower second"));
+        Assert.Equal("First", GradingTexts.BandName(t, "first", null));
+        Assert.Equal("Upper second (2:1)", GradingTexts.BandName(t, "upper_second", null));
+        Assert.Equal("some_other_key", GradingTexts.BandName(t, "some_other_key", null));
+        Assert.Equal("Obere zweite Klasse (2:1)", GradingTexts.BandName(GradingTextsTests.Texts("de"), "upper_second", null));
     }
 
     [Fact]
@@ -137,6 +141,54 @@ public class NativeScaleGradeChartsTests : IDisposable
 
         Assert.Contains("68.5", cut.Markup);
         Assert.Contains("German grade: 2.30", cut.Markup);
+    }
+
+    [Fact]
+    public void A_preview_average_shows_its_note_on_the_stats_tile_and_a_real_one_does_not()
+    {
+        using var ctx = new BunitContext();
+
+        var preview = ctx.Render<StatsSummaryCard>(p => p
+            .Add(c => c.AverageGradeLabel, "2,30").Add(c => c.AvgGradeLabel, "Avg. grade")
+            .Add(c => c.AverageGradeIsProvisional, true).Add(c => c.ProvisionalNote, "Preview only"));
+        var real = ctx.Render<StatsSummaryCard>(p => p
+            .Add(c => c.AverageGradeLabel, "2,30").Add(c => c.AvgGradeLabel, "Avg. grade")
+            .Add(c => c.ProvisionalNote, "Preview only"));
+
+        Assert.Contains("Preview only", preview.Markup);
+        Assert.DoesNotContain("Preview only", real.Markup);
+    }
+
+    [Fact]
+    public void A_preview_average_shows_its_note_on_the_dashboard_card_and_a_real_one_does_not()
+    {
+        using var ctx = new BunitContext();
+
+        var preview = ctx.Render<StudyLife.Client.Components.Dashboard.DashboardProgressCard>(p => p
+            .Add(c => c.AverageGradeLabel, "63").Add(c => c.AverageGradeIsProvisional, true).Add(c => c.ProvisionalNote, "Preview only"));
+        var real = ctx.Render<StudyLife.Client.Components.Dashboard.DashboardProgressCard>(p => p
+            .Add(c => c.AverageGradeLabel, "63").Add(c => c.ProvisionalNote, "Preview only"));
+
+        Assert.Contains("Preview only", preview.Markup);
+        Assert.DoesNotContain("Preview only", real.Markup);
+    }
+
+    [Fact]
+    public void A_preview_programme_average_shows_its_note_in_the_programme_comparison()
+    {
+        using var ctx = new BunitContext();
+        StatsProgramComparisonCard.ProgramRow Row(bool preview) =>
+            new("UK", true, false, 1.0, 1, 10, 120, "2,30", 100, preview);
+
+        var cut = ctx.Render<StatsProgramComparisonCard>(p => p
+            .Add(c => c.GradeFormat, "Grade: {0}").Add(c => c.ProvisionalNote, "Preview only")
+            .Add(c => c.Rows, [Row(true)]));
+        var real = ctx.Render<StatsProgramComparisonCard>(p => p
+            .Add(c => c.GradeFormat, "Grade: {0}").Add(c => c.ProvisionalNote, "Preview only")
+            .Add(c => c.Rows, [Row(false)]));
+
+        Assert.Contains("Preview only", cut.Markup);
+        Assert.DoesNotContain("Preview only", real.Markup);
     }
 
     [Fact]

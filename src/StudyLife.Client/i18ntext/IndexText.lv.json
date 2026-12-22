@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "termiņš ļoti drīz vai nokavēts",
   "GoalUrgencySoon": "termiņš drīz",
   "TodaySessionDone": "paveikts",
-  "TodaySessionActive": "notiek"
+  "TodaySessionActive": "notiek",
+  "AvgGradeProvisionalNote": "Tikai priekšskatījums: vēl netiek ieskaitīts galīgajā klasifikācijā"
 }

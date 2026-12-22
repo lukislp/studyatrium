@@ -15,5 +15,6 @@
   "TemporaryErrorHeading": "Тимчасово недоступно",
   "TemporaryErrorMessage": "Під час завантаження цієї сторінки щось пішло не так. Будь ласка, спробуйте ще раз за мить.",
   "GeneratedAtFormat": "Востаннє оновлено: {0}",
-  "PoweredByLabel": "Поширено через StudyAtrium"
+  "PoweredByLabel": "Поширено через StudyAtrium",
+  "AvgGradeProvisionalNote": "Лише попередній перегляд: поки не враховується в підсумковій класифікації"
 }

@@ -29,5 +29,6 @@
   "NoCourses": "Għadhom ma ġewx irreġistrati sessjonijiet ta' studju mitmuma.",
   "FooterNote": "Iġġenerat awtomatikament minn StudyAtrium.",
   "ReportButton": "📄 Esporta r-rapport tal-istudju",
-  "AverageGradeGermanLabel": "Grad medju (bħala grad Ġermaniż)"
+  "AverageGradeGermanLabel": "Grad medju (bħala grad Ġermaniż)",
+  "AvgGradeProvisionalNote": "Previżjoni biss: għadu ma jgħoddx għall-klassifikazzjoni finali tiegħek"
 }

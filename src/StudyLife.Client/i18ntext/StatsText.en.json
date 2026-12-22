@@ -109,5 +109,6 @@
   "GoalWeekMet": "goal met",
   "GoalWeekMissed": "goal missed",
   "GradeChartsProvisionalNote": "Courses with an unfinished result are not shown: {0}",
+  "AvgGradeProvisionalNote": "Preview only: does not count towards your final classification yet",
   "AvgGradeGermanFormat": "German grade: {0}"
 }

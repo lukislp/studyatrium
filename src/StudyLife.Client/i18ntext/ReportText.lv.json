@@ -29,5 +29,6 @@
   "NoCourses": "Vēl nav reģistrēta neviena pabeigta mācību sesija.",
   "FooterNote": "Automātiski izveidojis StudyAtrium.",
   "ReportButton": "📄 Eksportēt studiju atskaiti",
-  "AverageGradeGermanLabel": "Vidējā atzīme (kā Vācijas atzīme)"
+  "AverageGradeGermanLabel": "Vidējā atzīme (kā Vācijas atzīme)",
+  "AvgGradeProvisionalNote": "Tikai priekšskatījums: vēl netiek ieskaitīts galīgajā klasifikācijā"
 }

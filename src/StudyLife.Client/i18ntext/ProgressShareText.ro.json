@@ -15,5 +15,6 @@
   "TemporaryErrorHeading": "Temporar indisponibil",
   "TemporaryErrorMessage": "Ceva nu a funcționat la încărcarea acestei pagini. Te rugăm să încerci din nou peste puțin timp.",
   "GeneratedAtFormat": "Ultima actualizare: {0}",
-  "PoweredByLabel": "Partajat prin StudyAtrium"
+  "PoweredByLabel": "Partajat prin StudyAtrium",
+  "AvgGradeProvisionalNote": "Doar o previzualizare: nu se numără încă în clasificarea finală"
 }

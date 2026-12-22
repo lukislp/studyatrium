@@ -15,5 +15,6 @@
   "TemporaryErrorHeading": "Tijdelijk niet beschikbaar",
   "TemporaryErrorMessage": "Er is iets misgegaan bij het laden van deze pagina. Probeer het straks opnieuw.",
   "GeneratedAtFormat": "Laatst bijgewerkt: {0}",
-  "PoweredByLabel": "Gedeeld via StudyAtrium"
+  "PoweredByLabel": "Gedeeld via StudyAtrium",
+  "AvgGradeProvisionalNote": "Alleen een voorbeeld: telt nog niet mee voor je eindklassering"
 }

@@ -15,5 +15,6 @@
   "TemporaryErrorHeading": "Temporaneamente non disponibile",
   "TemporaryErrorMessage": "Si è verificato un errore durante il caricamento di questa pagina. Riprova tra un momento.",
   "GeneratedAtFormat": "Ultimo aggiornamento: {0}",
-  "PoweredByLabel": "Condiviso tramite StudyAtrium"
+  "PoweredByLabel": "Condiviso tramite StudyAtrium",
+  "AvgGradeProvisionalNote": "Solo un'anteprima: non conta ancora per la tua classificazione finale"
 }
