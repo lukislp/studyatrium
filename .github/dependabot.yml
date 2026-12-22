@@ -117,9 +117,10 @@ updates:
     open-pull-requests-limit: 5
     ignore:
       # A Postgres major version cannot read an existing data directory without a dump and
-      # restore (and 18+ images also move PGDATA), so a bump would leave self-hosted clusters
-      # unable to start. Majors are raised by hand together with an upgrade path; postgres stays
-      # on the same major as the k8s setup and CI.
+      # restore (and 18+ images keep PGDATA under a per-major directory), so a bump would leave
+      # self-hosted clusters unable to start. Majors are raised by hand together with an upgrade
+      # path in deploy/install.sh (as done for 16 -> 19); postgres stays on the same major as the
+      # k8s setup and CI.
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
   # The push relay client library, a git submodule in external/push-relay pinned to a commit while

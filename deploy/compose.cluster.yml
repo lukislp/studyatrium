@@ -112,7 +112,7 @@ services:
     networks:
       - bootstrap
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     # Started as the image's own postgres user (uid 70) so no capabilities are needed at all.
     user: "70:70"
@@ -121,8 +121,11 @@ services:
       POSTGRES_USER: studyatrium
       POSTGRES_PASSWORD: ${STUDYATRIUM_POSTGRES_PASSWORD:?set STUDYATRIUM_POSTGRES_PASSWORD in deploy/.env}
     command: ["postgres", "-c", "max_connections=200"]
+    # PostgreSQL 18 and later images keep the data in /var/lib/postgresql/<major>/docker (PGDATA's
+    # default) and no longer have /var/lib/postgresql/data, so the volume is mounted one level up:
+    # a volume mounted at .../data would be created root-owned and initdb (uid 70) could not use it.
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres19-data:/var/lib/postgresql
     read_only: true
     tmpfs:
       - /tmp
@@ -329,7 +332,7 @@ services:
   # STUDYATRIUM_BACKUP_HOUR (UTC) on. The container is "unhealthy" in `docker compose ps` when
   # the newest dump is older than 26 hours. Restore: deploy/README.md.
   backup:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     # Root without capabilities (DAC_OVERRIDE only, to write into whatever directory you mount),
     # so the dumps belong to root on the host and are not readable by other users (umask 077).
@@ -391,6 +394,12 @@ services:
         max-file: "3"
 
 volumes:
+  postgres19-data:
+  # The PostgreSQL 16 data of installations made before this layout. Nothing mounts it any more;
+  # `install.sh --update` copies it into postgres19-data and keeps it, so that it can be read for a
+  # rollback until you delete it (docker volume rm studyatrium_postgres-data). Declared for
+  # documentation; `install.sh --uninstall --purge` removes it too. See deploy/README.md,
+  # "Upgrading from PostgreSQL 16".
   postgres-data:
   redis-data:
   dataprotection:

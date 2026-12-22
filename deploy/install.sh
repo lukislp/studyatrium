@@ -31,6 +31,16 @@ readonly DEFAULT_DIR="/opt/studyatrium"
 readonly MARKER=".studyatrium-install"
 readonly WAIT_SECONDS=300
 
+# PostgreSQL of the cluster variant. COMPOSE_PROJECT is the `name:` of compose.cluster.yml (volumes
+# are called <project>_<volume>); deploy/tests checks all of this against the compose file.
+readonly COMPOSE_PROJECT="studyatrium"
+readonly PG_TARGET_MAJOR=19
+readonly PG_VOLUME="postgres19-data"
+readonly PG_LEGACY_VOLUME="postgres-data"
+readonly PG_HELPER_IMAGE="alpine:3.25"
+readonly PG_OLD_CONTAINER="studyatrium-pg-migrate-old"
+readonly PG_DUMP_NAME="pre-postgres19-upgrade.dump"
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 readonly SCRIPT_DIR
 
@@ -59,6 +69,8 @@ Raspberry Pi OS, Rocky Linux, AlmaLinux, RHEL or CentOS Stream (amd64 or arm64);
 Mode (default: install):
   --update              Move an existing installation to another release (--version, or the
                         release this script belongs to) and restart it. Keeps .env and all data.
+                        A cluster that still runs PostgreSQL 16 is moved to PostgreSQL 19 first
+                        (asks once; the old database volume is kept).
   --uninstall           Stop and remove the containers. Volumes (the data) are kept.
     --purge             With --uninstall: also delete the data volumes. Asks you to type DELETE
                         (with --yes: the two flags --purge --yes are the confirmation).
@@ -540,9 +552,14 @@ port_in_use() { # port
 # ---------------------------------------------------------------------------------------------
 # Compose
 
-dc() { # arguments after the compose files
-  docker compose --project-directory "${DIR}" --env-file "${DIR}/.env" -f "${DIR}/compose.${VARIANT}.yml" ${PROFILE_ARGS[@]+"${PROFILE_ARGS[@]}"} "$@"
+# dc_with COMPOSE_FILE ARGS...: docker compose for this installation with the given compose file.
+dc_with() {
+  local file=$1
+  shift
+  docker compose --project-directory "${DIR}" --env-file "${DIR}/.env" -f "${file}" ${PROFILE_ARGS[@]+"${PROFILE_ARGS[@]}"} "$@"
 }
+
+dc() { dc_with "${DIR}/compose.${VARIANT}.yml" "$@"; } # ARGS...: the installed compose file
 
 load_install() { # reads the marker of an existing installation
   [ -f "${DIR}/${MARKER}" ] && [ -f "${DIR}/.env" ] || die "No StudyAtrium installation found in ${DIR}."
@@ -936,12 +953,284 @@ do_install() {
     printf 'variant=%s\n' "${VARIANT}"
     printf 'caddy=%s\n' "${CADDY}"
     printf 'access=%s\n' "${ACCESS}"
+    if [ "${VARIANT}" = "cluster" ]; then printf 'postgres=%s\n' "${PG_TARGET_MAJOR}"; fi
   } > "${DIR}/${MARKER}"
   info "Configuration written to ${DIR}/.env (mode 0600)."
 
   start_stack
   wait_healthy || die "The stack started but is not answering. See the logs above."
   print_next_steps
+}
+
+# ---------------------------------------------------------------------------------------------
+# PostgreSQL 16 -> 19 (cluster variant)
+#
+# PostgreSQL 19 cannot read a 16 data directory, and the 19 image keeps its data in another place
+# (volume mounted at /var/lib/postgresql, data in 19/docker), so the cluster uses a NEW volume
+# (postgres19-data) and --update moves the data over: a temporary postgres:16 on the old volume,
+# pg_dump of the application database, restore into the new 19 server, comparison, start. The old
+# volume (postgres-data) is kept; the only thing that writes to it is the temporary server's own
+# start-up. The database and its only role are created by the image from .env (POSTGRES_DB,
+# POSTGRES_USER, POSTGRES_PASSWORD), so no globals have to be carried over: pg_dump of that one
+# database is complete, and the role and password stay exactly as .env says (pg_dumpall would try
+# to create that role a second time and would copy a password hash that .env no longer matches).
+# The state is in the marker file: postgres=19 means "on the new volume, done".
+
+# pg_volume_name VOLUME: the name Docker gives a volume of the compose project.
+pg_volume_name() { printf '%s_%s' "${COMPOSE_PROJECT}" "$1"; }
+
+# pg_major_from_version TEXT: the major version in the text of a PG_VERSION file ("16"), or fails.
+pg_major_from_version() {
+  local v
+  v="$(printf '%s' "$1" | tr -d '[:space:]')"
+  [[ "${v}" =~ ^[0-9]+$ ]] || return 1
+  printf '%s' "${v}"
+}
+
+# pg_migration_action MARKED_MAJOR LEGACY_MAJOR: what --update does about the database:
+# "none" (already on the new volume, or no old data), "migrate", or "unsupported" (an old volume
+# that holds a version this script does not read).
+pg_migration_action() {
+  local marked=$1 legacy=$2
+  if [ "${marked}" = "${PG_TARGET_MAJOR}" ] || [ -z "${legacy}" ]; then printf 'none'; return 0; fi
+  if [ "${legacy}" -lt "${PG_TARGET_MAJOR}" ]; then printf 'migrate'; else printf 'unsupported'; fi
+}
+
+# Free space the migration needs, in KiB, for a database of DATA_KIB (the size of the old volume,
+# which also counts WAL and bloat, so it is a generous bound): the new volume with 512 MiB of
+# headroom for the new server, and the dump with 64 MiB.
+pg_volume_space_kib() { printf '%s' "$(($1 + 512 * 1024))"; }
+pg_dump_space_kib() { printf '%s' "$(($1 + 64 * 1024))"; }
+
+docker_volume_exists() { docker volume inspect "$1" >/dev/null 2>&1; }
+
+# legacy_pg_major: major version of the data in the old volume (from its PG_VERSION file), empty
+# when there is no old volume or it holds no cluster.
+legacy_pg_major() {
+  local volume content
+  volume="$(pg_volume_name "${PG_LEGACY_VOLUME}")"
+  docker_volume_exists "${volume}" || return 0
+  content="$(docker run --rm -v "${volume}:/pgdata:ro" "${PG_HELPER_IMAGE}" cat /pgdata/PG_VERSION 2>/dev/null)" || return 0
+  pg_major_from_version "${content}" || true
+}
+
+volume_size_kib() { # VOLUME
+  docker run --rm -v "$1:/pgdata:ro" "${PG_HELPER_IMAGE}" sh -c 'du -sk /pgdata | cut -f1'
+}
+
+free_kib() { df -Pk "$1" | awk 'NR==2 {print $4}'; }
+
+same_filesystem() { [ "$(stat -c %d "$1")" = "$(stat -c %d "$2")" ]; }
+
+# require_space PATH NEED_KIB WHAT: stops while nothing has been changed yet.
+require_space() {
+  local free
+  free="$(free_kib "$1")"
+  [ "${free}" -ge "$2" ] || die "Not enough free disk space for ${3}: $(($2 / 1024)) MiB needed, $((free / 1024)) MiB free on the disk of $1. Free some space and run the update again; nothing was changed."
+}
+
+# pg_check_disk_space DATA_KIB DUMP_DIR: the new volume lives under Docker's data directory, the dump
+# in the backup directory; when they share a disk the needs add up.
+pg_check_disk_space() {
+  local data=$1 dump_dir=$2 root vol dump
+  vol="$(pg_volume_space_kib "${data}")"
+  dump="$(pg_dump_space_kib "${data}")"
+  root="$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)"
+  if [ -z "${root}" ] || [ ! -d "${root}" ]; then
+    warn "Could not find Docker's data directory; the free disk space is not checked. The migration needs about $(((vol + dump) / 1024)) MiB."
+    return 0
+  fi
+  if same_filesystem "${root}" "${dump_dir}"; then
+    require_space "${root}" "$((vol + dump))" "the new database volume and the dump"
+  else
+    require_space "${root}" "${vol}" "the new database volume"
+    require_space "${dump_dir}" "${dump}" "the dump"
+  fi
+}
+
+# The same facts from the old and the new server: the exact number of rows of every table of the
+# application database, plus the number of indexes and of constraints (primary key, foreign key,
+# unique, check, exclusion; not the NOT NULL entries that PostgreSQL 18 started to keep in
+# pg_constraint). Compared line by line.
+readonly PG_FINGERPRINT_SQL="
+SELECT 'rows ' || n.nspname || '.' || c.relname || '=' ||
+       (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_toast%'
+UNION ALL SELECT 'indexes=' || count(*) FROM pg_indexes WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+UNION ALL SELECT 'constraints=' || count(*) FROM pg_constraint k JOIN pg_namespace n ON n.oid = k.connamespace WHERE k.contype <> 'n' AND n.nspname NOT IN ('pg_catalog', 'information_schema')"
+
+# psql_old / psql_new ARGS: psql in the temporary old server / in the new compose server, as the
+# application role over the container's local socket (no password on any command line).
+psql_old() { docker exec "${PG_OLD_CONTAINER}" psql -U studyatrium -d studyatrium -X -At -v ON_ERROR_STOP=1 "$@"; }
+psql_new() { dc_with "${PG_NEW_COMPOSE}" exec -T postgres psql -U studyatrium -d studyatrium -X -At -v ON_ERROR_STOP=1 "$@"; }
+
+# pg_fingerprint PSQL_FUNCTION: the sorted fingerprint lines.
+pg_fingerprint() { "$1" -c "${PG_FINGERPRINT_SQL}" | LC_ALL=C sort; }
+
+pg_print_rollback() {
+  local old_volume new_volume
+  old_volume="$(pg_volume_name "${PG_LEGACY_VOLUME}")"
+  new_volume="$(pg_volume_name "${PG_VOLUME}")"
+  cat >&2 <<EOF
+
+The old database is still in the Docker volume ${old_volume} (PostgreSQL ${PG_OLD_MAJOR}), exactly as it
+was when this update began, and ${DIR} still holds the files of the previous release.
+To go back to PostgreSQL ${PG_OLD_MAJOR} after a migration that had succeeded:
+  1. Unpack the release bundle you updated FROM (it ships PostgreSQL ${PG_OLD_MAJOR}) and run from that
+     folder:  sudo ./install.sh --update --dir ${DIR} --version <that release>
+  2. So that a later update migrates again, delete the new volume and the marker line:
+       sudo docker volume rm ${new_volume}
+       sudo sed -i '/^postgres=/d' ${DIR}/${MARKER}
+Changes made after the migration succeeded exist only in the new volume.
+EOF
+}
+
+# pg_restart_old_stack: best effort after a failed migration, with the files of the OLD release
+# that are still in ${DIR}. Removes what the migration created (the new volume holds no user data
+# at that point) and never touches the old volume.
+pg_restart_old_stack() {
+  docker rm -f "${PG_OLD_CONTAINER}" >/dev/null 2>&1 || true
+  dc rm -sf postgres >/dev/null 2>&1 || true
+  if docker_volume_exists "$(pg_volume_name "${PG_VOLUME}")"; then
+    docker volume rm "$(pg_volume_name "${PG_VOLUME}")" >/dev/null 2>&1 || true
+  fi
+  set_var "${DIR}/${MARKER}" postgres ""
+  info "Starting the previous release again on the old database ..."
+  dc up -d --scale web=1 >/dev/null 2>&1 || warn "The previous release could not be restarted automatically: sudo docker compose --project-directory ${DIR} -f ${DIR}/compose.cluster.yml up -d"
+}
+
+# pg_migrate_fail MESSAGE: undoes what the migration started and stops with an error.
+pg_migrate_fail() {
+  trap - INT TERM
+  warn "$1"
+  pg_restart_old_stack
+  warn "The migration was stopped; the old database volume was not changed."
+  pg_print_rollback
+  exit 1
+}
+
+# pg_wait_ready COMMAND...: waits until the server answers pg_isready.
+pg_wait_ready() {
+  local i
+  for ((i = 0; i < WAIT_SECONDS / 2; i++)); do
+    "$@" pg_isready -U studyatrium -d studyatrium >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+
+# pg_start_old MAJOR: the old server on the old volume, in a throwaway container without network,
+# with the hardening of the compose service (user 70, read-only, no capabilities).
+pg_start_old() {
+  docker rm -f "${PG_OLD_CONTAINER}" >/dev/null 2>&1 || true
+  docker run -d --name "${PG_OLD_CONTAINER}" --network none --user 70:70 --read-only \
+    --tmpfs /tmp --tmpfs /var/run/postgresql --cap-drop ALL --security-opt no-new-privileges:true \
+    -v "$(pg_volume_name "${PG_LEGACY_VOLUME}"):/var/lib/postgresql/data" \
+    "postgres:$1-alpine" postgres -c max_connections=200 >/dev/null || return 1
+  pg_wait_ready docker exec "${PG_OLD_CONTAINER}"
+}
+
+# pg_dump_old DUMP_FILE: custom-format dump, readable by root only, moved into place when complete.
+pg_dump_old() {
+  local dump=$1
+  (
+    umask 077
+    docker exec "${PG_OLD_CONTAINER}" pg_dump -U studyatrium -d studyatrium --format=custom > "${dump}.partial"
+  ) || { rm -f "${dump}.partial"; return 1; }
+  mv -f "${dump}.partial" "${dump}"
+}
+
+# pg_prepare_new_volume: the new volume must not exist. One that does is only deleted when the
+# marker says an earlier migration of this script was interrupted; otherwise both volumes hold a
+# database and the script will not choose between them.
+pg_prepare_new_volume() {
+  local volume
+  volume="$(pg_volume_name "${PG_VOLUME}")"
+  docker_volume_exists "${volume}" || return 0
+  if [ "$(get_var "${DIR}/${MARKER}" postgres)" = "migrating" ]; then
+    info "Removing the unfinished volume of an interrupted migration."
+    dc rm -sf postgres >/dev/null 2>&1 || true
+    docker volume rm "${volume}" >/dev/null
+  else
+    die "The volume ${volume} exists although ${DIR}/${MARKER} does not say this installation was migrated, and the old volume holds data too. Both volumes hold a database; this script will not choose between them. Look at both, remove the one you do not want (sudo docker volume rm ...), and run the update again. Nothing was changed."
+  fi
+}
+
+# migrate_postgres LEGACY_MAJOR: the whole move. Nothing is changed before "Stopping StudyAtrium".
+migrate_postgres() {
+  local old_major=$1 old_volume new_volume dump_dir dump size_kib before after
+  PG_OLD_MAJOR="${old_major}"
+  PG_NEW_COMPOSE="${SCRIPT_DIR}/compose.cluster.yml"
+  old_volume="$(pg_volume_name "${PG_LEGACY_VOLUME}")"
+  new_volume="$(pg_volume_name "${PG_VOLUME}")"
+  dump_dir="$(get_var "${DIR}/.env" STUDYATRIUM_BACKUP_DIR)"
+  dump_dir="${dump_dir:-${DIR}/backups}"
+  dump="${dump_dir}/${PG_DUMP_NAME}"
+
+  step "Database: PostgreSQL ${old_major} -> ${PG_TARGET_MAJOR}"
+  info "This release runs PostgreSQL ${PG_TARGET_MAJOR}, which cannot read the data directory of PostgreSQL ${old_major}."
+  info "The update therefore copies the database over:"
+  info "  1. StudyAtrium is stopped (it is unavailable until the update is finished),"
+  info "  2. the database is dumped from a temporary PostgreSQL ${old_major} that runs on the old volume ${old_volume},"
+  info "  3. the dump is restored into PostgreSQL ${PG_TARGET_MAJOR} on a new volume ${new_volume}, and the row counts of every table are compared,"
+  info "  4. the new release is started."
+  info "The old volume and the dump (${dump}) are kept. If anything fails,"
+  info "the previous release is started again on the old data. Removing the old volume later is up to you."
+  info "Copy the newest nightly dump in ${dump_dir} off this machine first if you have not."
+  confirm "Migrate the database now?" y || die "Cancelled. Nothing was changed; the installation keeps running as it was."
+
+  mkdir -p "${dump_dir}"
+  size_kib="$(volume_size_kib "${old_volume}")"
+  pg_check_disk_space "${size_kib}" "${dump_dir}"
+  pg_prepare_new_volume
+
+  trap 'pg_migrate_fail "Interrupted."' INT TERM
+  set_var "${DIR}/${MARKER}" postgres migrating
+
+  step "Stopping StudyAtrium"
+  dc stop || pg_migrate_fail "Could not stop the stack."
+
+  step "Reading the old database (temporary PostgreSQL ${old_major})"
+  pg_start_old "${old_major}" || pg_migrate_fail "The temporary PostgreSQL ${old_major} did not start on ${old_volume}. Its log: docker logs ${PG_OLD_CONTAINER}"
+  before="$(pg_fingerprint psql_old)" || pg_migrate_fail "Could not read the old database."
+  [ -n "${before}" ] || pg_migrate_fail "The old database holds no tables; refusing to migrate nothing."
+  info "$(printf '%s\n' "${before}" | grep -c '^rows ') tables."
+  pg_dump_old "${dump}" || pg_migrate_fail "pg_dump failed."
+  ok "Dump written to ${dump} (mode 0600)."
+  docker rm -f "${PG_OLD_CONTAINER}" >/dev/null 2>&1 || true
+
+  step "Creating the new database (PostgreSQL ${PG_TARGET_MAJOR})"
+  dc_with "${PG_NEW_COMPOSE}" pull --quiet postgres || pg_migrate_fail "Could not pull the PostgreSQL ${PG_TARGET_MAJOR} image."
+  dc_with "${PG_NEW_COMPOSE}" up -d --wait --wait-timeout "${WAIT_SECONDS}" postgres || pg_migrate_fail "The new PostgreSQL ${PG_TARGET_MAJOR} did not become healthy."
+  dc_with "${PG_NEW_COMPOSE}" exec -T postgres pg_restore -U studyatrium -d studyatrium --clean --if-exists --no-owner --exit-on-error < "${dump}" \
+    || pg_migrate_fail "pg_restore failed."
+  psql_new -c 'ANALYZE' >/dev/null || warn "ANALYZE failed; PostgreSQL will gather statistics on its own."
+
+  step "Checking the copy"
+  after="$(pg_fingerprint psql_new)" || pg_migrate_fail "Could not read the new database."
+  [ "${before}" = "${after}" ] || pg_migrate_fail "The new database differs from the old one: $(diff -u <(printf '%s\n' "${before}") <(printf '%s\n' "${after}") | grep '^[-+][^-+]' | head -n 5 | tr '\n' ';')"
+  ok "Every table has the same number of rows; indexes and constraints match."
+
+  trap - INT TERM
+  set_var "${DIR}/${MARKER}" postgres "${PG_TARGET_MAJOR}"
+  ok "Database moved to PostgreSQL ${PG_TARGET_MAJOR}."
+  info "The old volume ${old_volume} is kept. Once you are sure all is well, free its disk space with:"
+  info "  sudo docker volume rm ${old_volume}"
+}
+
+# migrate_postgres_if_needed: cluster variant only. Runs BEFORE the new compose file is installed
+# and the version is changed, so that a stopped migration leaves the previous release as it was.
+migrate_postgres_if_needed() {
+  [ "${VARIANT}" = "cluster" ] || return 0
+  local marked legacy
+  marked="$(get_var "${DIR}/${MARKER}" postgres)"
+  legacy="$(legacy_pg_major)"
+  case "$(pg_migration_action "${marked}" "${legacy}")" in
+    migrate) migrate_postgres "${legacy}" ;;
+    unsupported) die "The old database volume holds PostgreSQL ${legacy} data, which this script cannot migrate. Nothing was changed." ;;
+    *) [ "${marked}" = "${PG_TARGET_MAJOR}" ] || set_var "${DIR}/${MARKER}" postgres "${PG_TARGET_MAJOR}" ;;
+  esac
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -959,6 +1248,7 @@ do_update() {
   info "The server migrates the database when it starts; going back to an older release means"
   info "restoring a backup from before the update (deploy/README.md, \"Updates\")."
   confirm "Continue?" y || die "Cancelled."
+  migrate_postgres_if_needed
   copy_files "${VARIANT}" "${DIR}"
   set_var "${DIR}/.env" STUDYATRIUM_VERSION "${VERSION}"
   start_stack
@@ -978,6 +1268,11 @@ do_uninstall() {
     fi
     step "Removing the containers and the data volumes"
     dc down --volumes --remove-orphans
+    # `down --volumes` only removes volumes a container of the current file uses: the PostgreSQL 16
+    # volume that --update keeps after the migration is not one of them.
+    if [ "${VARIANT}" = "cluster" ] && docker_volume_exists "$(pg_volume_name "${PG_LEGACY_VOLUME}")"; then
+      docker volume rm "$(pg_volume_name "${PG_LEGACY_VOLUME}")" >/dev/null
+    fi
     info "Configuration (${DIR}/.env) and backup dumps were left on disk; delete ${DIR} yourself if you do not need them."
   else
     step "Stopping and removing the containers (the data volumes are kept)"
