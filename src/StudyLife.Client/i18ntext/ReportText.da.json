@@ -29,5 +29,6 @@
   "NoCourses": "Ingen afsluttede studiesessioner registreret endnu.",
   "FooterNote": "Genereret automatisk af StudyAtrium.",
   "ReportButton": "📄 Eksportér studierapport",
-  "AverageGradeGermanLabel": "Gennemsnitskarakter (som tysk karakter)"
+  "AverageGradeGermanLabel": "Gennemsnitskarakter (som tysk karakter)",
+  "AvgGradeProvisionalNote": "Kun et overslag: tæller endnu ikke med i din endelige klassifikation"
 }

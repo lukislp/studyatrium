@@ -109,5 +109,6 @@
   "GoalWeekMet": "目标已达成",
   "GoalWeekMissed": "目标未达成",
   "GradeChartsProvisionalNote": "结果尚未完成的课程不会显示：{0}",
+  "AvgGradeProvisionalNote": "仅为预览：尚未计入最终学位等级",
   "AvgGradeGermanFormat": "德国成绩：{0}"
 }

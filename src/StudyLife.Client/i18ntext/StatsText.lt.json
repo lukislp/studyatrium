@@ -109,5 +109,6 @@
   "GoalWeekMet": "tikslas pasiektas",
   "GoalWeekMissed": "tikslas nepasiektas",
   "GradeChartsProvisionalNote": "Kursai su nebaigtu rezultatu nerodomi: {0}",
+  "AvgGradeProvisionalNote": "Tik peržiūra: dar neįskaičiuojama į galutinę klasifikaciją",
   "AvgGradeGermanFormat": "Vokietijos pažymys: {0}"
 }

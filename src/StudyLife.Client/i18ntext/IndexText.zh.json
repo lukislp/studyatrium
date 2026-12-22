@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "即将到期或已逾期",
   "GoalUrgencySoon": "即将到期",
   "TodaySessionDone": "已完成",
-  "TodaySessionActive": "进行中"
+  "TodaySessionActive": "进行中",
+  "AvgGradeProvisionalNote": "仅为预览：尚未计入最终学位等级"
 }

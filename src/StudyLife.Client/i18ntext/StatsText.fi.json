@@ -109,5 +109,6 @@
   "GoalWeekMet": "tavoite saavutettu",
   "GoalWeekMissed": "tavoite ohitettu",
   "GradeChartsProvisionalNote": "Keskeneräisen tuloksen kursseja ei näytetä: {0}",
+  "AvgGradeProvisionalNote": "Vain esikatselu: ei vielä lasketa lopulliseen luokitukseen",
   "AvgGradeGermanFormat": "Saksalainen arvosana: {0}"
 }

@@ -109,5 +109,6 @@
   "GoalWeekMet": "objetivo cumplido",
   "GoalWeekMissed": "objetivo no cumplido",
   "GradeChartsProvisionalNote": "No se muestran los cursos con un resultado sin terminar: {0}",
+  "AvgGradeProvisionalNote": "Solo una vista previa: aún no cuenta para tu clasificación final",
   "AvgGradeGermanFormat": "Nota alemana: {0}"
 }

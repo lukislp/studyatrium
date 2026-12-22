@@ -144,6 +144,54 @@ public class NativeScaleGradeChartsTests : IDisposable
     }
 
     [Fact]
+    public void A_preview_average_shows_its_note_on_the_stats_tile_and_a_real_one_does_not()
+    {
+        using var ctx = new BunitContext();
+
+        var preview = ctx.Render<StatsSummaryCard>(p => p
+            .Add(c => c.AverageGradeLabel, "2,30").Add(c => c.AvgGradeLabel, "Avg. grade")
+            .Add(c => c.AverageGradeIsProvisional, true).Add(c => c.ProvisionalNote, "Preview only"));
+        var real = ctx.Render<StatsSummaryCard>(p => p
+            .Add(c => c.AverageGradeLabel, "2,30").Add(c => c.AvgGradeLabel, "Avg. grade")
+            .Add(c => c.ProvisionalNote, "Preview only"));
+
+        Assert.Contains("Preview only", preview.Markup);
+        Assert.DoesNotContain("Preview only", real.Markup);
+    }
+
+    [Fact]
+    public void A_preview_average_shows_its_note_on_the_dashboard_card_and_a_real_one_does_not()
+    {
+        using var ctx = new BunitContext();
+
+        var preview = ctx.Render<StudyLife.Client.Components.Dashboard.DashboardProgressCard>(p => p
+            .Add(c => c.AverageGradeLabel, "63").Add(c => c.AverageGradeIsProvisional, true).Add(c => c.ProvisionalNote, "Preview only"));
+        var real = ctx.Render<StudyLife.Client.Components.Dashboard.DashboardProgressCard>(p => p
+            .Add(c => c.AverageGradeLabel, "63").Add(c => c.ProvisionalNote, "Preview only"));
+
+        Assert.Contains("Preview only", preview.Markup);
+        Assert.DoesNotContain("Preview only", real.Markup);
+    }
+
+    [Fact]
+    public void A_preview_programme_average_shows_its_note_in_the_programme_comparison()
+    {
+        using var ctx = new BunitContext();
+        StatsProgramComparisonCard.ProgramRow Row(bool preview) =>
+            new("UK", true, false, 1.0, 1, 10, 120, "2,30", 100, preview);
+
+        var cut = ctx.Render<StatsProgramComparisonCard>(p => p
+            .Add(c => c.GradeFormat, "Grade: {0}").Add(c => c.ProvisionalNote, "Preview only")
+            .Add(c => c.Rows, [Row(true)]));
+        var real = ctx.Render<StatsProgramComparisonCard>(p => p
+            .Add(c => c.GradeFormat, "Grade: {0}").Add(c => c.ProvisionalNote, "Preview only")
+            .Add(c => c.Rows, [Row(false)]));
+
+        Assert.Contains("Preview only", cut.Markup);
+        Assert.DoesNotContain("Preview only", real.Markup);
+    }
+
+    [Fact]
     public void The_average_tile_for_the_german_scale_is_unchanged()
     {
         using var ctx = new BunitContext();

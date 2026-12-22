@@ -109,5 +109,6 @@
   "GoalWeekMet": "cilj postignut",
   "GoalWeekMissed": "cilj nije postignut",
   "GradeChartsProvisionalNote": "Kolegiji s nedovršenim rezultatom nisu prikazani: {0}",
+  "AvgGradeProvisionalNote": "Samo pregled: još se ne računa u konačnu klasifikaciju",
   "AvgGradeGermanFormat": "Njemačka ocjena: {0}"
 }

@@ -29,5 +29,6 @@
   "NoCourses": "Još nema zabilježenih završenih sesija učenja.",
   "FooterNote": "Automatski generirano putem StudyAtriuma.",
   "ReportButton": "📄 Izvezi izvještaj o studiju",
-  "AverageGradeGermanLabel": "Prosječna ocjena (kao njemačka ocjena)"
+  "AverageGradeGermanLabel": "Prosječna ocjena (kao njemačka ocjena)",
+  "AvgGradeProvisionalNote": "Samo pregled: još se ne računa u konačnu klasifikaciju"
 }

@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "tähtaeg väga varsti või ületatud",
   "GoalUrgencySoon": "tähtaeg varsti",
   "TodaySessionDone": "tehtud",
-  "TodaySessionActive": "pooleli"
+  "TodaySessionActive": "pooleli",
+  "AvgGradeProvisionalNote": "Ainult eelvaade: ei lähe veel arvesse lõplikus klassifikatsioonis"
 }

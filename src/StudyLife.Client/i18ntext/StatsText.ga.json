@@ -109,5 +109,6 @@
   "GoalWeekMet": "sprioc bainte amach",
   "GoalWeekMissed": "sprioc ar iarraidh",
   "GradeChartsProvisionalNote": "Níl cúrsaí a bhfuil toradh neamhchríochnaithe acu le feiceáil: {0}",
+  "AvgGradeProvisionalNote": "Réamhamharc amháin: ní chuirtear san áireamh i do chrú deiridh go fóill",
   "AvgGradeGermanFormat": "Grád Gearmánach: {0}"
 }

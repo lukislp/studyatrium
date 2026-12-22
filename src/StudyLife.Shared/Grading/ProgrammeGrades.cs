@@ -26,6 +26,12 @@ public sealed record ProgrammeGrades(
     /// </summary>
     public decimal? GermanAverage => Scheme.Scale.Kind == GradeScaleKind.GermanGrade ? Result.Grade : Result.GermanGrade;
 
+    /// <summary>
+    /// True when <see cref="NativeAverage"/> is only a preview: every graded course is in a period of
+    /// weight 0, so nothing counts towards the final result yet and no band is given.
+    /// </summary>
+    public bool IsAverageProvisional => Result.IsProvisional;
+
     /// <summary>Number of courses that count in the average.</summary>
     public int CountedCourses => Result.Courses.Count(e => e.Exclusion == AverageExclusion.None);
 

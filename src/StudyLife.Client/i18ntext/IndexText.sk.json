@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "termín veľmi skoro alebo po termíne",
   "GoalUrgencySoon": "termín čoskoro",
   "TodaySessionDone": "hotovo",
-  "TodaySessionActive": "prebieha"
+  "TodaySessionActive": "prebieha",
+  "AvgGradeProvisionalNote": "Iba náhľad: zatiaľ sa nezapočítava do konečnej klasifikácie"
 }

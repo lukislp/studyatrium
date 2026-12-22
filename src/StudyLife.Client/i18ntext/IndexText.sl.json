@@ -159,5 +159,6 @@
   "GoalUrgencyUrgent": "rok zelo kmalu ali zamujen",
   "GoalUrgencySoon": "rok kmalu",
   "TodaySessionDone": "opravljeno",
-  "TodaySessionActive": "v teku"
+  "TodaySessionActive": "v teku",
+  "AvgGradeProvisionalNote": "Samo predogled: se še ne všteva v končno klasifikacijo"
 }

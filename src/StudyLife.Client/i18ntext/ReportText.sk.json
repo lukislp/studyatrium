@@ -29,5 +29,6 @@
   "NoCourses": "Zatiaľ nie sú zaznamenané žiadne dokončené študijné sedenia.",
   "FooterNote": "Automaticky vytvorené aplikáciou StudyAtrium.",
   "ReportButton": "📄 Exportovať študijnú správu",
-  "AverageGradeGermanLabel": "Priemerná známka (ako nemecká známka)"
+  "AverageGradeGermanLabel": "Priemerná známka (ako nemecká známka)",
+  "AvgGradeProvisionalNote": "Iba náhľad: zatiaľ sa nezapočítava do konečnej klasifikácie"
 }

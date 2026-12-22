@@ -29,5 +29,6 @@
   "NoCourses": "Inga avklarade studiepass registrerade än.",
   "FooterNote": "Genererad automatiskt av StudyAtrium.",
   "ReportButton": "📄 Exportera studierapport",
-  "AverageGradeGermanLabel": "Medelbetyg (som tyskt betyg)"
+  "AverageGradeGermanLabel": "Medelbetyg (som tyskt betyg)",
+  "AvgGradeProvisionalNote": "Bara en förhandsvisning: räknas ännu inte i din slutliga klassificering"
 }

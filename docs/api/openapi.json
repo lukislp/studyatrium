@@ -9103,6 +9103,7 @@
           "ectsTotal",
           "ectsPercent",
           "averageGradeLabel",
+          "averageGradeIsProvisional",
           "gradeScale",
           "courseGrades",
           "topicsCompleted",
@@ -9170,6 +9171,9 @@
               "string"
             ],
             "format": "double"
+          },
+          "averageGradeIsProvisional": {
+            "type": "boolean"
           },
           "gradeScale": {
             "$ref": "#/components/schemas/GradeScale"
@@ -11431,6 +11435,7 @@
           "weekQuota",
           "monthQuota",
           "ects",
+          "averageGradeIsProvisional",
           "gradeScale",
           "courseGrades",
           "forecast",
@@ -11481,6 +11486,9 @@
               "string"
             ],
             "format": "double"
+          },
+          "averageGradeIsProvisional": {
+            "type": "boolean"
           },
           "gradeScale": {
             "$ref": "#/components/schemas/GradeScale"
@@ -12187,6 +12195,7 @@
         "required": [
           "totalEcts",
           "earnedEcts",
+          "averageGradeIsProvisional",
           "gradeScale",
           "coursesCompletedCount",
           "coursesTotalCount",
@@ -12228,6 +12237,9 @@
               "string"
             ],
             "format": "double"
+          },
+          "averageGradeIsProvisional": {
+            "type": "boolean"
           },
           "gradeScale": {
             "$ref": "#/components/schemas/GradeScale"
@@ -12544,6 +12556,7 @@
           "courseRows",
           "totalSessions",
           "totalHoursLabel",
+          "averageGradeIsProvisional",
           "gradeScale",
           "ectsEarned",
           "ectsTotal",
@@ -12583,6 +12596,9 @@
               "string"
             ],
             "format": "double"
+          },
+          "averageGradeIsProvisional": {
+            "type": "boolean"
           },
           "gradeScale": {
             "$ref": "#/components/schemas/GradeScale"
@@ -13039,6 +13055,7 @@
           "totalSessions",
           "totalHoursLabel",
           "averageGradeLabel",
+          "averageGradeIsProvisional",
           "gradeScale",
           "ectsEarned",
           "ectsTotal",
@@ -13095,6 +13112,9 @@
               "string"
             ],
             "format": "double"
+          },
+          "averageGradeIsProvisional": {
+            "type": "boolean"
           },
           "gradeScale": {
             "$ref": "#/components/schemas/GradeScale"
@@ -14328,6 +14348,7 @@
           "sessionCount",
           "ectsEarned",
           "ectsTotal",
+          "gradeIsProvisional",
           "gradeScale",
           "barPercent"
         ],
@@ -14388,6 +14409,9 @@
               "string"
             ],
             "format": "double"
+          },
+          "gradeIsProvisional": {
+            "type": "boolean"
           },
           "gradeScale": {
             "$ref": "#/components/schemas/GradeScale"

@@ -109,5 +109,6 @@
   "GoalWeekMet": "għan miksub",
   "GoalWeekMissed": "għan mhux miksub",
   "GradeChartsProvisionalNote": "Il-korsijiet b'riżultat mhux komplut ma jintwerewx: {0}",
+  "AvgGradeProvisionalNote": "Previżjoni biss: għadu ma jgħoddx għall-klassifikazzjoni finali tiegħek",
   "AvgGradeGermanFormat": "Grad Ġermaniż: {0}"
 }

@@ -29,5 +29,6 @@
   "NoCourses": "Suoritettuja opiskelusessioita ei ole vielä tallennettu.",
   "FooterNote": "StudyAtriumin automaattisesti luoma.",
   "ReportButton": "📄 Vie opintoraportti",
-  "AverageGradeGermanLabel": "Keskiarvo (saksalaisena arvosanana)"
+  "AverageGradeGermanLabel": "Keskiarvo (saksalaisena arvosanana)",
+  "AvgGradeProvisionalNote": "Vain esikatselu: ei vielä lasketa lopulliseen luokitukseen"
 }
