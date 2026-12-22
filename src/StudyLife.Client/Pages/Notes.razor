@@ -249,6 +249,24 @@ else
                             </div>
                         </div>
                         <div style="display:flex;justify-content:flex-end;gap:0.5rem;align-items:center;margin-bottom:0.4rem">
+                            @if (_selectedNote?.Id > 0 && EnglishVoices.Applies(_uiLanguage))
+                            {
+                                @* English has two server voices (US, British); the choice is per device and only
+                                   offered while the UI language is English. A native radio group with a visible
+                                   group label, so it is one tab stop and named for screen readers. *@
+                                <div role="radiogroup" aria-labelledby="read-aloud-voice-label" style="display:flex;gap:0.6rem;align-items:center;font-size:0.75rem;color:var(--text2)">
+                                    <span id="read-aloud-voice-label">@T.ReadAloudVoiceLabel</span>
+                                    @foreach (var voice in EnglishVoices.All)
+                                    {
+                                        var option = voice;
+                                        <label style="display:inline-flex;gap:0.25rem;align-items:center;cursor:pointer">
+                                            <input type="radio" name="read-aloud-voice" value="@EnglishVoices.ToKey(option)"
+                                                   checked="@(_englishVoice == option)" @onchange="() => SetEnglishVoice(option)" />
+                                            @(option == EnglishVoice.British ? T.ReadAloudVoiceBritish : T.ReadAloudVoiceUs)
+                                        </label>
+                                    }
+                                </div>
+                            }
                             @if (_selectedNote?.Id > 0)
                             {
                                 <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:0.25rem 0.6rem;border-radius:6px" disabled="@_ttsLoading" @onclick="PlayNoteAudio">
@@ -391,6 +409,8 @@ else
     private bool _ttsUnavailable;
     private bool _ttsTimedOut;
     private bool _ttsBrowserFallbackActive;
+    private string _uiLanguage = "";
+    private EnglishVoice _englishVoice = EnglishVoice.Us;
     // Public demo instances have dictation switched off server-side (the privacy policy says so),
     // so the button is not rendered there at all. Unknown yet counts as "not demo" - the server
     // block is the real guard, this only spares a demo visitor a dead button.
@@ -523,6 +543,8 @@ else
         var settings = await _settingsTask!;
         var allCourses = await _coursesTask!;
         _isDemo = await State.GetIsDemoAsync();
+        _uiLanguage = await UiLanguageStartup.GetCurrentCodeAsync(JS, I18nText.GetCurrentLanguageAsync);
+        _englishVoice = await EnglishVoiceInterop.GetAsync(JS);
         _allProgramCourseIds = allCourses.Select(c => c.Id).ToHashSet();
         _courses = allCourses
             .Where(c => settings.SelectedCourseIds.Contains(c.Id) || settings.CompletedCourseIds.Contains(c.Id))
@@ -667,6 +689,12 @@ else
         ["ru"] = "ru-RU",
     };
 
+    private async Task SetEnglishVoice(EnglishVoice voice)
+    {
+        _englishVoice = voice;
+        await EnglishVoiceInterop.SetAsync(JS, voice);
+    }
+
     private async Task PlayNoteAudio()
     {
         if (_selectedNote == null || _selectedNote.Id <= 0) return;
@@ -677,6 +705,8 @@ else
         _ttsBrowserFallbackActive = false;
         StateHasChanged();
         var lang = await UiLanguageStartup.GetCurrentCodeAsync(JS, I18nText.GetCurrentLanguageAsync);
+        // en-GB when the UI is English and the British voice is chosen, the plain code otherwise.
+        lang = EnglishVoices.RequestLanguage(lang, _englishVoice);
         try
         {
             _ttsAudioUrl = await FetchAudioDataUrl(_selectedNote.Id, lang);
