@@ -7,10 +7,11 @@
 
 set -euo pipefail
 
-# shellcheck source=../install.sh
+# shellcheck source=deploy/install.sh # resolved from the repository root, where CI runs shellcheck
 . "$(dirname -- "${BASH_SOURCE[0]}")/../install.sh"
 
 HAVE=""
+# shellcheck disable=SC2329 # called indirectly: install.sh runs `command -v`
 command() { # only `command -v NAME` is used by the function under test
   [ "$1" = "-v" ] || builtin command "$@"
   case " ${HAVE} " in *" $2 "*) return 0 ;; *) return 1 ;; esac
