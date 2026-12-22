@@ -133,9 +133,9 @@ spec:
             allowPrivilegeEscalation: false
             capabilities: {drop: ["ALL"]}
             # Nothing this pod produces belongs to the image layer: state is in Postgres, the
-            # DataProtection key ring in Redis, and the Piper/Whisper models are read-only
-            # image content. The three emptyDirs below cover every path that still has to be
-            # writable (see volumeMounts).
+            # DataProtection key ring in Redis, and the Piper voices are read-only image
+            # content. The emptyDirs below cover every path that still has to be writable (see
+            # volumeMounts), including the downloaded Whisper model.
             readOnlyRootFilesystem: true
           envFrom:
             - configMapRef: {name: studylife-config}
@@ -252,6 +252,11 @@ spec:
             # days for one boot sample; lower it again when volume grows.
             - name: Telemetry__ClientSampleRatio
               value: "1.0"
+            # Whisper model of voice dictation. Self-hosters default to "small", but this pod's
+            # 1200Mi memory limit was sized for "base" (830 MB measured peak while dictating), so
+            # production stays on base; small may come later, after measuring real pod memory.
+            - name: Stt__Model
+              value: base
           ports:
             - containerPort: 8080
             - containerPort: 8443
@@ -352,6 +357,16 @@ spec:
             # image. Under Postgres nothing durable is kept here, so an emptyDir is enough.
             - name: app-data
               mountPath: /app/app_data
+            # The Whisper model for voice dictation (Stt:Model) is no
+            # longer baked into the image: the first dictation request downloads it here
+            # (StudyLife.Stt WhisperModelStore, sha256-verified). Per pod and gone with the pod,
+            # so a new pod downloads it again on its first dictation; a PVC would share it
+            # (the store locks the file, replicas on a ReadWriteMany volume cooperate) but is
+            # not needed for correctness. Stt__Model is pinned to base (~150 MB) in env above, so the
+            # volume is limited to 512Mi, base with headroom; raise it together with the model
+            # (small ~490 MB needs about 1Gi, medium ~1.5 GB about 2Gi).
+            - name: stt-models
+              mountPath: /app/stt-models
       volumes:
         - name: web-backend-tls
           secret: {secretName: studylife-web-backend-tls}
@@ -371,6 +386,8 @@ spec:
         - name: home
           emptyDir: {sizeLimit: 64Mi}
         - name: app-data
+          emptyDir: {sizeLimit: 512Mi}
+        - name: stt-models
           emptyDir: {sizeLimit: 512Mi}
 ---
 # type: ClusterIP instead of LoadBalancer - TLS termination and the stable external address are

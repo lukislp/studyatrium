@@ -41,11 +41,21 @@ public class DictationController : ControllerBase
     [RequestFormLimits(MultipartBodyLengthLimit = 50L * 1024 * 1024)]
     public async Task<ActionResult<DictationResponseDto>> Transcribe(IFormFile? audio, [FromQuery] string? lang)
     {
-        // Covers both "Speech:Enabled=false, never registered" and "registered but the model
-        // file isn't baked into this image" with the same response - a caller has no legitimate
-        // way to tell those apart, and shouldn't need to.
-        if (_transcriber is null || !_transcriber.IsModelAvailable)
+        // Speech:Enabled=false (never registered): a caller has no legitimate way to tell that
+        // apart from anything else, and shouldn't need to.
+        if (_transcriber is null)
             return NotFound(new { error = "no speech-to-text model available on this server" });
+        // The model is downloaded on the first request that finds it missing (Stt:Model): until it
+        // is there, or when the download failed, the answer is 503 and the client may try again.
+        var model = _transcriber.GetModelStatus();
+        if (model.State != WhisperModelState.Ready)
+        {
+            Response.Headers.RetryAfter = "30";
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                error = model.Error ?? "the speech-to-text model is being downloaded, try again in a few minutes",
+            });
+        }
         if (audio == null || audio.Length == 0)
             return BadRequest(new { error = "audio file is required" });
 

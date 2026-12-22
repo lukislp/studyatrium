@@ -42,6 +42,9 @@ services:
       ForwardedHeaders__KnownNetworks__2:
       Fido2__ServerDomain:
       Fido2__Origins__0:
+      # Whisper model of voice dictation: base, small (default) or medium. Downloaded once into
+      # the studyatrium-models volume on the first dictation (see deploy/README.md, "Voice dictation").
+      Stt__Model:
     ports:
       # Only for your own reverse proxy. Loopback by default: a proxy on this host reaches it,
       # nothing else does. 0.0.0.0 (all interfaces) only behind a firewall that admits just the proxy.
@@ -50,6 +53,9 @@ services:
       # SQLite database, the weekly backups (app_data/backups) and the deleted-accounts journal.
       # A new volume takes the app user's ownership from the image.
       - studyatrium-data:/app/app_data
+      # The Whisper model for voice dictation, downloaded once on first use and kept across updates.
+      # Separate from the data volume so a backup of the data does not carry 0.5 to 1.5 GB of model.
+      - studyatrium-models:/app/stt-models
     # The image writes nowhere else except these two scratch directories (.NET diagnostics and
     # upload spooling in /tmp, the ONNX runtime cache of the text-to-speech feature in $HOME).
     read_only: true
@@ -118,6 +124,7 @@ services:
 
 volumes:
   studyatrium-data:
+  studyatrium-models:
   caddy-data:
   caddy-config:
 

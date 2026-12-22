@@ -50,6 +50,9 @@ x-app-env: &app-env
   # is left out of the container; an empty value would be an error for the server).
   Fido2__ServerDomain:
   Fido2__Origins__0:
+  # Whisper model of voice dictation: base, small (default) or medium. Downloaded once into the
+  # stt-models volume by the first web replica that needs it (see deploy/README.md, "Voice dictation").
+  Stt__Model:
 
 x-app: &app
   image: ghcr.io/lukislp/studylife-server:${STUDYATRIUM_VERSION:?set STUDYATRIUM_VERSION in deploy/.env}
@@ -187,6 +190,11 @@ services:
     environment:
       <<: *app-env
       Worker__Enabled: "false"
+    volumes:
+      - dataprotection:/etc/studyatrium-dataprotection:ro
+      # Shared by all replicas: the first one to need the Whisper model downloads it, the others
+      # wait on a lock file and then use the finished file.
+      - stt-models:/app/stt-models
     depends_on:
       dp-cert:
         condition: service_completed_successfully
@@ -391,6 +399,7 @@ services:
         max-file: "3"
 
 volumes:
+  stt-models:
   postgres-data:
   redis-data:
   dataprotection:
