@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Introduce un nombre de 1 a 40 caracteres, sin saltos de línea.",
   "GradingErrorBandDuplicate": "Cada mención necesita su propio nombre.",
   "GradingErrorScoresOutOfScale": "Algunas notas introducidas quedarían fuera de la nueva escala. Corrígelas primero y luego cambia la escala.",
+  "GradingErrorFinalGradesOutOfScale": "Algunas notas finales de asignaturas introducidas quedarían fuera de la nueva escala. Corrígelas primero y luego cambia la escala.",
   "GradingCourseTitle": "Calificación de esta asignatura",
   "GradingCourseLikeProgramme": "Como el programa"
 }

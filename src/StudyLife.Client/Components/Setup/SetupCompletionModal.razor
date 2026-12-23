@@ -7,8 +7,8 @@
         <div class="field">
             <FormField Label="@GradeOptionalLabel" LabelClass="" Error="@GradeError" Context="field">
                 <input type="text" inputmode="decimal" class="input input-sm" @attributes="field.Attributes"
-                       placeholder="@FinalGradeFormat.Example(GradeExampleFormat, Scale)" value="@LocalNumber.GradeInput(GradeDraft)"
-                       @onchange="e => GradeDraftChanged.InvokeAsync(LocalNumber.TryParseGrade(e.Value?.ToString(), out var v) ? v : (decimal?)null)" />
+                       placeholder="@FinalGradeFormat.Example(GradeExampleFormat, Scale)" value="@_gradeText"
+                       @onchange="OnGradeChange" />
             </FormField>
         </div>
         <div class="field">
@@ -42,6 +42,8 @@
     [Parameter] public string? GradeError { get; set; }
     /// <summary>Why saving failed otherwise (shown above the buttons), or null.</summary>
     [Parameter] public string? SaveError { get; set; }
+    /// <summary>Raised with the typed text when it is not a number: the draft is left as it was, the parent shows the range message and keeps the dialog open.</summary>
+    [Parameter] public EventCallback<string> GradeUnreadable { get; set; }
     [Parameter] public string CompletionNoteLabel { get; set; } = "";
     [Parameter] public string CompletionNotePlaceholder { get; set; } = "";
     [Parameter] public string SkipButtonText { get; set; } = "";
@@ -52,4 +54,29 @@
     [Parameter] public EventCallback<string> NoteDraftChanged { get; set; }
     [Parameter] public EventCallback OnSkip { get; set; }
     [Parameter] public EventCallback OnSave { get; set; }
+
+    // What the field shows. It follows the draft (formatted by the scale) whenever the parent changes
+    // it, but keeps what was typed when that could not be read, so the text is not wiped under the error.
+    private string _gradeText = "";
+    private decimal? _shownDraft;
+    private StudyLife.Shared.Grading.GradeScale? _shownScale;
+
+    protected override void OnParametersSet()
+    {
+        if (_shownScale is null || GradeDraft != _shownDraft || !Equals(_shownScale, Scale))
+        {
+            _gradeText = FinalGradeFormat.Input(GradeDraft, Scale);
+            _shownDraft = GradeDraft;
+            _shownScale = Scale;
+        }
+    }
+
+    private async Task OnGradeChange(ChangeEventArgs e)
+    {
+        var text = e.Value?.ToString();
+        _gradeText = text ?? "";
+        if (string.IsNullOrWhiteSpace(text)) await GradeDraftChanged.InvokeAsync(null);
+        else if (LocalNumber.TryParseGrade(text, out var grade)) await GradeDraftChanged.InvokeAsync(grade);
+        else await GradeUnreadable.InvokeAsync(text);
+    }
 }

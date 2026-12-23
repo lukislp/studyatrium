@@ -116,6 +116,40 @@ public class GradingTextsTests : IDisposable
     }
 
     [Fact]
+    public void TheScoresRefusal_TellsWhichKindsOfValuesWouldLeaveTheScale()
+    {
+        static GradingProblem Parse(params string[] codes)
+        {
+            var errors = string.Join(",", codes.Select(c => "{\"code\":\"" + c + "\",\"field\":\"courses.100001\"}"));
+            return GradingProblem.TryParse("{\"type\":\"assessment-scores-out-of-scale\",\"errors\":[" + errors + "]}")!;
+        }
+
+        var scores = Parse("assessment-score-out-of-scale");
+        Assert.True(scores.AssessmentScoresOutOfScale);
+        Assert.False(scores.FinalGradesOutOfScale);
+
+        var grades = Parse("final-grade-out-of-scale");
+        Assert.False(grades.AssessmentScoresOutOfScale);
+        Assert.True(grades.FinalGradesOutOfScale);
+
+        var both = Parse("assessment-score-out-of-scale", "final-grade-out-of-scale");
+        Assert.True(both.AssessmentScoresOutOfScale);
+        Assert.True(both.FinalGradesOutOfScale);
+
+        // A server that names nothing (an older one) is read as the scores refusal it always was.
+        var unnamed = GradingProblem.TryParse("""{"type":"assessment-scores-out-of-scale","errors":[]}""")!;
+        Assert.True(unnamed.AssessmentScoresOutOfScale);
+        Assert.False(unnamed.FinalGradesOutOfScale);
+
+        var draft = StudyProgramDraft.ForNew();
+        var issues = draft.IssuesFromServer(grades);
+        Assert.True(issues.FinalGradesOutOfScale);
+        Assert.False(issues.ScoresOutOfScale);
+        Assert.False(issues.Other);
+        Assert.True(issues.Any);
+    }
+
+    [Fact]
     public void ATypeAsAUri_AndTheScoresRefusal_AreRecognised()
     {
         var problem = GradingProblem.TryParse("""{"type":"https://studylife.test/problems/assessment-scores-out-of-scale","errors":[{"code":"x","field":"courses.100001"}]}""")!;

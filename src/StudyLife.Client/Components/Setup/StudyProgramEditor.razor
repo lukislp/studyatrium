@@ -25,7 +25,7 @@
     </div>
 
     <!-- Grading scheme -->
-    <GradingSchemeEditor Form="Draft.Scheme" Errors="Issues?.SchemeErrors" ScoresOutOfScale="Issues?.ScoresOutOfScale == true" OnChanged="NotifySchemeChanged" />
+    <GradingSchemeEditor Form="Draft.Scheme" Errors="Issues?.SchemeErrors" ScoresOutOfScale="Issues?.ScoresOutOfScale == true" FinalGradesOutOfScale="Issues?.FinalGradesOutOfScale == true" OnChanged="NotifySchemeChanged" />
 
     <!-- Elective groups -->
     <div class="apm-section">

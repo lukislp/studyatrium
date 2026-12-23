@@ -55,9 +55,6 @@ public static class LocalNumber
             CultureInfo.InvariantCulture, out grade);
     }
 
-    /// <summary>A stored grade as it appears in an input field, in the UI language ("" when unset).</summary>
-    public static string GradeInput(decimal? grade) => grade.HasValue ? Number(grade.Value, "0.0#") : "";
-
     private static bool UsesPoint(string language)
     {
         var code = (language.Length >= 2 ? language[..2] : language).ToLowerInvariant();

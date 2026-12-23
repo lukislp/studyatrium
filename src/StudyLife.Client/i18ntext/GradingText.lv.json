@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Ievadiet nosaukumu no 1 līdz 40 rakstzīmēm bez rindu pārtraukumiem.",
   "GradingErrorBandDuplicate": "Katram līmenim vajadzīgs savs nosaukums.",
   "GradingErrorScoresOutOfScale": "Dažas ievadītās atzīmes būtu ārpus jaunās skalas. Vispirms izlabojiet tās, pēc tam mainiet skalu.",
+  "GradingErrorFinalGradesOutOfScale": "Dažas ievadītās kursu gala atzīmes būtu ārpus jaunās skalas. Vispirms izlabojiet tās, pēc tam mainiet skalu.",
   "GradingCourseTitle": "Šī kursa vērtēšana",
   "GradingCourseLikeProgramme": "Kā programmai"
 }

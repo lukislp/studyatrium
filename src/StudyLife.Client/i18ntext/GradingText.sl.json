@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Vnesite ime z 1 do 40 znaki, brez prelomov vrstic.",
   "GradingErrorBandDuplicate": "Vsak razred potrebuje svoje ime.",
   "GradingErrorScoresOutOfScale": "Nekatere vnesene ocene bi bile zunaj nove lestvice. Najprej jih popravite, nato zamenjajte lestvico.",
+  "GradingErrorFinalGradesOutOfScale": "Nekatere vnesene končne ocene predmetov bi bile zunaj nove lestvice. Najprej jih popravite, nato zamenjajte lestvico.",
   "GradingCourseTitle": "Ocenjevanje tega predmeta",
   "GradingCourseLikeProgramme": "Kot program"
 }

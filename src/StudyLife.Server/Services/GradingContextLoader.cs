@@ -35,18 +35,19 @@ public sealed class GradingContextLoader
 
     /// <summary>
     /// The scheme that applies to one course (public id): its programme's scheme with the course's
-    /// own override. A course outside the caller's programmes (an unknown or a catalog id) gets the
-    /// Germany preset, the same default <see cref="LoadAsync(int?)"/> uses for no programme. Two
-    /// small queries, no assessments: for validating a single value, not for a calculation.
+    /// own override; an archived course still belongs to its programme and so has its scheme. NULL
+    /// when no such course exists (deleted, or an id that never was one): its scale is unknown and
+    /// guessing the Germany default would validate a UK course's goal as a German grade. Two small
+    /// queries, no assessments: for validating a single value, not for a calculation.
     /// </summary>
-    public async Task<GradingScheme> LoadCourseSchemeAsync(int courseId)
+    public async Task<GradingScheme?> LoadCourseSchemeAsync(int courseId)
     {
-        if (StudyProgramCatalog.ToStoredId(courseId) is not int storedId) return GradingPresets.Germany;
+        if (StudyProgramCatalog.ToStoredId(courseId) is not int storedId) return null;
         var course = await _db.CustomCourses.AsNoTracking()
             .Where(c => c.Id == storedId)
             .Select(c => new { c.StudyProgramId, c.GradingOverrideJson })
             .FirstOrDefaultAsync();
-        if (course is null) return GradingPresets.Germany;
+        if (course is null) return null;
         var programmeJson = await _db.StudyPrograms.AsNoTracking()
             .Where(p => p.Id == course.StudyProgramId)
             .Select(p => p.GradingSchemeJson)

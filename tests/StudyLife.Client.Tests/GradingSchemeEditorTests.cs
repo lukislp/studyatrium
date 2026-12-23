@@ -16,13 +16,14 @@ public class GradingSchemeEditorTests : ConsentBunitTest
 {
     private int _changes;
 
-    private IRenderedComponent<GradingSchemeEditor> RenderEditor(GradingSchemeForm? form = null, IReadOnlyList<GradingSchemeError>? errors = null, bool scoresOutOfScale = false)
+    private IRenderedComponent<GradingSchemeEditor> RenderEditor(GradingSchemeForm? form = null, IReadOnlyList<GradingSchemeError>? errors = null, bool scoresOutOfScale = false, bool finalGradesOutOfScale = false)
     {
         AiConsentFixtures.Register(Ctx, new ScriptedServer());
         return Render<GradingSchemeEditor>(p => p
             .Add(c => c.Form, form ?? GradingSchemeForm.Germany())
             .Add(c => c.Errors, errors)
             .Add(c => c.ScoresOutOfScale, scoresOutOfScale)
+            .Add(c => c.FinalGradesOutOfScale, finalGradesOutOfScale)
             .Add(c => c.OnChanged, () => _changes++));
     }
 
@@ -253,6 +254,17 @@ public class GradingSchemeEditorTests : ConsentBunitTest
         var cut = RenderEditor(errors: [], scoresOutOfScale: true);
 
         Assert.Contains("GradingErrorScoresOutOfScale", cut.Find(".grading-section > .apm-error").TextContent);
+        Assert.Null(Panel(cut).GetAttribute("hidden"));
+    }
+
+    [Fact]
+    public void TheServersRefusalOfTheFinalGrades_IsShownOwnMessage_AndOpensThePanel()
+    {
+        var cut = RenderEditor(errors: [], finalGradesOutOfScale: true);
+
+        var message = cut.Find(".grading-section > .apm-error").TextContent;
+        Assert.Contains("GradingErrorFinalGradesOutOfScale", message);
+        Assert.DoesNotContain("GradingErrorScoresOutOfScale", cut.Markup);
         Assert.Null(Panel(cut).GetAttribute("hidden"));
     }
 

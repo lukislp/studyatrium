@@ -332,6 +332,25 @@ public class StudyProgramGradingTests : ConsentBunitTest
     }
 
     [Fact]
+    public async Task TheFinalGradesRefusal_IsShownOnTheScheme_WithItsOwnMessage()
+    {
+        var cut = RenderEdit();
+        _server.On(UpdateRoute, _ => new HttpResponseMessage(HttpStatusCode.BadRequest)
+        {
+            Content = new StringContent("""{"type":"assessment-scores-out-of-scale","errors":[{"code":"final-grade-out-of-scale","field":"courses.100001"}]}""",
+                System.Text.Encoding.UTF8, "application/problem+json"),
+        });
+        cut.Find(".grading-toggle").Click();
+        GradingField(cut, "GradingScaleKindLabel").Change("Percentage");
+
+        cut.Find(".modal-footer .btn-primary").Click();
+
+        await cut.WaitForAssertionAsync(() => Assert.Contains("GradingErrorFinalGradesOutOfScale", cut.Markup), ChainTimeout);
+        Assert.DoesNotContain("GradingErrorScoresOutOfScale", cut.Markup);
+        Assert.DoesNotContain("ProgramErrorSaveFailed", cut.Markup);
+    }
+
+    [Fact]
     public async Task TheScoresRefusal_IsShownOnTheScheme()
     {
         var cut = RenderEdit();

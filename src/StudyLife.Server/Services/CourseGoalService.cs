@@ -36,13 +36,6 @@ public class CourseGoalService(
     public async Task<ServiceResult<CourseGoalDto>> SaveAsync(int courseId, CourseGoalDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.CourseName)) return ServiceResult<CourseGoalDto>.Invalid("CourseName must not be empty.");
-        if (dto.Grade is decimal grade)
-        {
-            // The final grade is a value of the course's own scale (its programme's scheme with the
-            // course's override): 1.0-5.0 in a German programme, 0-100 in a UK one, 1-6 in a Swiss one.
-            var scale = (await grading.LoadCourseSchemeAsync(courseId)).Scale;
-            if (!scale.IsValidValue(grade)) return ServiceResult<CourseGoalDto>.Invalid(GradeOutOfScaleMessage(scale));
-        }
 
         var entity = await db.CourseGoals.FirstOrDefaultAsync(g => g.CourseId == courseId);
         var isNew = entity == null;
@@ -60,8 +53,27 @@ public class CourseGoalService(
             if (resolved.Outcome != ServiceOutcome.Success) return ServiceResult<CourseGoalDto>.Invalid(resolved.Error!);
 
             entity = new CourseGoalEntity { CourseId = courseId, CourseName = resolved.Value!.Name };
-            db.CourseGoals.Add(entity);
         }
+
+        if (dto.Grade is decimal grade)
+        {
+            // The final grade is a value of the course's own scale (its programme's scheme with the
+            // course's override): 1.0-5.0 in a German programme, 0-100 in a UK one, 1-6 in a Swiss one.
+            // An archived course still belongs to its programme and keeps its scale. A DELETED course
+            // has none any more (its goal outlives it, see StudyProgramService.DeleteAsync): the goal
+            // stays editable, but its grade can only be kept or cleared, never set to a new value that
+            // nothing could check (guessing the German scale would let a 1.3 stand for a percentage).
+            var scheme = await grading.LoadCourseSchemeAsync(courseId);
+            if (scheme is null)
+            {
+                if (grade != entity.Grade) return ServiceResult<CourseGoalDto>.Invalid(GradeOfDeletedCourseMessage);
+            }
+            else if (!scheme.Scale.IsValidValue(grade))
+            {
+                return ServiceResult<CourseGoalDto>.Invalid(GradeOutOfScaleMessage(scheme.Scale));
+            }
+        }
+        if (isNew) db.CourseGoals.Add(entity);
         entity.TargetDate = dto.TargetDate;
         entity.CompletionNote = dto.CompletionNote;
         entity.CompletedAt = dto.CompletedAt;
@@ -100,6 +112,9 @@ public class CourseGoalService(
             new { courseId = entity.CourseId, courseName = entity.CourseName }, CancellationToken.None);
         return ServiceResult.Success();
     }
+
+    /// <summary>The validation text of a new final grade for a goal whose course no longer exists.</summary>
+    internal const string GradeOfDeletedCourseMessage = "The course no longer exists, so its grade scale is unknown: the grade can only be kept or removed.";
 
     /// <summary>The validation text of a final grade outside <paramref name="scale"/>, naming its valid values.</summary>
     internal static string GradeOutOfScaleMessage(GradeScale scale) =>

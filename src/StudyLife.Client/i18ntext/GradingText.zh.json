@@ -68,6 +68,7 @@
   "GradingErrorBandName": "请输入 1 至 40 个字符的名称，不含换行。",
   "GradingErrorBandDuplicate": "每个等级都需要有自己的名称。",
   "GradingErrorScoresOutOfScale": "部分已录入的成绩将超出新的量表范围。请先更正这些成绩，再更改量表。",
+  "GradingErrorFinalGradesOutOfScale": "部分已录入的课程最终成绩将超出新的量表范围。请先更正这些最终成绩，再更改量表。",
   "GradingCourseTitle": "此课程的评分",
   "GradingCourseLikeProgramme": "与学位项目相同"
 }

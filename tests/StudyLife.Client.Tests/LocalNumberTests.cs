@@ -105,14 +105,97 @@ public class LocalNumberTests : IDisposable
     }
 
     [Theory]
-    [InlineData("en", "1.3")]
-    [InlineData("de", "1,3")]
-    public void A_stored_grade_fills_the_input_in_the_ui_language(string language, string expected)
+    [InlineData("en", "de", 1.3, "1.3")]
+    [InlineData("de", "de", 1.3, "1,3")]
+    [InlineData("en", "de", 1.0, "1.0")]
+    [InlineData("de", "de", 2.0, "2,0")]
+    [InlineData("en", "uk", 65, "65")]
+    [InlineData("de", "uk", 65, "65")]
+    [InlineData("en", "uk", 64.5, "64.5")]
+    [InlineData("de", "uk", 64.5, "64,5")]
+    [InlineData("en", "uk", 100, "100")]
+    [InlineData("en", "ch", 5.5, "5.5")]
+    [InlineData("de", "ch", 6, "6")]
+    public void A_stored_grade_fills_the_input_in_the_ui_language_and_as_the_scale_writes_it(
+        string language, string presetId, double grade, string expected)
     {
         LocalDate.Language = language;
+        Assert.True(StudyLife.Shared.Grading.GradingPresets.TryGet(presetId, out var scheme));
 
-        Assert.Equal(expected, LocalNumber.GradeInput(1.3m));
-        Assert.Equal("", LocalNumber.GradeInput(null));
+        Assert.Equal(expected, FinalGradeFormat.Input((decimal)grade, scheme.Scale));
+        Assert.Equal("", FinalGradeFormat.Input(null, scheme.Scale));
+    }
+
+    [Fact]
+    public void A_pass_fail_grade_is_written_without_a_decimal()
+    {
+        LocalDate.Language = "en";
+
+        Assert.Equal("1", FinalGradeFormat.Input(1m, StudyLife.Shared.Grading.GradeScale.PassFail));
+        Assert.Equal("0", FinalGradeFormat.Input(0m, StudyLife.Shared.Grading.GradeScale.PassFail));
+    }
+
+    [Fact]
+    public void An_unreadable_grade_is_reported_with_the_range_of_the_scale_an_empty_field_is_not()
+    {
+        LocalDate.Language = "en";
+        var percentage = StudyLife.Shared.Grading.GradeScale.Percentage;
+        const string format = "Between {0} and {1}.";
+
+        Assert.Equal("Between 0 and 100.", FinalGradeFormat.Check(null, unreadable: true, percentage, format));
+        Assert.Equal("Between 0 and 100.", FinalGradeFormat.Check(65m, unreadable: true, percentage, format));
+        Assert.Equal("Between 0 and 100.", FinalGradeFormat.Check(101m, unreadable: false, percentage, format));
+        Assert.Null(FinalGradeFormat.Check(null, unreadable: false, percentage, format));
+        Assert.Null(FinalGradeFormat.Check(65m, unreadable: false, percentage, format));
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("1,2,3")]
+    [InlineData("1.234,5")]
+    public async Task The_completion_modal_reports_unreadable_text_instead_of_dropping_it_and_keeps_it_in_the_field(string typed)
+    {
+        LocalDate.Language = "en";
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddI18nText();
+        string? unreadable = null;
+        var drafts = new List<decimal?>();
+
+        var cut = ctx.RenderSettled<StudyLife.Client.Components.Setup.SetupCompletionModal>(p => p
+            .Add(c => c.GradeDraft, 65m)
+            .Add(c => c.Scale, StudyLife.Shared.Grading.GradeScale.Percentage)
+            .Add(c => c.GradeUnreadable, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<string>(this, t => unreadable = t))
+            .Add(c => c.GradeDraftChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<decimal?>(this, v => drafts.Add(v))));
+        Assert.Equal("65", cut.Find("input").GetAttribute("value"));
+
+        cut.Find("input").Change(typed);
+
+        Assert.Equal(typed, unreadable);
+        Assert.Empty(drafts); // the draft is not turned into "no grade"
+        Assert.Equal(typed, cut.Find("input").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task The_completion_modal_reports_a_cleared_field_as_no_grade()
+    {
+        LocalDate.Language = "en";
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddI18nText();
+        var drafts = new List<decimal?>();
+        var unreadable = false;
+
+        var cut = ctx.RenderSettled<StudyLife.Client.Components.Setup.SetupCompletionModal>(p => p
+            .Add(c => c.GradeDraft, 65m)
+            .Add(c => c.Scale, StudyLife.Shared.Grading.GradeScale.Percentage)
+            .Add(c => c.GradeUnreadable, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<string>(this, _ => unreadable = true))
+            .Add(c => c.GradeDraftChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<decimal?>(this, v => drafts.Add(v))));
+
+        cut.Find("input").Change("  ");
+
+        Assert.Equal(new decimal?[] { null }, drafts);
+        Assert.False(unreadable);
     }
 
     [Theory]

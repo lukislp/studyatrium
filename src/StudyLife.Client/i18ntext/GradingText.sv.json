@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Ange ett namn på 1 till 40 tecken, utan radbrytningar.",
   "GradingErrorBandDuplicate": "Varje nivå behöver ett eget namn.",
   "GradingErrorScoresOutOfScale": "Vissa inskrivna poäng skulle hamna utanför den nya skalan. Rätta dem först och ändra sedan skalan.",
+  "GradingErrorFinalGradesOutOfScale": "Vissa inskrivna slutbetyg för kurser skulle hamna utanför den nya skalan. Rätta dem först och ändra sedan skalan.",
   "GradingCourseTitle": "Betygssättning för den här kursen",
   "GradingCourseLikeProgramme": "Som programmet"
 }
