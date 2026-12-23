@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Lukas Körber
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using StudyLife.Server.Data;
 using StudyLife.Shared;
+using StudyLife.Shared.Grading;
 
 namespace StudyLife.Server.Services;
 
@@ -25,7 +27,8 @@ public class CourseGoalService(
     ICourseResolver courseResolver,
     WebhooksProxyClient webhooks,
     ICurrentUserAccessor currentUser,
-    SettingsCacheVersion settingsCacheVersion) : ICourseGoalService
+    SettingsCacheVersion settingsCacheVersion,
+    GradingContextLoader grading) : ICourseGoalService
 {
     public async Task<List<CourseGoalDto>> GetAllAsync() =>
         await db.CourseGoals.AsNoTracking().Select(g => ToDto(g)).ToListAsync();
@@ -33,7 +36,13 @@ public class CourseGoalService(
     public async Task<ServiceResult<CourseGoalDto>> SaveAsync(int courseId, CourseGoalDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.CourseName)) return ServiceResult<CourseGoalDto>.Invalid("CourseName must not be empty.");
-        if (dto.Grade is < 1.0m or > 5.0m) return ServiceResult<CourseGoalDto>.Invalid("Grade must be between 1.0 and 5.0.");
+        if (dto.Grade is decimal grade)
+        {
+            // The final grade is a value of the course's own scale (its programme's scheme with the
+            // course's override): 1.0-5.0 in a German programme, 0-100 in a UK one, 1-6 in a Swiss one.
+            var scale = (await grading.LoadCourseSchemeAsync(courseId)).Scale;
+            if (!scale.IsValidValue(grade)) return ServiceResult<CourseGoalDto>.Invalid(GradeOutOfScaleMessage(scale));
+        }
 
         var entity = await db.CourseGoals.FirstOrDefaultAsync(g => g.CourseId == courseId);
         var isNew = entity == null;
@@ -91,6 +100,12 @@ public class CourseGoalService(
             new { courseId = entity.CourseId, courseName = entity.CourseName }, CancellationToken.None);
         return ServiceResult.Success();
     }
+
+    /// <summary>The validation text of a final grade outside <paramref name="scale"/>, naming its valid values.</summary>
+    internal static string GradeOutOfScaleMessage(GradeScale scale) =>
+        scale.Kind == GradeScaleKind.PassFail
+            ? "Grade must be 0 (not passed) or 1 (passed)."
+            : string.Create(CultureInfo.InvariantCulture, $"Grade must be between {scale.Min} and {scale.Max}.");
 
     // internal instead of private: reused by BackupController (JSON export) and every summary
     // endpoint (Dashboard/Metrics/Report/Setup/Stats), so none of them has to duplicate the

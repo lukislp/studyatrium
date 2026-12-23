@@ -27,6 +27,16 @@ public sealed record GradingContext(GradingScheme Scheme, IReadOnlyDictionary<in
         new(GradingPresets.Germany, new Dictionary<int, CourseGradingData>());
 
     /// <summary>
+    /// The scheme that applies to one course (public id): the programme's scheme with the course's
+    /// own scale, pass mark and pass rule where it has them (see <see cref="CourseGradeInput.ResolveScheme"/>).
+    /// A course without data of its own grades on the programme's scheme.
+    /// </summary>
+    public GradingScheme SchemeOfCourse(int courseId) =>
+        Courses.TryGetValue(courseId, out var data)
+            ? new CourseGradingOverride(data.ScaleOverride, data.PassRuleOverride).ApplyTo(Scheme)
+            : Scheme;
+
+    /// <summary>
     /// The same context without semester weights. A figure about ONE semester (the grade history,
     /// the semester comparison) must not be filtered by a programme's year weights: a first year
     /// with weight 0 still has an average of its own.

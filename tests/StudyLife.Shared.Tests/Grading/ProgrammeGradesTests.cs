@@ -165,4 +165,67 @@ public class ProgrammeGradesTests
         Assert.Equal("assessments", ProgrammeGrades.SourceId(GradeSource.Derived));
         Assert.Equal("none", ProgrammeGrades.SourceId(GradeSource.None));
     }
+
+    // The German-grade line of the summary cards: the native average plus its German equivalent.
+    // The pages show the equivalent only for a scale other than the German grade.
+
+    [Fact]
+    public void A_german_programme_has_its_average_as_the_german_grade_without_conversion()
+    {
+        var grades = ProgrammeGrades.Calculate([Goal(1, 1.7m, completed: true)], [Course(1)], GradingContext.Germany);
+
+        Assert.Equal(GradeScaleKind.GermanGrade, grades.Scheme.Scale.Kind);
+        Assert.Equal(1.7m, grades.NativeAverage);
+        Assert.Equal(1.7m, grades.GermanAverage);
+    }
+
+    [Theory]
+    [InlineData("uk", 64, 2.8)]
+    [InlineData("uk", 40, 4.0)]
+    [InlineData("ch", 5, 2.5)]
+    [InlineData("ch", 6, 1.0)]
+    public void A_foreign_programme_converts_its_average_to_a_german_grade(string presetId, double grade, double expectedGerman)
+    {
+        Assert.True(GradingPresets.TryGet(presetId, out var scheme));
+        var context = GradingContext.Germany with { Scheme = scheme };
+
+        // Semester 3: the UK preset weighs year 1 (semesters 1-2) with 0.
+        var grades = ProgrammeGrades.Calculate([Goal(1, (decimal)grade, completed: true)], [Course(1, semester: 3)], context);
+
+        Assert.Equal((decimal)grade, grades.NativeAverage);
+        Assert.Equal((decimal)expectedGerman, grades.GermanAverage);
+    }
+
+    [Fact]
+    public void A_german_style_grade_in_a_percentage_programme_is_a_failing_percentage()
+    {
+        // What the v5.16.2 device test showed: 1.7 entered as a final grade in a programme whose scheme
+        // is a percentage scale (pass 40) is 1.7 %, so its German equivalent is 5.0 - the conversion is
+        // right, the grade was entered on the wrong scale (the input suggested "e.g. 1,3").
+        var context = GradingContext.Germany with { Scheme = GradingPresets.Germany with { Scale = GradeScale.Percentage, PassMark = 40m } };
+
+        var grades = ProgrammeGrades.Calculate([Goal(1, 1.7m, completed: true)], [Course(1)], context);
+
+        Assert.Equal(1.7m, grades.NativeAverage);
+        Assert.Equal(5.0m, grades.GermanAverage);
+    }
+
+    [Fact]
+    public void The_scheme_of_a_course_is_the_programmes_with_the_courses_own_scale()
+    {
+        var context = GradingContext.Germany with
+        {
+            Scheme = GradingPresets.UnitedKingdom,
+            Courses = new Dictionary<int, CourseGradingData>
+            {
+                [1] = new(new CourseScaleOverride(GradeScale.German, 4.0m), PassRule.EveryAssessment, [], []),
+            },
+        };
+
+        var overridden = context.SchemeOfCourse(1);
+        Assert.Equal(GradeScale.German, overridden.Scale);
+        Assert.Equal(4.0m, overridden.PassMark);
+        Assert.Equal(PassRule.EveryAssessment, overridden.PassRule);
+        Assert.Same(GradingPresets.UnitedKingdom, context.SchemeOfCourse(2));
+    }
 }

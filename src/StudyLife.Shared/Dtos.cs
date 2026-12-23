@@ -249,7 +249,7 @@ public class CourseGoalDto
     [MaxLength(5000)]
     public string? CompletionNote { get; set; }
     public DateTime? CompletedAt { get; set; }
-    /// <summary>Final grade, German grading system (1.0 = best, 5.0 = failed).</summary>
+    /// <summary>Final grade, a value of the course's grading scale (its programme's scheme or the course's own override: 1.0-5.0 for a German grade, 0-100 for a percentage, ...); null = not graded.</summary>
     public decimal? Grade { get; set; }
     /// <summary>Comma-separated list of checked-off topic names from CourseCatalog.Topics.</summary>
     [MaxLength(10000)]
