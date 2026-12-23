@@ -139,4 +139,29 @@ public class GradeScaleTests
         Assert.Null(GradeScale.PassFail.ToGermanGrade(1, 1));
         Assert.Null(GradeScale.Percentage.ToGermanGrade(80, 100));
     }
+
+    [Theory]
+    [InlineData("de", "1.3")]
+    [InlineData("uk", "65")]
+    [InlineData("ch", "5.0")]
+    public void The_example_grade_follows_the_preset_scale(string presetId, string expected)
+    {
+        Assert.True(GradingPresets.TryGet(presetId, out var scheme));
+
+        var example = scheme.Scale.ExampleValue;
+
+        // Written with the decimals it carries: "5.0", not "5"; "65", not "65.0".
+        Assert.Equal(expected, example.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.True(scheme.Scale.IsValidValue(example));
+        Assert.True(scheme.IsPassing(example));
+    }
+
+    [Fact]
+    public void The_example_grade_of_other_scales_is_a_good_valid_value()
+    {
+        Assert.Equal(1m, GradeScale.PassFail.ExampleValue);
+        // Lower is better: a fifth of the range above the best.
+        Assert.Equal("2.0", GradeScale.Points(1m, 6m, false).ExampleValue.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("12.0", GradeScale.Points(0m, 15m, true).ExampleValue.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
 }

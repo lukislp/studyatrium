@@ -144,7 +144,8 @@
                     </div>
                 }
 
-                <StudyProgramCourseForm Course="form" Groups="Draft.Groups" SemesterCount="Draft.SemesterCount" />
+                @* OnEdited re-renders the editor as the name is typed, so "+ Add course" below is enabled at once. *@
+                <StudyProgramCourseForm Course="form" Groups="Draft.Groups" SemesterCount="Draft.SemesterCount" OnEdited="OnCourseEdited" />
                 <div class="apm-course-form-actions">
                     <button type="button" class="btn-secondary" disabled="@string.IsNullOrWhiteSpace(form.Name)"
                             @onclick="() => AddCourse(sem)">+ @T.ProgramAddCourseButton</button>

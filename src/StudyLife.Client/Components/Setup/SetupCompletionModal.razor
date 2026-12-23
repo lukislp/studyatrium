@@ -5,9 +5,9 @@
 <ModalDialog Open="true" Title="@string.Format(TitleFormat, CourseName)" OnClose="() => OnSkip.InvokeAsync()" CloseOnBackdrop="true">
     <div class="modal-body">
         <div class="field">
-            <FormField Label="@GradeOptionalLabel" LabelClass="" Context="field">
+            <FormField Label="@GradeOptionalLabel" LabelClass="" Error="@GradeError" Context="field">
                 <input type="text" inputmode="decimal" class="input input-sm" @attributes="field.Attributes"
-                       placeholder="@LocalNumber.Localize(GradePlaceholder)" value="@LocalNumber.GradeInput(GradeDraft)"
+                       placeholder="@FinalGradeFormat.Example(GradeExampleFormat, Scale)" value="@LocalNumber.GradeInput(GradeDraft)"
                        @onchange="e => GradeDraftChanged.InvokeAsync(LocalNumber.TryParseGrade(e.Value?.ToString(), out var v) ? v : (decimal?)null)" />
             </FormField>
         </div>
@@ -19,6 +19,10 @@
                           @oninput='e => NoteDraftChanged.InvokeAsync(e.Value?.ToString() ?? "")'></textarea>
             </FormField>
         </div>
+        @if (!string.IsNullOrEmpty(SaveError))
+        {
+            <FormMessage Text="@SaveError" />
+        }
     </div>
     <div class="modal-footer">
         <button class="btn-secondary" @onclick="() => OnSkip.InvokeAsync()">@SkipButtonText</button>
@@ -30,7 +34,14 @@
     [Parameter] public string CourseName { get; set; } = "";
     [Parameter] public string TitleFormat { get; set; } = "";
     [Parameter] public string GradeOptionalLabel { get; set; } = "";
-    [Parameter] public string GradePlaceholder { get; set; } = "";
+    /// <summary>The input example with "{0}" for the number ("e.g. {0}"); the number follows <see cref="Scale"/>.</summary>
+    [Parameter] public string GradeExampleFormat { get; set; } = "{0}";
+    /// <summary>The scale of the course's final grade (its programme's, or the course's own); German by default.</summary>
+    [Parameter] public StudyLife.Shared.Grading.GradeScale Scale { get; set; } = StudyLife.Shared.Grading.GradeScale.German;
+    /// <summary>Why the grade was not accepted (shown at the field), or null.</summary>
+    [Parameter] public string? GradeError { get; set; }
+    /// <summary>Why saving failed otherwise (shown above the buttons), or null.</summary>
+    [Parameter] public string? SaveError { get; set; }
     [Parameter] public string CompletionNoteLabel { get; set; } = "";
     [Parameter] public string CompletionNotePlaceholder { get; set; } = "";
     [Parameter] public string SkipButtonText { get; set; } = "";

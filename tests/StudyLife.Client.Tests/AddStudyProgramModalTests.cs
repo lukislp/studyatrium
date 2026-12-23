@@ -54,6 +54,24 @@ public class AddStudyProgramModalTests : ConsentBunitTest
     }
 
     [Fact]
+    public void AddCourse_IsEnabledAsSoonAsACourseNameIsTyped()
+    {
+        // Found in the v5.16.2 device test: typing the name re-rendered only the course form, so the
+        // button's disabled state (decided by the editor) stayed as it was and "+ Add course" never enabled.
+        var cut = RenderModal();
+        var addButton = () => cut.Find(".apm-course-form-actions .btn-secondary");
+        Assert.True(addButton().HasAttribute("disabled"));
+
+        cut.Find(".apm-course-form input.input").Input("Analysis");
+
+        Assert.False(addButton().HasAttribute("disabled"));
+
+        cut.Find(".apm-course-form input.input").Input("   ");
+
+        Assert.True(addButton().HasAttribute("disabled"));
+    }
+
+    [Fact]
     public void ANameButNoCourse_ShowsOnlyTheCourseError()
     {
         var cut = RenderModal();

@@ -4,6 +4,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Bunit;
 using StudyLife.Client.Components.Stats;
+using StudyLife.Client.Models;
 using StudyLife.Client.Services;
 using Toolbelt.Blazor.Extensions.DependencyInjection;
 
@@ -115,19 +116,57 @@ public class LocalNumberTests : IDisposable
     }
 
     [Theory]
-    [InlineData("en", "e.g. 1.3")]
-    [InlineData("de", "e.g. 1,3")]
-    public async Task The_completion_modal_shows_the_grade_example_in_the_ui_language(string language, string expectedPlaceholder)
+    [InlineData("en", "de", "e.g. 1.3")]
+    [InlineData("de", "de", "e.g. 1,3")]
+    [InlineData("en", "uk", "e.g. 65")]
+    [InlineData("de", "uk", "e.g. 65")]
+    [InlineData("en", "ch", "e.g. 5.0")]
+    [InlineData("de", "ch", "e.g. 5,0")]
+    public async Task The_completion_modal_shows_the_grade_example_of_the_scale_in_the_ui_language(
+        string language, string presetId, string expectedPlaceholder)
     {
         LocalDate.Language = language;
+        Assert.True(StudyLife.Shared.Grading.GradingPresets.TryGet(presetId, out var scheme));
         await using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddI18nText();
 
         var cut = ctx.RenderSettled<StudyLife.Client.Components.Setup.SetupCompletionModal>(p => p
-            .Add(c => c.GradePlaceholder, "e.g. 1,3"));
+            .Add(c => c.GradeExampleFormat, "e.g. {0}")
+            .Add(c => c.Scale, scheme.Scale));
 
         Assert.Equal(expectedPlaceholder, cut.Find("input").GetAttribute("placeholder"));
+    }
+
+    [Fact]
+    public async Task The_completion_modal_shows_a_grade_error_at_the_field_and_a_save_error_below()
+    {
+        LocalDate.Language = "en";
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddI18nText();
+
+        var cut = ctx.RenderSettled<StudyLife.Client.Components.Setup.SetupCompletionModal>(p => p
+            .Add(c => c.GradeError, "Enter a grade between 0 and 100.")
+            .Add(c => c.SaveError, "Saving failed. Please try again."));
+
+        Assert.Equal("true", cut.Find("input").GetAttribute("aria-invalid"));
+        Assert.Contains("Enter a grade between 0 and 100.", cut.Markup);
+        Assert.Contains("Saving failed. Please try again.", cut.Markup);
+    }
+
+    [Theory]
+    [InlineData("en", "uk", 101, "Between 0 and 100.")]
+    [InlineData("de", "de", 0.9, "Between 1,0 and 5,0.")]
+    [InlineData("de", "ch", 6.5, "Between 1 and 6.")]
+    public void The_final_grade_range_message_follows_the_scale(string language, string presetId, double grade, string expected)
+    {
+        LocalDate.Language = language;
+        Assert.True(StudyLife.Shared.Grading.GradingPresets.TryGet(presetId, out var scheme));
+
+        Assert.Equal(expected, FinalGradeFormat.Validate((decimal)grade, scheme.Scale, "Between {0} and {1}."));
+        Assert.Null(FinalGradeFormat.Validate(null, scheme.Scale, "Between {0} and {1}."));
+        Assert.Null(FinalGradeFormat.Validate(scheme.Scale.ExampleValue, scheme.Scale, "Between {0} and {1}."));
     }
 
     [Theory]

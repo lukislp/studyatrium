@@ -103,7 +103,8 @@ public class EditStudyProgramModalTests : ConsentBunitTest
 
         var semester2 = cut.FindAll(".apm-semester")[1];
         semester2.QuerySelector(".apm-course-form input.input")!.Input("Algebra");
-        semester2.QuerySelector(".apm-course-form-actions .btn-secondary")!.Click();
+        // Typing re-renders the editor (it enables "+ Add course"), so the button is found again.
+        cut.FindAll(".apm-semester")[1].QuerySelector(".apm-course-form-actions .btn-secondary")!.Click();
 
         Assert.Single(CourseRow(cut, "Algebra").QuerySelectorAll(".cm-delete:not(.apm-course-edit)"));
     }
@@ -114,7 +115,8 @@ public class EditStudyProgramModalTests : ConsentBunitTest
         var cut = RenderLoaded();
         var semester2 = cut.FindAll(".apm-semester")[1];
         semester2.QuerySelector(".apm-course-form input.input")!.Input("Algebra");
-        semester2.QuerySelector(".apm-course-form-actions .btn-secondary")!.Click();
+        // Typing re-renders the editor (it enables "+ Add course"), so the button is found again.
+        cut.FindAll(".apm-semester")[1].QuerySelector(".apm-course-form-actions .btn-secondary")!.Click();
 
         Save(cut);
         await cut.WaitForAssertionAsync(() => Assert.NotNull(_saved), ChainTimeout);

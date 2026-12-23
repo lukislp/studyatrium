@@ -33,6 +33,27 @@ public sealed class GradingContextLoader
         return all.GetValueOrDefault(id) ?? GradingContext.Germany;
     }
 
+    /// <summary>
+    /// The scheme that applies to one course (public id): its programme's scheme with the course's
+    /// own override. A course outside the caller's programmes (an unknown or a catalog id) gets the
+    /// Germany preset, the same default <see cref="LoadAsync(int?)"/> uses for no programme. Two
+    /// small queries, no assessments: for validating a single value, not for a calculation.
+    /// </summary>
+    public async Task<GradingScheme> LoadCourseSchemeAsync(int courseId)
+    {
+        if (StudyProgramCatalog.ToStoredId(courseId) is not int storedId) return GradingPresets.Germany;
+        var course = await _db.CustomCourses.AsNoTracking()
+            .Where(c => c.Id == storedId)
+            .Select(c => new { c.StudyProgramId, c.GradingOverrideJson })
+            .FirstOrDefaultAsync();
+        if (course is null) return GradingPresets.Germany;
+        var programmeJson = await _db.StudyPrograms.AsNoTracking()
+            .Where(p => p.Id == course.StudyProgramId)
+            .Select(p => p.GradingSchemeJson)
+            .FirstOrDefaultAsync();
+        return GradingSchemeStore.Effective(programmeJson, course.GradingOverrideJson);
+    }
+
     /// <summary>The contexts of the given programmes, by programme id (an unknown id has no entry).</summary>
     public async Task<IReadOnlyDictionary<int, GradingContext>> LoadAsync(IReadOnlyCollection<int> programIds)
     {

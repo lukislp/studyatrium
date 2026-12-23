@@ -55,6 +55,23 @@ public sealed record GradeScale(GradeScaleKind Kind, decimal Min, decimal Max, b
     public decimal Worst => HigherIsBetter ? Min : Max;
 
     /// <summary>
+    /// A typical grade of this scale, for the example in a grade input ("e.g. 1.3"): a good grade,
+    /// not the best one. German grade 1.3, percentage 65, pass/fail 1 (passed); on a points scale the
+    /// value a fifth of the range below the best, with one decimal (5.0 on the Swiss 1-6 scale). The
+    /// decimal keeps the decimals it is meant to be written with ("5.0", "65"), so the caller only
+    /// swaps the decimal separator for the UI language.
+    /// </summary>
+    [JsonIgnore]
+    public decimal ExampleValue => Kind switch
+    {
+        GradeScaleKind.GermanGrade => 1.3m,
+        GradeScaleKind.Percentage => 65m,
+        GradeScaleKind.PassFail => 1m,
+        // Adding 0.0m gives the result one decimal even when the rounding lands on a whole number.
+        _ => Math.Clamp(Math.Round(Best - (Best - Worst) / 5m, 1, MidpointRounding.AwayFromZero), Min, Max) + 0.0m,
+    };
+
+    /// <summary>
     /// True when <paramref name="value"/> can be entered on this scale: inside the range, and for
     /// pass/fail exactly 0 or 1. A German grade may have any decimals (averages are not rounded).
     /// </summary>

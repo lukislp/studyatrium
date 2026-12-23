@@ -511,12 +511,16 @@
         <SetupCompletionModal CourseName="@_completionGoal.CourseName"
                               TitleFormat="@T.CourseCompletedTitle"
                               GradeOptionalLabel="@T.GradeOptionalLabel"
-                              GradePlaceholder="@T.GradePlaceholder"
+                              GradeExampleFormat="@(T.GradePlaceholder ?? "{0}")"
+                              Scale="@(_completionScale ?? StudyLife.Shared.Grading.GradeScale.German)"
+                              GradeError="@_completionGradeError"
+                              SaveError="@_completionSaveError"
                               CompletionNoteLabel="@T.CompletionNoteLabel"
                               CompletionNotePlaceholder="@T.CompletionNotePlaceholder"
                               SkipButtonText="@T.SkipButton"
                               SaveButtonText="@T.SaveButton"
-                              @bind-GradeDraft="_completionGradeDraft"
+                              GradeDraft="_completionGradeDraft"
+                              GradeDraftChanged="OnCompletionGradeChanged"
                               @bind-NoteDraft="_completionNoteDraft"
                               OnSkip="CloseCompletionModal"
                               OnSave="SaveCompletionNote" />
@@ -564,6 +568,11 @@
     private CourseGoalDto? _completionGoal;
     private string _completionNoteDraft = "";
     private decimal? _completionGradeDraft;
+    // The scale of the completed course's final grade: the example in the input and the range check
+    // follow it. Null while it could not be read (offline): the server then has the last word alone.
+    private StudyLife.Shared.Grading.GradeScale? _completionScale;
+    private string? _completionGradeError;
+    private string? _completionSaveError;
 
     // Course resources modal: null = closed. Its own component loads/manages its
     // resource list itself, see CourseResourcesModal.
@@ -1100,8 +1109,10 @@
     /// PUTs a course goal with an offline fallback: on a network error, the state is enqueued
     /// into AppStateService's write queue (the last state wins per course — the
     /// endpoint is an idempotent full upsert) and applied locally as an optimistic update.
+    /// A refused write (400, e.g. a grade outside the course's scale) or another server error is
+    /// reported to the caller instead of being taken as saved.
     /// </summary>
-    private async Task PutCourseGoalAsync(CourseGoalDto goal)
+    private async Task<GoalSaveOutcome> PutCourseGoalAsync(CourseGoalDto goal)
     {
         try
         {
@@ -1111,14 +1122,20 @@
             {
                 var updated = await response.Content.ReadFromJsonAsync<CourseGoalDto>();
                 if (updated != null) _goals[updated.CourseId] = updated;
+                return GoalSaveOutcome.Saved;
             }
+            return response.StatusCode == System.Net.HttpStatusCode.BadRequest ? GoalSaveOutcome.Rejected : GoalSaveOutcome.Failed;
         }
         catch
         {
             await State.EnqueueCourseGoalSaveAsync(goal);
             _goals[goal.CourseId] = goal;
+            return GoalSaveOutcome.Queued;
         }
     }
+
+    /// <summary>How a PUT of a course goal ended.</summary>
+    private enum GoalSaveOutcome { Saved, Queued, Rejected, Failed }
 
     private async Task SetTag(int courseId, string courseName, string value)
     {
@@ -1160,17 +1177,31 @@
         await PutCourseGoalAsync(goal);
     }
 
-    private void OpenCompletionModal(int courseId, string courseName)
+    private async Task OpenCompletionModal(int courseId, string courseName)
     {
         _completionGoal = _goals.TryGetValue(courseId, out var g)
             ? g
             : new CourseGoalDto { CourseId = courseId, CourseName = courseName };
         _completionNoteDraft = _completionGoal.CompletionNote ?? "";
         _completionGradeDraft = _completionGoal.Grade;
+        _completionGradeError = null;
+        _completionSaveError = null;
+        // The grade is a value of the course's own scale (its programme's scheme, or the course's override).
+        var context = _settings.ActiveStudyProgramId is int programId
+            ? await State.GetGradingContextAsync(programId)
+            : StudyLife.Shared.Grading.GradingContext.Germany;
+        _completionScale = context?.SchemeOfCourse(courseId).Scale;
         _showCompletionModal = true;
     }
 
     private void CloseCompletionModal() => _showCompletionModal = false;
+
+    private void OnCompletionGradeChanged(decimal? grade)
+    {
+        _completionGradeDraft = grade;
+        _completionGradeError = null;
+        _completionSaveError = null;
+    }
 
     private void OpenResources(int courseId, string courseName)
     {
@@ -1181,11 +1212,36 @@
     private async Task SaveCompletionNote()
     {
         if (_completionGoal == null) return;
-        _completionGoal.CompletionNote = _completionNoteDraft;
-        _completionGoal.Grade = _completionGradeDraft;
-        _completionGoal.CompletedAt = Clock.LocalNow();
-        await PutCourseGoalAsync(_completionGoal);
-        _showCompletionModal = false;
+        var rangeFormat = T.GradeRangeError ?? "{0}-{1}";
+        _completionSaveError = null;
+        _completionGradeError = _completionScale is { } scale ? FinalGradeFormat.Validate(_completionGradeDraft, scale, rangeFormat) : null;
+        if (_completionGradeError != null) return;
+
+        // A copy: a refused save must leave the stored goal (and what the page shows) as it was.
+        var goal = new CourseGoalDto
+        {
+            CourseId = _completionGoal.CourseId,
+            CourseName = _completionGoal.CourseName,
+            TargetDate = _completionGoal.TargetDate,
+            CompletedTopics = _completionGoal.CompletedTopics,
+            Tag = _completionGoal.Tag,
+            CompletionNote = _completionNoteDraft,
+            Grade = _completionGradeDraft,
+            CompletedAt = Clock.LocalNow(),
+        };
+        switch (await PutCourseGoalAsync(goal))
+        {
+            case GoalSaveOutcome.Rejected:
+                // The server checks the grade against the course's scale; the dialog stays open with the range.
+                _completionGradeError = FinalGradeFormat.Range(rangeFormat, _completionScale ?? StudyLife.Shared.Grading.GradeScale.German);
+                return;
+            case GoalSaveOutcome.Failed:
+                _completionSaveError = T.CourseResourcesSaveError;
+                return;
+            default:
+                _showCompletionModal = false;
+                return;
+        }
     }
 
     private async Task CycleCourse(int id)
@@ -1205,7 +1261,7 @@
             _settings.CompletedCourseIds.Add(id);
             await State.SaveSettingsAsync(_settings);
             var course = _allCourses.First(c => c.Id == id);
-            OpenCompletionModal(id, course.Name);
+            await OpenCompletionModal(id, course.Name);
             return;
         }
         else
