@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Při načítání této stránky se něco pokazilo. Zkuste to prosím za chvíli znovu.",
   "GeneratedAtFormat": "Naposledy aktualizováno: {0}",
   "PoweredByLabel": "Sdíleno přes StudyAtrium",
-  "AvgGradeProvisionalNote": "Pouze náhled: zatím se nezapočítává do konečné klasifikace"
+  "AvgGradeProvisionalNote": "Pouze náhled: zatím se nezapočítává do konečné klasifikace",
+  "AvgGradeGermanFormat": "Německá známka: {0}"
 }

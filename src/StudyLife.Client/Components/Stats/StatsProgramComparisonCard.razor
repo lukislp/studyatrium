@@ -27,7 +27,9 @@
                 <span>@string.Format(EctsFormat ?? "", r.EctsEarned, r.EctsTotal)</span>
                 @if (r.GradeLabel != null)
                 {
-                    <span>@string.Format(GradeFormat ?? "", LocalNumber.Localize(r.GradeLabel))@(r.GradeIsProvisional && !string.IsNullOrEmpty(ProvisionalNote) ? " · " + ProvisionalNote : "")</span>
+                    @* The programme's own scale first (each row its own), the German grade as the secondary part when that is another scale. *@
+                    var average = AverageGradeDisplay.Create(r.GradeLabel, r.GradeNative, r.GradeScale ?? StudyLife.Shared.Grading.GradeScale.German, GermanGradeFormat);
+                    <span>@string.Format(GradeFormat ?? "", average.Primary)@(average.GermanLine != null ? " · " + average.GermanLine : "")@(r.GradeIsProvisional && !string.IsNullOrEmpty(ProvisionalNote) ? " · " + ProvisionalNote : "")</span>
                 }
             </div>
         </div>
@@ -38,7 +40,8 @@
     // BarPercent: hours relative to the program with the most hours (filled in via `with`
     // once all rows are loaded - see Stats.Programs.razor.cs).
     public record ProgramRow(string Name, bool IsActive, bool IsCompleted, double Hours, int SessionCount,
-        int EctsEarned, int EctsTotal, string? GradeLabel, double BarPercent, bool GradeIsProvisional = false)
+        int EctsEarned, int EctsTotal, string? GradeLabel, double BarPercent, bool GradeIsProvisional = false,
+        decimal? GradeNative = null, StudyLife.Shared.Grading.GradeScale? GradeScale = null)
     {
         public string HoursLabel => StudyMetrics.FormatHoursMinutes(Hours);
     }
@@ -48,6 +51,8 @@
     [Parameter] public string CompletedBadgeText { get; set; } = "";
     [Parameter] public string SessionCountFormat { get; set; } = "";
     [Parameter] public string GradeFormat { get; set; } = "";
+    /// <summary>"German grade: {0}", for a programme on another scale.</summary>
+    [Parameter] public string? GermanGradeFormat { get; set; }
     /// <summary>Appended to the grade of a programme whose average is only a preview.</summary>
     [Parameter] public string ProvisionalNote { get; set; } = "";
     [Parameter] public string EctsFormat { get; set; } = "";

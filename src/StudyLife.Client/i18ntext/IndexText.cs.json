@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "termín brzy",
   "TodaySessionDone": "hotovo",
   "TodaySessionActive": "probíhá",
-  "AvgGradeProvisionalNote": "Pouze náhled: zatím se nezapočítává do konečné klasifikace"
+  "AvgGradeProvisionalNote": "Pouze náhled: zatím se nezapočítává do konečné klasifikace",
+  "AvgGradeGermanFormat": "Německá známka: {0}"
 }

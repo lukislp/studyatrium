@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "rok kmalu",
   "TodaySessionDone": "opravljeno",
   "TodaySessionActive": "v teku",
-  "AvgGradeProvisionalNote": "Samo predogled: se še ne všteva v končno klasifikacijo"
+  "AvgGradeProvisionalNote": "Samo predogled: se še ne všteva v končno klasifikacijo",
+  "AvgGradeGermanFormat": "Nemška ocena: {0}"
 }

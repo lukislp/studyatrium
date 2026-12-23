@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Tämän sivun lataamisessa tapahtui virhe. Yritä hetken kuluttua uudelleen.",
   "GeneratedAtFormat": "Viimeksi päivitetty: {0}",
   "PoweredByLabel": "Jaettu StudyAtriumin kautta",
-  "AvgGradeProvisionalNote": "Vain esikatselu: ei vielä lasketa lopulliseen luokitukseen"
+  "AvgGradeProvisionalNote": "Vain esikatselu: ei vielä lasketa lopulliseen luokitukseen",
+  "AvgGradeGermanFormat": "Saksalainen arvosana: {0}"
 }

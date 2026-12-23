@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Nešto je pošlo po zlu prilikom učitavanja ove stranice. Pokušajte ponovno za trenutak.",
   "GeneratedAtFormat": "Zadnje ažurirano: {0}",
   "PoweredByLabel": "Podijeljeno putem StudyAtrium",
-  "AvgGradeProvisionalNote": "Samo pregled: još se ne računa u konačnu klasifikaciju"
+  "AvgGradeProvisionalNote": "Samo pregled: još se ne računa u konačnu klasifikaciju",
+  "AvgGradeGermanFormat": "Njemačka ocjena: {0}"
 }

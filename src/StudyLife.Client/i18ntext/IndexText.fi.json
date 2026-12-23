@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "erääntyy pian",
   "TodaySessionDone": "valmis",
   "TodaySessionActive": "käynnissä",
-  "AvgGradeProvisionalNote": "Vain esikatselu: ei vielä lasketa lopulliseen luokitukseen"
+  "AvgGradeProvisionalNote": "Vain esikatselu: ei vielä lasketa lopulliseen luokitukseen",
+  "AvgGradeGermanFormat": "Saksalainen arvosana: {0}"
 }

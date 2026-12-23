@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Κάτι πήγε στραβά κατά τη φόρτωση αυτής της σελίδας. Δοκιμάστε ξανά σε λίγο.",
   "GeneratedAtFormat": "Τελευταία ενημέρωση: {0}",
   "PoweredByLabel": "Κοινή χρήση μέσω StudyAtrium",
-  "AvgGradeProvisionalNote": "Προσωρινή τιμή: δεν προσμετράται ακόμη στην τελική κατάταξη"
+  "AvgGradeProvisionalNote": "Προσωρινή τιμή: δεν προσμετράται ακόμη στην τελική κατάταξη",
+  "AvgGradeGermanFormat": "Γερμανικός βαθμός: {0}"
 }

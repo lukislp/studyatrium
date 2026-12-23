@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Beim Laden dieser Seite ist etwas schiefgelaufen. Bitte versuche es gleich noch einmal.",
   "GeneratedAtFormat": "Zuletzt aktualisiert: {0}",
   "PoweredByLabel": "Geteilt über StudyAtrium",
-  "AvgGradeProvisionalNote": "Nur eine Vorschau: zählt noch nicht für deine endgültige Klassifikation"
+  "AvgGradeProvisionalNote": "Nur eine Vorschau: zählt noch nicht für deine endgültige Klassifikation",
+  "AvgGradeGermanFormat": "Deutsche Note: {0}"
 }

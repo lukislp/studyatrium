@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Selle lehe laadimisel läks midagi valesti. Palun proovi natukese aja pärast uuesti.",
   "GeneratedAtFormat": "Viimati uuendatud: {0}",
   "PoweredByLabel": "Jagatud StudyAtrium'i kaudu",
-  "AvgGradeProvisionalNote": "Ainult eelvaade: ei lähe veel arvesse lõplikus klassifikatsioonis"
+  "AvgGradeProvisionalNote": "Ainult eelvaade: ei lähe veel arvesse lõplikus klassifikatsioonis",
+  "AvgGradeGermanFormat": "Saksa hinne: {0}"
 }

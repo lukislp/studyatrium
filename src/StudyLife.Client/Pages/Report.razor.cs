@@ -181,9 +181,7 @@ public partial class Report
         _averageGradeLabel = summary.AverageGradeLabel;
         _averageGradeIsProvisional = summary.AverageGradeIsProvisional;
         // A programme on another scale: its own average first, the German grade as the secondary row.
-        _averageGradeNativeLabel = summary.AverageGradeNative is { } native && summary.GradeScale.Kind != GradeScaleKind.GermanGrade
-            ? ChartGradeFormat.Average(native, summary.GradeScale)
-            : null;
+        _averageGradeNativeLabel = AverageGradeDisplay.NativeLabel(summary.AverageGradeNative, summary.GradeScale);
         _ectsEarned = summary.EctsEarned;
         _ectsTotal = summary.EctsTotal;
         _ectsPercent = summary.EctsPercent;

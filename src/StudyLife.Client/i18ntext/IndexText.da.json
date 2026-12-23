@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "forfalder snart",
   "TodaySessionDone": "færdig",
   "TodaySessionActive": "i gang",
-  "AvgGradeProvisionalNote": "Kun et overslag: tæller endnu ikke med i din endelige klassifikation"
+  "AvgGradeProvisionalNote": "Kun et overslag: tæller endnu ikke med i din endelige klassifikation",
+  "AvgGradeGermanFormat": "Tysk karakter: {0}"
 }

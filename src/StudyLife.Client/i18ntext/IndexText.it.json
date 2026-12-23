@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "scadenza vicina",
   "TodaySessionDone": "fatto",
   "TodaySessionActive": "in corso",
-  "AvgGradeProvisionalNote": "Solo un'anteprima: non conta ancora per la tua classificazione finale"
+  "AvgGradeProvisionalNote": "Solo un'anteprima: non conta ancora per la tua classificazione finale",
+  "AvgGradeGermanFormat": "Voto tedesco: {0}"
 }

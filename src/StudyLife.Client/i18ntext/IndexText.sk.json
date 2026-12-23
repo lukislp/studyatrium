@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "termín čoskoro",
   "TodaySessionDone": "hotovo",
   "TodaySessionActive": "prebieha",
-  "AvgGradeProvisionalNote": "Iba náhľad: zatiaľ sa nezapočítava do konečnej klasifikácie"
+  "AvgGradeProvisionalNote": "Iba náhľad: zatiaľ sa nezapočítava do konečnej klasifikácie",
+  "AvgGradeGermanFormat": "Nemecká známka: {0}"
 }

@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Hiba történt az oldal betöltése közben. Kérjük, próbáld újra egy pillanat múlva.",
   "GeneratedAtFormat": "Utolsó frissítés: {0}",
   "PoweredByLabel": "Megosztva a StudyAtrium-on keresztül",
-  "AvgGradeProvisionalNote": "Csak előnézet: még nem számít bele a végső osztályzatba"
+  "AvgGradeProvisionalNote": "Csak előnézet: még nem számít bele a végső osztályzatba",
+  "AvgGradeGermanFormat": "Német jegy: {0}"
 }

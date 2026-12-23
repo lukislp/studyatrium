@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Ielādējot šo lapu, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz pēc brīža.",
   "GeneratedAtFormat": "Pēdējoreiz atjaunināts: {0}",
   "PoweredByLabel": "Kopīgots, izmantojot StudyAtrium",
-  "AvgGradeProvisionalNote": "Tikai priekšskatījums: vēl netiek ieskaitīts galīgajā klasifikācijā"
+  "AvgGradeProvisionalNote": "Tikai priekšskatījums: vēl netiek ieskaitīts galīgajā klasifikācijā",
+  "AvgGradeGermanFormat": "Vācijas atzīme: {0}"
 }

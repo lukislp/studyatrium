@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "срок скоро",
   "TodaySessionDone": "готово",
   "TodaySessionActive": "выполняется",
-  "AvgGradeProvisionalNote": "Только предварительное значение: пока не учитывается в итоговой классификации"
+  "AvgGradeProvisionalNote": "Только предварительное значение: пока не учитывается в итоговой классификации",
+  "AvgGradeGermanFormat": "Немецкая оценка: {0}"
 }

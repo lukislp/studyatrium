@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "termen apropiat",
   "TodaySessionDone": "gata",
   "TodaySessionActive": "în desfășurare",
-  "AvgGradeProvisionalNote": "Doar o previzualizare: nu se numără încă în clasificarea finală"
+  "AvgGradeProvisionalNote": "Doar o previzualizare: nu se numără încă în clasificarea finală",
+  "AvgGradeGermanFormat": "Notă germană: {0}"
 }

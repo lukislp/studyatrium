@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "tähtaeg varsti",
   "TodaySessionDone": "tehtud",
   "TodaySessionActive": "pooleli",
-  "AvgGradeProvisionalNote": "Ainult eelvaade: ei lähe veel arvesse lõplikus klassifikatsioonis"
+  "AvgGradeProvisionalNote": "Ainult eelvaade: ei lähe veel arvesse lõplikus klassifikatsioonis",
+  "AvgGradeGermanFormat": "Saksa hinne: {0}"
 }

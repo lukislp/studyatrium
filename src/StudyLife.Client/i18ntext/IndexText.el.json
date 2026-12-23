@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "προθεσμία σύντομα",
   "TodaySessionDone": "ολοκληρώθηκε",
   "TodaySessionActive": "σε εξέλιξη",
-  "AvgGradeProvisionalNote": "Προσωρινή τιμή: δεν προσμετράται ακόμη στην τελική κατάταξη"
+  "AvgGradeProvisionalNote": "Προσωρινή τιμή: δεν προσμετράται ακόμη στην τελική κατάταξη",
+  "AvgGradeGermanFormat": "Γερμανικός βαθμός: {0}"
 }
