@@ -111,7 +111,9 @@ public class ProgressController : ControllerBase
             AverageGradeNative = grades.NativeAverage,
             AverageGradeIsProvisional = grades.IsAverageProvisional,
             GradeScale = grades.Scheme.Scale,
-            CoursesCompletedCount = completedIds.Count(id => !courseList.Any(c => c.Id == id && CourseCatalog.IsArchived(c))),
+            // Only completed courses of the active programme count, the same set as the total:
+            // the completed list in the settings spans every programme of the user.
+            CoursesCompletedCount = CourseCatalog.CreditableCompletedIds(courseList, completedIds).Count,
             CoursesTotalCount = CourseCatalog.Creditable(courseList).Count(),
             ActiveCourses = activeCourses,
             GeneratedAt = DateTime.UtcNow,

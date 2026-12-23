@@ -106,6 +106,26 @@ public class ProgressControllerTests : IClassFixture<CustomWebApplicationFactory
     }
 
     [Fact]
+    public async Task GetShared_CoursesCompleted_CountsOnlyCoursesOfTheActiveProgramme()
+    {
+        // The completed list spans every programme of the user: course 3 is in the active
+        // (seeded) programme, 987654 stands for a course of another programme. Only course 3
+        // counts, like the total, which only counts the active programme's courses.
+        await SeedSettingsAsync(
+            progressShareEnabled: true,
+            progressShareToken: "share-token-other-programme",
+            completedCourseIds: $"{SeededProgramme.Id(3)},987654");
+
+        var response = await _anonymousClient.GetAsync("/api/progress/shared/share-token-other-programme");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var dto = await response.Content.ReadFromJsonAsync<ProgressShareDto>();
+        Assert.NotNull(dto);
+        Assert.Equal(1, dto!.CoursesCompletedCount);
+        Assert.Equal(CourseCatalog.Creditable(SeededProgramme.Courses).Count(), dto.CoursesTotalCount);
+    }
+
+    [Fact]
     public async Task GetShared_AverageGrade_CountsAGradedCourseThatIsNotMarkedCompleted()
     {
         // Same rule as the dashboard and the stats page: a graded course counts, completed or not.
