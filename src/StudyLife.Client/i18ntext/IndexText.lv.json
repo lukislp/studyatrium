@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "termiņš drīz",
   "TodaySessionDone": "paveikts",
   "TodaySessionActive": "notiek",
-  "AvgGradeProvisionalNote": "Tikai priekšskatījums: vēl netiek ieskaitīts galīgajā klasifikācijā"
+  "AvgGradeProvisionalNote": "Tikai priekšskatījums: vēl netiek ieskaitīts galīgajā klasifikācijā",
+  "AvgGradeGermanFormat": "Vācijas atzīme: {0}"
 }

@@ -56,8 +56,18 @@
                     <div class="progress-share-stat-label">@string.Format(T.EctsFormat, _data.EarnedEcts, _data.TotalEcts)</div>
                 </div>
                 <div class="progress-share-stat">
-                    <div class="progress-share-stat-value">@(_data.AverageGrade.HasValue ? LocalNumber.Grade(_data.AverageGrade.Value) : "—")</div>
+                    @* The programme's own scale first; the German grade is the secondary line when that is another scale. *@
+                    @{
+                        var average = _data.AverageGrade.HasValue
+                            ? AverageGradeDisplay.Create(LocalNumber.Grade(_data.AverageGrade.Value), _data.AverageGradeNative, _data.GradeScale, T.AvgGradeGermanFormat)
+                            : null;
+                    }
+                    <div class="progress-share-stat-value">@(average?.Primary ?? "—")</div>
                     <div class="progress-share-stat-label">@(_data.AverageGrade.HasValue ? T.AverageGradeLabel : T.NoGradeYet)</div>
+                    @if (average?.GermanLine is { } germanLine)
+                    {
+                        <div class="progress-share-stat-label">@germanLine</div>
+                    }
                     @if (_data.AverageGrade.HasValue && _data.AverageGradeIsProvisional)
                     {
                         <div class="progress-share-stat-label">@T.AvgGradeProvisionalNote</div>

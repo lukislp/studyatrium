@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Adj meg 1–40 karakteres nevet, sortörések nélkül.",
   "GradingErrorBandDuplicate": "Minden sávnak saját név kell.",
   "GradingErrorScoresOutOfScale": "Néhány beírt jegy az új skálán kívül esne. Először javítsd ezeket, aztán változtass skálát.",
+  "GradingErrorFinalGradesOutOfScale": "Néhány beírt tárgyvégjegy az új skálán kívül esne. Először javítsd ezeket, aztán változtass skálát.",
   "GradingCourseTitle": "A tárgy értékelése",
   "GradingCourseLikeProgramme": "Mint a képzésnél"
 }

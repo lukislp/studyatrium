@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "bald fällig",
   "TodaySessionDone": "erledigt",
   "TodaySessionActive": "läuft",
-  "AvgGradeProvisionalNote": "Nur eine Vorschau: zählt noch nicht für deine endgültige Klassifikation"
+  "AvgGradeProvisionalNote": "Nur eine Vorschau: zählt noch nicht für deine endgültige Klassifikation",
+  "AvgGradeGermanFormat": "Deutsche Note: {0}"
 }

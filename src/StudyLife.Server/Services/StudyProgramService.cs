@@ -345,10 +345,14 @@ public class StudyProgramService(
     }
 
     /// <summary>
-    /// An edit may not leave stored assessment scores outside the scale that will apply to their
-    /// course (the new programme scheme, or the course's own override): a 0-100 score is no valid
-    /// German grade. Checked per course of the programme against what it will be after the edit
-    /// (a course left out of the request keeps its stored override). Null = nothing is violated.
+    /// An edit may not leave stored values outside the scale that will apply to their course (the
+    /// new programme scheme, or the course's own override): a 0-100 assessment score is no valid
+    /// German grade, and neither is a stored final grade (CourseGoal.Grade, a German 1.3 would count
+    /// as 1.3 % on a percentage scale). Checked per course of the programme against what it will be
+    /// after the edit (a course left out of the request keeps its stored override). The answer is the
+    /// same refusal for both, one coded error per course and kind (<c>assessment-score-out-of-scale</c>,
+    /// <c>final-grade-out-of-scale</c>); the user corrects the values first, then changes the scale.
+    /// Null = nothing is violated.
     /// </summary>
     private async Task<ValidationProblem?> FindScoresOutOfScaleAsync(
         StudyProgramEntity program, UpdateStudyProgramRequestDto request, List<CustomCourseEntity> courses)
@@ -358,7 +362,11 @@ public class StudyProgramService(
             .Where(a => a.Score != null && courseIds.Contains(a.CourseId))
             .Select(a => new { a.CourseId, a.Score })
             .ToListAsync();
-        if (scored.Count == 0) return null;
+        var graded = await db.CourseGoals.AsNoTracking()
+            .Where(g => g.Grade != null && courseIds.Contains(g.CourseId))
+            .Select(g => new { g.CourseId, g.Grade })
+            .ToListAsync();
+        if (scored.Count == 0 && graded.Count == 0) return null;
 
         var programmeScheme = request.GradingScheme ?? GradingSchemeStore.ReadScheme(program.GradingSchemeJson);
         var requested = request.Courses.Where(c => c.Id != null).ToDictionary(c => c.Id!.Value);
@@ -371,7 +379,9 @@ public class StudyProgramService(
                     r.ScaleOverride, r.PassRuleOverride, r.ClearGradingOverride).ApplyTo(programmeScheme)
                 : (GradingSchemeStore.ReadOverride(course.GradingOverrideJson)?.ApplyTo(programmeScheme) ?? programmeScheme);
             if (scored.Any(a => a.CourseId == publicId && !scheme.Scale.IsValidValue(a.Score!.Value)))
-                errors.Add(new ValidationError("assessment-score-out-of-scale", $"courses.{publicId}"));
+                errors.Add(new ValidationError(GradingSchemeStore.ScoreOutOfScaleErrorCode, $"courses.{publicId}"));
+            if (graded.Any(g => g.CourseId == publicId && !scheme.Scale.IsValidValue(g.Grade!.Value)))
+                errors.Add(new ValidationError(GradingSchemeStore.FinalGradeOutOfScaleErrorCode, $"courses.{publicId}"));
         }
         return errors.Count == 0 ? null : new ValidationProblem(GradingSchemeStore.ScoresOutOfScaleProblemType, errors);
     }

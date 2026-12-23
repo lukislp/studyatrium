@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Zadajte názov s dĺžkou 1 až 40 znakov bez zalomenia riadka.",
   "GradingErrorBandDuplicate": "Každé pásmo potrebuje vlastný názov.",
   "GradingErrorScoresOutOfScale": "Niektoré zadané známky by ležali mimo novej stupnice. Najprv ich opravte a potom stupnicu zmeňte.",
+  "GradingErrorFinalGradesOutOfScale": "Niektoré zadané konečné známky predmetov by ležali mimo novej stupnice. Najprv ich opravte a potom stupnicu zmeňte.",
   "GradingCourseTitle": "Hodnotenie tohto predmetu",
   "GradingCourseLikeProgramme": "Ako program"
 }

@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Introdu un nume de 1 până la 40 de caractere, fără întreruperi de rând.",
   "GradingErrorBandDuplicate": "Fiecare calificativ are nevoie de propriul nume.",
   "GradingErrorScoresOutOfScale": "Unele note introduse ar ieși din noua scală. Corectează-le mai întâi, apoi schimbă scala.",
+  "GradingErrorFinalGradesOutOfScale": "Unele note finale ale cursurilor introduse ar ieși din noua scală. Corectează-le mai întâi, apoi schimbă scala.",
   "GradingCourseTitle": "Notarea acestui curs",
   "GradingCourseLikeProgramme": "Ca programul"
 }

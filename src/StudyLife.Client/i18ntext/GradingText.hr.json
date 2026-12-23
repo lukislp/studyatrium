@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Unesite naziv od 1 do 40 znakova, bez prijeloma retka.",
   "GradingErrorBandDuplicate": "Svaki razred treba vlastiti naziv.",
   "GradingErrorScoresOutOfScale": "Neke unesene ocjene bile bi izvan nove ljestvice. Prvo ih ispravite, a zatim promijenite ljestvicu.",
+  "GradingErrorFinalGradesOutOfScale": "Neke unesene završne ocjene kolegija bile bi izvan nove ljestvice. Prvo ih ispravite, a zatim promijenite ljestvicu.",
   "GradingCourseTitle": "Ocjenjivanje ovog kolegija",
   "GradingCourseLikeProgramme": "Kao program"
 }

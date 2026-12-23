@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Įveskite 1–40 simbolių pavadinimą be eilučių lūžių.",
   "GradingErrorBandDuplicate": "Kiekvienam lygiui reikia savo pavadinimo.",
   "GradingErrorScoresOutOfScale": "Kai kurie įvesti pažymiai būtų už naujos skalės ribų. Pirmiausia juos pataisykite, tada keiskite skalę.",
+  "GradingErrorFinalGradesOutOfScale": "Kai kurie įvesti dalykų galutiniai pažymiai būtų už naujos skalės ribų. Pirmiausia juos pataisykite, tada keiskite skalę.",
   "GradingCourseTitle": "Šio dalyko vertinimas",
   "GradingCourseLikeProgramme": "Kaip programos"
 }

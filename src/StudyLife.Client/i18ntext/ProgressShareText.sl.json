@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Pri nalaganju te strani je prišlo do napake. Poskusite znova čez trenutek.",
   "GeneratedAtFormat": "Nazadnje posodobljeno: {0}",
   "PoweredByLabel": "Deljeno prek StudyAtrium",
-  "AvgGradeProvisionalNote": "Samo predogled: se še ne všteva v končno klasifikacijo"
+  "AvgGradeProvisionalNote": "Samo predogled: se še ne všteva v končno klasifikacijo",
+  "AvgGradeGermanFormat": "Nemška ocena: {0}"
 }

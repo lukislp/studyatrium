@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Algo correu mal ao carregar esta página. Tente novamente daqui a pouco.",
   "GeneratedAtFormat": "Última atualização: {0}",
   "PoweredByLabel": "Partilhado através do StudyAtrium",
-  "AvgGradeProvisionalNote": "Apenas uma pré-visualização: ainda não conta para a tua classificação final"
+  "AvgGradeProvisionalNote": "Apenas uma pré-visualização: ainda não conta para a tua classificação final",
+  "AvgGradeGermanFormat": "Nota alemã: {0}"
 }

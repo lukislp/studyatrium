@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "skadenza dalwaqt",
   "TodaySessionDone": "lest",
   "TodaySessionActive": "għaddej",
-  "AvgGradeProvisionalNote": "Previżjoni biss: għadu ma jgħoddx għall-klassifikazzjoni finali tiegħek"
+  "AvgGradeProvisionalNote": "Previżjoni biss: għadu ma jgħoddx għall-klassifikazzjoni finali tiegħek",
+  "AvgGradeGermanFormat": "Grad Ġermaniż: {0}"
 }

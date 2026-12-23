@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Въведете име от 1 до 40 знака, без нови редове.",
   "GradingErrorBandDuplicate": "Всяка степен се нуждае от собствено име.",
   "GradingErrorScoresOutOfScale": "Някои въведени оценки биха излезли извън новата скала. Първо ги поправете, после сменете скалата.",
+  "GradingErrorFinalGradesOutOfScale": "Някои въведени крайни оценки по курсове биха излезли извън новата скала. Първо ги поправете, после сменете скалата.",
   "GradingCourseTitle": "Оценяване на тази дисциплина",
   "GradingCourseLikeProgramme": "Като програмата"
 }

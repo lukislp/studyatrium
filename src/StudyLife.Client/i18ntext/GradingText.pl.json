@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Wpisz nazwę o długości od 1 do 40 znaków, bez łamania wiersza.",
   "GradingErrorBandDuplicate": "Każdy przedział potrzebuje własnej nazwy.",
   "GradingErrorScoresOutOfScale": "Niektóre wpisane oceny znalazłyby się poza nową skalą. Najpierw je popraw, potem zmień skalę.",
+  "GradingErrorFinalGradesOutOfScale": "Niektóre wpisane oceny końcowe z przedmiotów znalazłyby się poza nową skalą. Najpierw je popraw, potem zmień skalę.",
   "GradingCourseTitle": "Ocenianie tego przedmiotu",
   "GradingCourseLikeProgramme": "Jak w programie"
 }

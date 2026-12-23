@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Cuir isteach ainm idir 1 agus 40 carachtar, gan bristeacha líne.",
   "GradingErrorBandDuplicate": "Teastaíonn ainm féin ó gach band.",
   "GradingErrorScoresOutOfScale": "Bheadh roinnt scór a cuireadh isteach lasmuigh den scála nua. Ceartaigh iad ar dtús, ansin athraigh an scála.",
+  "GradingErrorFinalGradesOutOfScale": "Bheadh roinnt gráid dheiridh cúrsaí a cuireadh isteach lasmuigh den scála nua. Ceartaigh iad ar dtús, ansin athraigh an scála.",
   "GradingCourseTitle": "Grádú don chúrsa seo",
   "GradingCourseLikeProgramme": "Mar an gclár"
 }

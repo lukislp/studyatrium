@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Angiv et navn på 1 til 40 tegn, uden linjeskift.",
   "GradingErrorBandDuplicate": "Hvert niveau skal have sit eget navn.",
   "GradingErrorScoresOutOfScale": "Nogle indtastede karakterer ville ligge uden for den nye skala. Ret dem først, og skift derefter skalaen.",
+  "GradingErrorFinalGradesOutOfScale": "Nogle indtastede slutkarakterer for fag ville ligge uden for den nye skala. Ret dem først, og skift derefter skalaen.",
   "GradingCourseTitle": "Karaktergivning for dette fag",
   "GradingCourseLikeProgramme": "Som uddannelsen"
 }

@@ -118,6 +118,8 @@ public partial class Index
     private int _ectsTotal;
     private double _ectsPercent;
     private string _averageGradeLabel = "–";
+    private decimal? _averageGradeNative;
+    private StudyLife.Shared.Grading.GradeScale _gradeScale = StudyLife.Shared.Grading.GradeScale.German;
     private bool _averageGradeIsProvisional;
 
     // Today's ring + 7-day streak strip
@@ -528,6 +530,8 @@ public partial class Index
         _ectsTotal = g.EctsTotal;
         _ectsPercent = g.EctsPercent;
         _averageGradeLabel = g.AverageGradeLabel;
+        _averageGradeNative = g.AverageGradeNative;
+        _gradeScale = g.GradeScale;
         _averageGradeIsProvisional = g.AverageGradeIsProvisional;
 
         _topicsCompleted = g.TopicsCompleted;

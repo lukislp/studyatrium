@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Gib einen Namen mit 1 bis 40 Zeichen ein, ohne Zeilenumbrüche.",
   "GradingErrorBandDuplicate": "Jede Stufe braucht einen eigenen Namen.",
   "GradingErrorScoresOutOfScale": "Einige eingetragene Punkte lägen außerhalb der neuen Skala. Korrigiere zuerst diese Werte und ändere dann die Skala.",
+  "GradingErrorFinalGradesOutOfScale": "Einige eingetragene Endnoten von Kursen lägen außerhalb der neuen Skala. Korrigiere zuerst diese Endnoten und ändere dann die Skala.",
   "GradingCourseTitle": "Notensystem dieses Kurses",
   "GradingCourseLikeProgramme": "Wie der Studiengang"
 }

@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Anna nimi, jossa on 1–40 merkkiä ilman rivinvaihtoja.",
   "GradingErrorBandDuplicate": "Jokaisella luokalla on oltava oma nimensä.",
   "GradingErrorScoresOutOfScale": "Jotkin syötetyt arvosanat jäisivät uuden asteikon ulkopuolelle. Korjaa ne ensin ja vaihda sitten asteikko.",
+  "GradingErrorFinalGradesOutOfScale": "Jotkin syötetyt kurssien loppuarvosanat jäisivät uuden asteikon ulkopuolelle. Korjaa ne ensin ja vaihda sitten asteikko.",
   "GradingCourseTitle": "Tämän kurssin arviointi",
   "GradingCourseLikeProgramme": "Kuten ohjelmassa"
 }

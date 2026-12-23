@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Une erreur s'est produite lors du chargement de cette page. Veuillez réessayer dans un instant.",
   "GeneratedAtFormat": "Dernière mise à jour : {0}",
   "PoweredByLabel": "Partagé via StudyAtrium",
-  "AvgGradeProvisionalNote": "Simple aperçu : ne compte pas encore pour ton classement final"
+  "AvgGradeProvisionalNote": "Simple aperçu : ne compte pas encore pour ton classement final",
+  "AvgGradeGermanFormat": "Note allemande : {0}"
 }

@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Введіть назву довжиною від 1 до 40 символів, без переносів рядків.",
   "GradingErrorBandDuplicate": "Кожен рівень має мати власну назву.",
   "GradingErrorScoresOutOfScale": "Деякі введені оцінки опинилися б поза новою шкалою. Спершу виправте їх, потім змініть шкалу.",
+  "GradingErrorFinalGradesOutOfScale": "Деякі введені підсумкові оцінки за курси опинилися б поза новою шкалою. Спершу виправте їх, потім змініть шкалу.",
   "GradingCourseTitle": "Оцінювання цього курсу",
   "GradingCourseLikeProgramme": "Як у програмі"
 }

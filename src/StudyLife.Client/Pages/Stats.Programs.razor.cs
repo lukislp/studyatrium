@@ -62,6 +62,6 @@ public partial class Stats
         _programComparisonRows = rows
             .Select(r => new StatsProgramComparisonCard.ProgramRow(
                 r.Name, r.IsActive, r.IsCompleted, r.Hours, r.SessionCount,
-                r.EctsEarned, r.EctsTotal, r.GradeLabel, r.BarPercent, r.GradeIsProvisional))
+                r.EctsEarned, r.EctsTotal, r.GradeLabel, r.BarPercent, r.GradeIsProvisional, r.GradeNative, r.GradeScale))
             .ToList();
 }

@@ -135,13 +135,66 @@ public class CourseGoalGradeScaleTests : IClassFixture<CustomWebApplicationFacto
     }
 
     [Fact]
+    public async Task An_archived_course_keeps_its_programmes_scale()
+    {
+        var courseId = await CreateCourseAsync(GradingPresets.UnitedKingdom);
+        Assert.Equal(ServiceOutcome.Success, (await SaveAsync(courseId, 64m)).Outcome);
+        await _factory.WithDbAsync(async db =>
+        {
+            var row = await db.CustomCourses.FirstAsync(c => StudyProgramCatalog.CustomCourseIdOffset + c.Id == courseId);
+            row.ArchivedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+        });
+
+        Assert.Equal(ServiceOutcome.Success, (await SaveAsync(courseId, 70m)).Outcome);
+        var rejected = await SaveAsync(courseId, 1000m);
+        Assert.Equal(ServiceOutcome.Invalid, rejected.Outcome);
+        Assert.Equal("Grade must be between 0 and 100.", rejected.Error);
+    }
+
+    [Fact]
+    public async Task A_goal_of_a_deleted_course_keeps_its_grade_or_loses_it_but_gets_no_new_one()
+    {
+        // The goal outlives its course (deleting a programme leaves goals behind). Its scale is gone,
+        // so a grade nothing can check is not accepted - and not checked against Germany either.
+        var (programmeId, courseId) = await CreateProgrammeAsync(GradingPresets.UnitedKingdom);
+        Assert.Equal(ServiceOutcome.Success, (await SaveAsync(courseId, 64m)).Outcome);
+        (await _client.DeleteAsync($"/api/studyprograms/{programmeId}")).EnsureSuccessStatusCode();
+
+        var unchanged = await SaveAsync(courseId, 64m); // e.g. a note or a topic tick: the grade is sent along
+        Assert.Equal(ServiceOutcome.Success, unchanged.Outcome);
+        Assert.Equal(64m, unchanged.Value!.Grade);
+
+        var changed = await SaveAsync(courseId, 70m);
+        Assert.Equal(ServiceOutcome.Invalid, changed.Outcome);
+        Assert.Equal(CourseGoalService.GradeOfDeletedCourseMessage, changed.Error);
+        var german = await SaveAsync(courseId, 1.3m); // would have passed as a German grade
+        Assert.Equal(ServiceOutcome.Invalid, german.Outcome);
+
+        var removed = await SaveAsync(courseId, null);
+        Assert.Equal(ServiceOutcome.Success, removed.Outcome);
+        Assert.Null(removed.Value!.Grade);
+    }
+
+    [Fact]
+    public async Task A_new_goal_for_an_unknown_course_is_refused_before_any_grade_is_looked_at()
+    {
+        var result = await SaveAsync(999_999_999, 1.3m);
+
+        Assert.Equal(ServiceOutcome.Invalid, result.Outcome);
+        Assert.Equal(CourseValidationMessages.UnknownCourseId(999_999_999), result.Error);
+    }
+
+    [Fact]
     public void The_message_of_a_pass_fail_scale_names_both_values()
     {
         Assert.Equal("Grade must be 0 (not passed) or 1 (passed).", CourseGoalService.GradeOutOfScaleMessage(GradeScale.PassFail));
     }
 
     /// <summary>A new programme with one course on <paramref name="scheme"/> (null = Germany); returns the public course id.</summary>
-    private async Task<int> CreateCourseAsync(GradingScheme? scheme)
+    private async Task<int> CreateCourseAsync(GradingScheme? scheme) => (await CreateProgrammeAsync(scheme)).CourseId;
+
+    private async Task<(int ProgrammeId, int CourseId)> CreateProgrammeAsync(GradingScheme? scheme)
     {
         var response = await _client.PostAsJsonAsync("/api/studyprograms", new CreateStudyProgramRequestDto
         {
@@ -152,6 +205,6 @@ public class CourseGoalGradeScaleTests : IClassFixture<CustomWebApplicationFacto
         response.EnsureSuccessStatusCode();
         var summary = (await response.Content.ReadFromJsonAsync<StudyProgramSummaryDto>())!;
         var structure = (await _client.GetFromJsonAsync<StudyProgramStructureDto>($"/api/studyprograms/{summary.Id}/structure"))!;
-        return structure.Courses.Single().Id;
+        return (summary.Id, structure.Courses.Single().Id);
     }
 }

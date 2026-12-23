@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Inserisci un nome da 1 a 40 caratteri, senza interruzioni di riga.",
   "GradingErrorBandDuplicate": "Ogni fascia ha bisogno di un nome proprio.",
   "GradingErrorScoresOutOfScale": "Alcuni voti inseriti sarebbero fuori dalla nuova scala. Correggili prima, poi cambia la scala.",
+  "GradingErrorFinalGradesOutOfScale": "Alcuni voti finali dei corsi inseriti sarebbero fuori dalla nuova scala. Correggili prima, poi cambia la scala.",
   "GradingCourseTitle": "Valutazione di questo corso",
   "GradingCourseLikeProgramme": "Come il programma"
 }

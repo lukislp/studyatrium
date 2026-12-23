@@ -331,6 +331,92 @@ public class GradingSchemeProgrammeTests : IClassFixture<CustomWebApplicationFac
 
     // ── Scores stay inside the scale ─────────────────────────────────────────────────────────
 
+    private async Task SetFinalGradeAsync(int course, decimal? grade) =>
+        (await _client.PutAsJsonAsync($"/api/coursegoals/{course}",
+            new CourseGoalDto { CourseId = course, CourseName = "x", Grade = grade, CompletedAt = DateTime.UtcNow })).EnsureSuccessStatusCode();
+
+    [Fact]
+    public async Task ChangingTheScaleUnderAStoredFinalGrade_IsRefused_UntilTheGradeIsGone()
+    {
+        var s = await CreateProgrammeAsync(Uk());
+        var course = s.Courses[0].Id;
+        var other = s.Courses[1].Id;
+        await SetFinalGradeAsync(course, 64m);
+        await SetFinalGradeAsync(other, 70m);
+        var request = Unchanged(s);
+        request.GradingScheme = GradingPresets.Germany; // 64 % is no German grade
+
+        var problem = await ReadProblemAsync(await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", request));
+
+        // Same refusal as for assessment scores (a 400 problem naming the course), with the code of the final grade.
+        Assert.Equal("assessment-scores-out-of-scale", problem.GetProperty("type").GetString());
+        Assert.Equal(new[] { ("final-grade-out-of-scale", $"courses.{course}"), ("final-grade-out-of-scale", $"courses.{other}") }, Errors(problem));
+        Assert.Equal(GradingSchemeStore.Serialize(Uk()), await StoredSchemeJsonAsync(s.Id));
+        Assert.Equal(s.Version, (await GetStructureAsync(s.Id)).Version);
+
+        // Clearing the grades lets the switch through.
+        await SetFinalGradeAsync(course, null);
+        await SetFinalGradeAsync(other, null);
+        var cleared = Unchanged(await GetStructureAsync(s.Id));
+        cleared.GradingScheme = GradingPresets.Germany;
+        (await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", cleared)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task AFinalGradeThatIsStillInsideTheNewScale_DoesNotBlockTheChange()
+    {
+        // As with assessment scores, only a value outside the new range is refused: a German 1.7 is a valid percentage.
+        var s = await CreateProgrammeAsync();
+        await SetFinalGradeAsync(s.Courses[0].Id, 1.7m);
+        var request = Unchanged(s);
+        request.GradingScheme = Uk();
+
+        (await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", request)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task TheCoursesOwnOverride_KeepsItsFinalGradeValid_AndRemovingItIsRefused()
+    {
+        var s = await CreateProgrammeAsync(Uk());
+        var course = s.Courses[0].Id;
+        await SetFinalGradeAsync(course, 64m);
+        var toGerman = Unchanged(s);
+        toGerman.GradingScheme = GradingPresets.Germany;
+        Assert.Equal("assessment-scores-out-of-scale", (await ReadProblemAsync(await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", toGerman))).GetProperty("type").GetString());
+
+        // The course keeps its percentage scale with an override of its own: the switch goes through ...
+        toGerman.Courses.Single(c => c.Id == course).ScaleOverride = new CourseScaleOverride(GradeScale.Percentage, 40m);
+        (await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", toGerman)).EnsureSuccessStatusCode();
+
+        // ... and removing that override again is refused for the same reason.
+        var drop = Unchanged(await GetStructureAsync(s.Id));
+        var dropped = drop.Courses.Single(c => c.Id == course);
+        dropped.ScaleOverride = null;
+        dropped.ClearGradingOverride = true;
+        var problem = await ReadProblemAsync(await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", drop));
+        Assert.Equal(new[] { ("final-grade-out-of-scale", $"courses.{course}") }, Errors(problem));
+    }
+
+    [Fact]
+    public async Task ScoresAndFinalGradesOutOfScale_AreBothNamed()
+    {
+        var s = await CreateProgrammeAsync(Uk());
+        var course = s.Courses[0].Id;
+        var other = s.Courses[1].Id;
+        var created = await _client.PostAsJsonAsync($"/api/courses/{course}/assessments", new AssessmentRequestDto { Name = "Exam", Weight = 1m, Score = 85m });
+        created.EnsureSuccessStatusCode();
+        await SetFinalGradeAsync(other, 70m);
+        var back = Unchanged(s);
+        back.GradingScheme = GradingPresets.Germany;
+
+        var problem = await ReadProblemAsync(await _client.PutAsJsonAsync($"/api/studyprograms/{s.Id}", back));
+
+        Assert.Equal(new[] { ("assessment-score-out-of-scale", $"courses.{course}"), ("final-grade-out-of-scale", $"courses.{other}") }, Errors(problem));
+        // The assessment is removed again: the export round-trip test in this class counts on none being left.
+        var exam = (await _client.GetFromJsonAsync<CourseAssessmentsDto>($"/api/courses/{course}/assessments"))!.Assessments.Single();
+        (await _client.DeleteAsync($"/api/courses/{course}/assessments/{exam.Id}")).EnsureSuccessStatusCode();
+    }
+
     [Fact]
     public async Task ChangingTheScaleUnderStoredScores_IsRefused_UntilTheScoresAreGone()
     {

@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Sisesta nimi pikkusega 1 kuni 40 märki, ilma reavahetusteta.",
   "GradingErrorBandDuplicate": "Igal klassil peab olema oma nimi.",
   "GradingErrorScoresOutOfScale": "Mõned sisestatud hinded jääksid uuest skaalast välja. Paranda need kõigepealt ja muuda siis skaalat.",
+  "GradingErrorFinalGradesOutOfScale": "Mõned sisestatud kursuste lõpphinded jääksid uuest skaalast välja. Paranda need kõigepealt ja muuda siis skaalat.",
   "GradingCourseTitle": "Selle kursuse hindamine",
   "GradingCourseLikeProgramme": "Nagu programmil"
 }

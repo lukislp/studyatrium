@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "binnenkort",
   "TodaySessionDone": "klaar",
   "TodaySessionActive": "bezig",
-  "AvgGradeProvisionalNote": "Alleen een voorbeeld: telt nog niet mee voor je eindklassering"
+  "AvgGradeProvisionalNote": "Alleen een voorbeeld: telt nog niet mee voor je eindklassering",
+  "AvgGradeGermanFormat": "Duits cijfer: {0}"
 }

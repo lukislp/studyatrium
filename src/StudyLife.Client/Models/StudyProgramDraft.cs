@@ -253,7 +253,7 @@ public sealed class StudyProgramDraft
     /// </summary>
     public DraftIssues IssuesFromServer(GradingProblem problem)
     {
-        var issues = new DraftIssues { ScoresOutOfScale = problem.IsScoresOutOfScale };
+        var issues = new DraftIssues { ScoresOutOfScale = problem.AssessmentScoresOutOfScale, FinalGradesOutOfScale = problem.FinalGradesOutOfScale };
         var scheme = new List<GradingSchemeError>();
         var perCourse = new Dictionary<CourseDraft, List<GradingSchemeError>>();
         foreach (var error in problem.Errors)
@@ -265,7 +265,7 @@ public sealed class StudyProgramDraft
         }
         issues.SchemeErrors = scheme;
         foreach (var (course, errors) in perCourse) issues.CourseGradingErrors[course] = errors;
-        issues.Other = !issues.ScoresOutOfScale && scheme.Count == 0 && perCourse.Count == 0;
+        issues.Other = !issues.ScoresOutOfScale && !issues.FinalGradesOutOfScale && scheme.Count == 0 && perCourse.Count == 0;
         return issues;
     }
 
@@ -470,6 +470,9 @@ public sealed class DraftIssues
     /// <summary>The server refused a scale change because stored assessment scores would leave the new scale.</summary>
     public bool ScoresOutOfScale { get; init; }
 
-    public bool Any => NameError || NoCourses || LimitExceeded || Other || ScoresOutOfScale
+    /// <summary>The server refused a scale change because stored final grades of courses would leave the new scale.</summary>
+    public bool FinalGradesOutOfScale { get; init; }
+
+    public bool Any => NameError || NoCourses || LimitExceeded || Other || ScoresOutOfScale || FinalGradesOutOfScale
         || GroupErrors.Count > 0 || CourseErrors.Count > 0 || SchemeErrors.Count > 0 || CourseGradingErrors.Count > 0;
 }

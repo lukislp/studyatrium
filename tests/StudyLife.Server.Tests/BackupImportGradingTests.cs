@@ -278,6 +278,71 @@ public class BackupImportGradingTests : IClassFixture<CustomWebApplicationFactor
     }
 
     [Fact]
+    public async Task AFinalGradeOutsideTheCoursesScale_IsClearedAndCounted_TheGoalIsKept()
+    {
+        // A UK programme (0-100) with a course of its own German scale, and a German programme.
+        var uk = await CreateProgrammeAsync(Uk());
+        var german = await CreateProgrammeAsync(null);
+        var percentCourse = uk.Courses.Single(c => c.Name == "Alpha").Id;
+        var germanScaled = uk.Courses.Single(c => c.Name == "Beta").Id;
+        var germanCourse = german.Courses.Single(c => c.Name == "Alpha").Id;
+        var germanCourse2 = german.Courses.Single(c => c.Name == "Beta").Id;
+        var edit = new UpdateStudyProgramRequestDto
+        {
+            Name = uk.Name,
+            Version = uk.Version,
+            Groups = new(),
+            Courses = uk.Courses.Select(c => new UpdateStudyProgramCourseDto
+            {
+                Id = c.Id,
+                Semester = c.Semester,
+                Name = c.Name,
+                Code = c.Code,
+                Color = c.Color,
+                Icon = c.Icon,
+                Ects = c.Ects,
+                Topics = new(),
+                ScaleOverride = c.Name == "Beta" ? new CourseScaleOverride(GradeScale.German, 4.0m) : null,
+            }).ToList(),
+        };
+        (await _client.PutAsJsonAsync($"/api/studyprograms/{uk.Id}", edit)).EnsureSuccessStatusCode();
+        foreach (var course in new[] { percentCourse, germanScaled, germanCourse, germanCourse2 })
+            (await _client.PutAsJsonAsync($"/api/coursegoals/{course}", new CourseGoalDto
+            {
+                CourseId = course,
+                CourseName = "x",
+                Grade = 2.0m,
+                CompletionNote = "kept",
+                CompletedAt = DateTime.UtcNow,
+            })).EnsureSuccessStatusCode();
+
+        var export = await ExportAsync();
+        export.CourseGoals.Single(g => g.CourseId == percentCourse).Grade = 64m;       // valid percentage
+        export.CourseGoals.Single(g => g.CourseId == germanScaled).Grade = 64m;        // 0-100 on a German-scaled course
+        export.CourseGoals.Single(g => g.CourseId == germanCourse).Grade = 1.7m;       // valid German grade
+        export.CourseGoals.Single(g => g.CourseId == germanCourse2).Grade = 85m;       // no German grade
+
+        var counts = await ImportAsync(export);
+
+        Assert.Equal(2, counts.Dropped["courseGoalGrades"]);
+        Assert.DoesNotContain("courseGoals", counts.Dropped.Keys);
+        Assert.Equal(export.CourseGoals.Count, counts.Imported["courseGoals"]);
+        var goals = (await _client.GetFromJsonAsync<List<CourseGoalDto>>("/api/coursegoals"))!;
+        var programmes = (await _client.GetFromJsonAsync<List<StudyProgramSummaryDto>>("/api/studyprograms"))!;
+        async Task<CourseGoalDto> GoalOfAsync(string programme, string course)
+        {
+            var structure = await GetStructureAsync(programmes.Single(p => p.Name == programme).Id);
+            return goals.Single(g => g.CourseId == structure.Courses.Single(c => c.Name == course).Id);
+        }
+        Assert.Equal(64m, (await GoalOfAsync(uk.Name, "Alpha")).Grade);
+        Assert.Null((await GoalOfAsync(uk.Name, "Beta")).Grade);
+        Assert.Equal(1.7m, (await GoalOfAsync(german.Name, "Alpha")).Grade);
+        Assert.Null((await GoalOfAsync(german.Name, "Beta")).Grade);
+        Assert.Equal("kept", (await GoalOfAsync(uk.Name, "Beta")).CompletionNote);
+        Assert.Equal("kept", (await GoalOfAsync(german.Name, "Beta")).CompletionNote);
+    }
+
+    [Fact]
     public async Task AScoreIsCheckedAgainstTheCoursesOwnScale_NotJustTheProgrammes()
     {
         var s = await CreateProgrammeAsync(null);

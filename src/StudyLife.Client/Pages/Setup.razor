@@ -521,6 +521,7 @@
                               SaveButtonText="@T.SaveButton"
                               GradeDraft="_completionGradeDraft"
                               GradeDraftChanged="OnCompletionGradeChanged"
+                              GradeUnreadable="OnCompletionGradeUnreadable"
                               @bind-NoteDraft="_completionNoteDraft"
                               OnSkip="CloseCompletionModal"
                               OnSave="SaveCompletionNote" />
@@ -572,6 +573,8 @@
     // follow it. Null while it could not be read (offline): the server then has the last word alone.
     private StudyLife.Shared.Grading.GradeScale? _completionScale;
     private string? _completionGradeError;
+    // The typed text is no number: the draft keeps its last value, but saving is refused until the field is corrected.
+    private bool _completionGradeUnreadable;
     private string? _completionSaveError;
 
     // Course resources modal: null = closed. Its own component loads/manages its
@@ -1185,6 +1188,7 @@
         _completionNoteDraft = _completionGoal.CompletionNote ?? "";
         _completionGradeDraft = _completionGoal.Grade;
         _completionGradeError = null;
+        _completionGradeUnreadable = false;
         _completionSaveError = null;
         // The grade is a value of the course's own scale (its programme's scheme, or the course's override).
         var context = _settings.ActiveStudyProgramId is int programId
@@ -1199,8 +1203,24 @@
     private void OnCompletionGradeChanged(decimal? grade)
     {
         _completionGradeDraft = grade;
+        _completionGradeUnreadable = false;
         _completionGradeError = null;
         _completionSaveError = null;
+    }
+
+    private void OnCompletionGradeUnreadable(string _)
+    {
+        _completionGradeUnreadable = true;
+        _completionSaveError = null;
+        _completionGradeError = CheckCompletionGrade();
+    }
+
+    /// <summary>The message for the grade field, or null when it may be saved. Without a known scale (offline) only unreadable text is refused; the server has the last word on the range.</summary>
+    private string? CheckCompletionGrade()
+    {
+        var format = T.GradeRangeError ?? "{0}-{1}";
+        if (_completionScale is { } scale) return FinalGradeFormat.Check(_completionGradeDraft, _completionGradeUnreadable, scale, format);
+        return _completionGradeUnreadable ? FinalGradeFormat.Range(format, StudyLife.Shared.Grading.GradeScale.German) : null;
     }
 
     private void OpenResources(int courseId, string courseName)
@@ -1214,7 +1234,7 @@
         if (_completionGoal == null) return;
         var rangeFormat = T.GradeRangeError ?? "{0}-{1}";
         _completionSaveError = null;
-        _completionGradeError = _completionScale is { } scale ? FinalGradeFormat.Validate(_completionGradeDraft, scale, rangeFormat) : null;
+        _completionGradeError = CheckCompletionGrade();
         if (_completionGradeError != null) return;
 
         // A copy: a refused save must leave the stored goal (and what the page shows) as it was.

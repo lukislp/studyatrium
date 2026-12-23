@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Voer een naam in van 1 tot 40 tekens, zonder regeleinden.",
   "GradingErrorBandDuplicate": "Elk predicaat heeft een eigen naam nodig.",
   "GradingErrorScoresOutOfScale": "Sommige ingevoerde scores zouden buiten de nieuwe schaal vallen. Corrigeer die eerst en wijzig daarna de schaal.",
+  "GradingErrorFinalGradesOutOfScale": "Sommige ingevoerde eindcijfers van vakken zouden buiten de nieuwe schaal vallen. Corrigeer die eerst en wijzig daarna de schaal.",
   "GradingCourseTitle": "Beoordeling voor dit vak",
   "GradingCourseLikeProgramme": "Zoals de opleiding"
 }

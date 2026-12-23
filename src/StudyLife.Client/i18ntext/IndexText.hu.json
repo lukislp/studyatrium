@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "hamarosan esedékes",
   "TodaySessionDone": "kész",
   "TodaySessionActive": "folyamatban",
-  "AvgGradeProvisionalNote": "Csak előnézet: még nem számít bele a végső osztályzatba"
+  "AvgGradeProvisionalNote": "Csak előnézet: még nem számít bele a végső osztályzatba",
+  "AvgGradeGermanFormat": "Német jegy: {0}"
 }

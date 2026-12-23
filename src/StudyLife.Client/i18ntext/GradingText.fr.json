@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Saisissez un nom de 1 à 40 caractères, sans retour à la ligne.",
   "GradingErrorBandDuplicate": "Chaque mention doit avoir son propre nom.",
   "GradingErrorScoresOutOfScale": "Certaines notes saisies seraient hors de la nouvelle échelle. Corrigez d'abord ces notes, puis changez l'échelle.",
+  "GradingErrorFinalGradesOutOfScale": "Certaines notes finales de cours saisies seraient hors de la nouvelle échelle. Corrigez d'abord ces notes finales, puis changez l'échelle.",
   "GradingCourseTitle": "Notation de ce cours",
   "GradingCourseLikeProgramme": "Comme le cursus"
 }

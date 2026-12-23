@@ -160,5 +160,6 @@
   "GoalUrgencySoon": "förfaller snart",
   "TodaySessionDone": "klar",
   "TodaySessionActive": "pågår",
-  "AvgGradeProvisionalNote": "Bara en förhandsvisning: räknas ännu inte i din slutliga klassificering"
+  "AvgGradeProvisionalNote": "Bara en förhandsvisning: räknas ännu inte i din slutliga klassificering",
+  "AvgGradeGermanFormat": "Tyskt betyg: {0}"
 }

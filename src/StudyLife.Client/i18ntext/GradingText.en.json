@@ -68,6 +68,7 @@
   "GradingErrorBandName": "Enter a name of 1 to 40 characters, without line breaks.",
   "GradingErrorBandDuplicate": "Each band needs its own name.",
   "GradingErrorScoresOutOfScale": "Some entered scores would lie outside the new scale. Correct those scores first, then change the scale.",
+  "GradingErrorFinalGradesOutOfScale": "Some entered final grades of courses would lie outside the new scale. Correct those final grades first, then change the scale.",
   "GradingCourseTitle": "Grading for this course",
   "GradingCourseLikeProgramme": "Like the programme"
 }

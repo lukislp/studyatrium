@@ -16,5 +16,6 @@
   "TemporaryErrorMessage": "Der opstod en fejl ved indlæsning af denne side. Prøv venligst igen om lidt.",
   "GeneratedAtFormat": "Sidst opdateret: {0}",
   "PoweredByLabel": "Delt via StudyAtrium",
-  "AvgGradeProvisionalNote": "Kun et overslag: tæller endnu ikke med i din endelige klassifikation"
+  "AvgGradeProvisionalNote": "Kun et overslag: tæller endnu ikke med i din endelige klassifikation",
+  "AvgGradeGermanFormat": "Tysk karakter: {0}"
 }

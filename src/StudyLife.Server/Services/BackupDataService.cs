@@ -454,12 +454,32 @@ public class BackupDataService(
         await db.SaveChangesAsync();
         imported["notes"] = noteEntities.Count;
 
+        // The scale each imported course's values are checked against (new public course id ->
+        // effective scale: its programme's scheme with the course's own override), for the final
+        // grades of the goals and the assessments below. A course without an entry here came from
+        // the former built-in programme (files before format 3): a German-graded copy.
+        var effectiveScales = new Dictionary<int, GradeScale>();
+        foreach (var (_, course) in customCourseRows)
+        {
+            var programmeJson = programRows.First(p => p.Entity.Id == course.StudyProgramId).Entity.GradingSchemeJson;
+            effectiveScales[offset + course.Id] = GradingSchemeStore.Effective(programmeJson, course.GradingOverrideJson).Scale;
+        }
+
         // ── Course goals ─────────────────────────────────────────────────────────────────────
         var goalRows = new List<CourseGoalEntity>();
         foreach (var dto in import.CourseGoals)
         {
             var newCourseId = RemapCourseId(dto.CourseId);
             if (newCourseId is null) { Drop("courseGoals"); continue; }
+            // A final grade outside the course's scale (a German 1.3 on a percentage course) is
+            // foreign input like any other: the goal is kept, just without the grade, as with an
+            // invalid course override above.
+            var grade = dto.Grade;
+            if (grade is decimal value && !effectiveScales.GetValueOrDefault(newCourseId.Value, GradeScale.German).IsValidValue(value))
+            {
+                grade = null;
+                Drop("courseGoalGrades");
+            }
             goalRows.Add(new CourseGoalEntity
             {
                 CourseId = newCourseId.Value,
@@ -467,7 +487,7 @@ public class BackupDataService(
                 TargetDate = dto.TargetDate,
                 CompletionNote = dto.CompletionNote,
                 CompletedAt = dto.CompletedAt,
-                Grade = dto.Grade,
+                Grade = grade,
                 CompletedTopics = dto.CompletedTopics,
                 Tag = dto.Tag,
             });
@@ -494,12 +514,6 @@ public class BackupDataService(
 
         // ── Assessment groups and assessments ────────────────────────────────────────────────
         // Not from files before grading schemes (the lists are then empty).
-        var effectiveScales = new Dictionary<int, GradeScale>(); // new public course id -> effective scale
-        foreach (var (_, course) in customCourseRows)
-        {
-            var programmeJson = programRows.First(p => p.Entity.Id == course.StudyProgramId).Entity.GradingSchemeJson;
-            effectiveScales[offset + course.Id] = GradingSchemeStore.Effective(programmeJson, course.GradingOverrideJson).Scale;
-        }
         await ImportAssessmentsAsync(import, RemapCourseId, effectiveScales, imported, Drop);
 
         // ── Settings (singleton row) ─────────────────────────────────────────────────────────

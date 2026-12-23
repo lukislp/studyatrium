@@ -31,6 +31,11 @@
         @* The server refused the new scale: stored assessment scores would fall outside it. Not tied to one field. *@
         <FormMessage Class="apm-error" Text="@T.GradingErrorScoresOutOfScale" />
     }
+    @if (FinalGradesOutOfScale)
+    {
+        @* Same refusal for the stored final grades of the courses (the "Course completed" grade). *@
+        <FormMessage Class="apm-error" Text="@T.GradingErrorFinalGradesOutOfScale" />
+    }
 
     <div id="@_panelId" class="grading-panel" hidden="@(!_open)">
         @if (UnplacedMessages is { Length: > 0 } unplaced)
@@ -243,6 +248,8 @@
 
     /// <summary>The server refused the save because stored assessment scores would leave the new scale.</summary>
     [Parameter] public bool ScoresOutOfScale { get; set; }
+    /// <summary>The server refused the new scale: stored final grades of courses would fall outside it.</summary>
+    [Parameter] public bool FinalGradesOutOfScale { get; set; }
 
     /// <summary>The scheme was changed.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
@@ -305,7 +312,7 @@
             _shownFor = Errors;
             _live = false;
             _attempted = Errors is { Count: > 0 } || _attempted;
-            if (Errors is { Count: > 0 } || ScoresOutOfScale) _open = true;
+            if (Errors is { Count: > 0 } || ScoresOutOfScale || FinalGradesOutOfScale) _open = true;
         }
     }
 

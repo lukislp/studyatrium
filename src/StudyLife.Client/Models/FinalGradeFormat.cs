@@ -28,4 +28,19 @@ public static class FinalGradeFormat
     /// <summary>The range message when <paramref name="grade"/> is no value of <paramref name="scale"/>, otherwise null (no grade is valid).</summary>
     public static string? Validate(decimal? grade, GradeScale scale, string format) =>
         grade is { } value && !scale.IsValidValue(value) ? Range(format, scale) : null;
+
+    /// <summary>
+    /// What to tell about the grade field on save: the range message when the typed text could not
+    /// be read as a number (<paramref name="unreadable"/>; it is no value of the scale either) or
+    /// the grade is outside the scale, otherwise null. An empty field is no grade, not unreadable.
+    /// </summary>
+    public static string? Check(decimal? grade, bool unreadable, GradeScale scale, string format) =>
+        unreadable ? Range(format, scale) : Validate(grade, scale, format);
+
+    /// <summary>
+    /// A stored grade as it appears in the input, in the UI language and written like the scale
+    /// writes its values: a German grade keeps one decimal ("1.0", "1.3"), a percentage or other
+    /// scale drops a trailing ".0" ("65", "5.5"). "" when no grade is set.
+    /// </summary>
+    public static string Input(decimal? grade, GradeScale scale) => AssessmentFormat.ScoreInput(grade, scale);
 }

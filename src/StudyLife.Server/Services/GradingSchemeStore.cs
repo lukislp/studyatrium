@@ -24,8 +24,14 @@ public static class GradingSchemeStore
     /// <summary>Problem type of a rejected assessment group or assessment.</summary>
     public const string AssessmentProblemType = "assessment-invalid";
 
-    /// <summary>Problem type of a scheme/override change that would leave stored assessment scores outside the new scale.</summary>
+    /// <summary>Problem type of a scheme/override change that would leave stored assessment scores or final grades outside the new scale.</summary>
     public const string ScoresOutOfScaleProblemType = "assessment-scores-out-of-scale";
+
+    /// <summary>Error code (in <see cref="ScoresOutOfScaleProblemType"/>) of a course whose stored assessment score would leave the new scale.</summary>
+    public const string ScoreOutOfScaleErrorCode = "assessment-score-out-of-scale";
+
+    /// <summary>Error code (in <see cref="ScoresOutOfScaleProblemType"/>) of a course whose stored final grade would leave the new scale.</summary>
+    public const string FinalGradeOutOfScaleErrorCode = "final-grade-out-of-scale";
 
     /// <summary>The scheme as stored text.</summary>
     public static string Serialize(GradingScheme scheme) =>
